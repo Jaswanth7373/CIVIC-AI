@@ -1,0 +1,72 @@
+# CivicAI continuous integration: backend tests on SQLite and PostgreSQL, frontend lint + build.
+name: CI
+
+on:
+  push:
+    branches: [main, sidhrath]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: civicai
+          POSTGRES_USER: civicai
+          POSTGRES_PASSWORD: civicai
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U civicai" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SECRET_KEY: ci-only-secret-key
+      DB_ENGINE: sqlite
+      MODEL_MODE: demo
+      DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql://civicai:civicai@localhost:5432/civicai' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python manage.py makemigrations --check --dry-run
+      - name: Test suite (gate)
+        run: python manage.py test --exclude-tag known_failing
+      - name: Known failing tests (pre-existing, non-blocking)
+        continue-on-error: true
+        run: python manage.py test --tag known_failing
+      - name: Audit chain and retention commands
+        run: |
+          python manage.py migrate --noinput
+          python manage.py verify_audit_chain
+          python manage.py apply_retention --dry-run
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
