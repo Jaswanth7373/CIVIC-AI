@@ -4,6 +4,8 @@ Rows are written by ``apps.audit.services.log_action`` from every app; this endp
 (newest first, paginated, filterable - see filters.py). The log cannot be edited or deleted through the API.
 """
 from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from apps.core.permissions import IsAdmin
 from apps.core.utils import ID_PATTERN
@@ -25,3 +27,10 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         return AuditLog.objects.select_related("actor")
+
+    @action(detail=False, methods=["get"], url_path="verify", pagination_class=None, filterset_class=None)
+    def verify(self, request):
+        """Recompute the hash chain: ``{"ok", "checked", "broken_at", "reason", "head_matches"}``."""
+        from .chain import verify_chain
+
+        return Response(verify_chain())

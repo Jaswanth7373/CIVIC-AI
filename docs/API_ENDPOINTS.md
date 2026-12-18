@@ -185,6 +185,7 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | GET | /api/geo/search/ | P | `?q=` → `[{display_name, latitude, longitude, address, area, city, pincode}]`. |
 | GET | /api/audit-logs/ | AD | Audit trail; filters `action`, `entity_type`, `actor`, `date_from`, `date_to`, `search`. |
 | GET | /api/audit-logs/{id}/ | AD | One audit entry. |
+| GET | /api/audit-logs/verify/ | AD | Recompute the tamper-evident hash chain: `{"ok", "checked", "broken_at", "reason", "head_matches"}`. |
 
 ## Assignments
 

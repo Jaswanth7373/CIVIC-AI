@@ -1140,6 +1140,10 @@ class Command(BaseCommand):
             audit |= Q(entity_type="DuplicateComplaint", entity_id__in=pair_ids)
             audit |= Q(entity_type="HotspotAlert", entity_id__in=[str(pk) for pk in alert_ids])
             deleted_audit = AuditLog.objects.filter(audit).delete()[0]
+            if deleted_audit:
+                from apps.audit.chain import reseal_chain
+
+                reseal_chain("demo data reset removed the demo accounts' audit entries")
             HotspotAlert.objects.filter(pk__in=alert_ids).delete()
             Complaint.objects.filter(pk__in=complaint_ids).delete()
             Location.objects.filter(pk__in=location_ids).delete()

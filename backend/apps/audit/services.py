@@ -6,6 +6,7 @@
 """
 import logging
 
+from apps.core.observability import current_request_id
 from apps.core.utils import get_client_ip
 
 from .models import AuditLog
@@ -33,6 +34,7 @@ def log_action(actor, action, *, entity=None, entity_type="", entity_id="", desc
             changes=changes or {},
             ip_address=get_client_ip(request),
             user_agent=user_agent,
+            request_id=current_request_id(),
         )
     except Exception:  # pragma: no cover - defensive
         logger.exception("Failed to write audit log")
