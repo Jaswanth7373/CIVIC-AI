@@ -78,7 +78,7 @@ export function PageHeader({ title, description, actions, breadcrumbs, back, doc
         ) : null}
         {/* data-vt-morph-target: the item a user picked on the previous page (a list row, a palette result marked
             data-vt-morph) morphs into this title during the route view transition. */}
-        <h1 data-vt-morph-target="" className="font-display text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-[1.75rem]">
+        <h1 data-vt-morph-target="" className="font-display text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-[1.75rem]">
           {title}
         </h1>
         {description ? <p className="mt-1.5 max-w-3xl text-sm text-ink-2 sm:text-[15px]">{description}</p> : null}

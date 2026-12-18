@@ -42,7 +42,7 @@ export function resolveTone(tone) {
 export const toneSoft = {
   neutral: 'bg-asphalt-100 text-asphalt-700 ring-asphalt-200 dark:bg-asphalt-800 dark:text-asphalt-200 dark:ring-asphalt-700',
   green: 'bg-sign-50 text-sign-700 ring-sign-200 dark:bg-sign-500/15 dark:text-sign-300 dark:ring-sign-500/30',
-  yellow: 'bg-marking-50 text-marking-800 ring-marking-200 dark:bg-marking-500/15 dark:text-marking-300 dark:ring-marking-500/30',
+  yellow: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
   orange: 'bg-hazard-50 text-hazard-700 ring-hazard-200 dark:bg-hazard-500/15 dark:text-hazard-300 dark:ring-hazard-500/30',
   red: 'bg-signal-50 text-signal-700 ring-signal-200 dark:bg-signal-500/15 dark:text-signal-300 dark:ring-signal-500/30',
   blue: 'bg-guide-50 text-guide-700 ring-guide-200 dark:bg-guide-500/20 dark:text-guide-200 dark:ring-guide-400/30',
@@ -56,7 +56,7 @@ export const toneSoft = {
 export const toneSolid = {
   neutral: 'bg-asphalt-600 text-white ring-asphalt-600',
   green: 'bg-sign-700 text-white ring-sign-700 dark:bg-sign-600 dark:ring-sign-600',
-  yellow: 'bg-marking-500 text-asphalt-950 ring-marking-500',
+  yellow: 'bg-amber-500 text-asphalt-950 ring-amber-500',
   orange: 'bg-hazard-600 text-white ring-hazard-600',
   red: 'bg-signal-600 text-white ring-signal-600',
   blue: 'bg-guide-600 text-white ring-guide-600',
@@ -70,7 +70,7 @@ export const toneSolid = {
 export const toneOutline = {
   neutral: 'bg-transparent text-asphalt-700 ring-asphalt-300 dark:text-asphalt-200 dark:ring-asphalt-600',
   green: 'bg-transparent text-sign-700 ring-sign-300 dark:text-sign-300 dark:ring-sign-500/50',
-  yellow: 'bg-transparent text-marking-800 ring-marking-300 dark:text-marking-300 dark:ring-marking-500/50',
+  yellow: 'bg-transparent text-amber-800 ring-amber-300 dark:text-amber-300 dark:ring-amber-500/50',
   orange: 'bg-transparent text-hazard-700 ring-hazard-300 dark:text-hazard-300 dark:ring-hazard-500/50',
   red: 'bg-transparent text-signal-700 ring-signal-300 dark:text-signal-300 dark:ring-signal-500/50',
   blue: 'bg-transparent text-guide-700 ring-guide-300 dark:text-guide-200 dark:ring-guide-400/50',
@@ -84,7 +84,7 @@ export const toneOutline = {
 export const toneChip = {
   neutral: 'bg-sunken text-ink-2',
   green: 'bg-sign-50 text-sign-700 dark:bg-sign-500/15 dark:text-sign-300',
-  yellow: 'bg-marking-50 text-marking-700 dark:bg-marking-500/15 dark:text-marking-300',
+  yellow: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   orange: 'bg-hazard-50 text-hazard-700 dark:bg-hazard-500/15 dark:text-hazard-300',
   red: 'bg-signal-50 text-signal-700 dark:bg-signal-500/15 dark:text-signal-300',
   blue: 'bg-guide-50 text-guide-700 dark:bg-guide-500/20 dark:text-guide-200',
@@ -99,13 +99,13 @@ export const toneChip = {
  * the card around it in its theme (WCAG 1.4.11 non-text contrast), so the step differs per theme where needed:
  * e.g. guide-500 is 5.19:1 on the light track but 2.99:1 on the dark one, where guide-450 is used (3.79:1 on the
  * track, 3.30:1 on the card, and still 5:1 under white labels such as the priority-weights bar segments).
- * Road-marking yellow has no step that stays recognisably yellow and reaches 3:1 on the light track, so the
- * light-mode fill keeps marking-500 and gets a 1px marking-700 edge (3.55:1) instead.
+ * Amber (medium priority) has no step that stays recognisably yellow and reaches 3:1 on the light track, so the
+ * light-mode fill keeps amber-500 and gets a 1px amber-700 edge instead.
  */
 export const toneBar = {
   neutral: 'bg-asphalt-500 dark:bg-asphalt-400',
   green: 'bg-sign-500',
-  yellow: 'bg-marking-500 shadow-[inset_0_0_0_1px_var(--color-marking-700)] dark:shadow-none',
+  yellow: 'bg-amber-500 shadow-[inset_0_0_0_1px_var(--color-amber-700)] dark:shadow-none',
   orange: 'bg-hazard-600 dark:bg-hazard-500',
   red: 'bg-signal-500',
   blue: 'bg-guide-500 dark:bg-guide-450',
@@ -119,7 +119,7 @@ export const toneBar = {
 export const toneStroke = {
   neutral: 'stroke-asphalt-400',
   green: 'stroke-sign-500',
-  yellow: 'stroke-marking-500',
+  yellow: 'stroke-amber-500',
   orange: 'stroke-hazard-500',
   red: 'stroke-signal-500',
   blue: 'stroke-guide-500',
@@ -133,7 +133,7 @@ export const toneStroke = {
 export const toneDot = {
   neutral: 'bg-asphalt-400',
   green: 'bg-sign-500',
-  yellow: 'bg-marking-500',
+  yellow: 'bg-amber-500',
   orange: 'bg-hazard-500',
   red: 'bg-signal-500',
   blue: 'bg-guide-500',

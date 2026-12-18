@@ -18,7 +18,7 @@
  *   for information, a diamond for work-zone / warning events (work in progress, duplicate flagged, manual
  *   review), an octagon - the stop sign - for a rejection. Shape repeats the meaning, so it never rests on
  *   colour alone;
- * - completed stops are joined by the yellow lane-line dashes; the road ahead (upcoming stops) is drawn in
+ * - completed stops are joined by a solid hairline; the road ahead (upcoming stops) is drawn in
  *   muted grey dashes with hollow, dashed sign outlines;
  * - each stop shows who acted (actor_label: "CivicAI Engine" or "Ravi Kumar (Officer)"), the relative time
  *   and the absolute time, any status transition, and the remarks. Internal (non-public) events carry an
@@ -26,7 +26,7 @@
  *
  * Motion (first time the timeline scrolls into view): the road is drawn from the first stop down - each lane
  * segment paints itself toward the next stop, every sign pops in as the lane reaches it, the stop's text
- * slides in beside it, and the latest stop sends out a road-marking yellow "you are here" ring. The road
+ * slides in beside it, and the latest stop sends out a saffron "you are here" ring. The road
  * ahead fades in last. The whole cascade is capped at about a second. Stops that appear later (Show all, a
  * live update) get a short pop of their own. Reduced motion: the finished road, at once. The lane dashes are
  * revealed with clip-path, so they keep their real length while drawing.
@@ -52,7 +52,7 @@ const OCTAGON_EVENTS = new Set(['rejected'])
 const TONE_FILL = {
   neutral: 'fill-asphalt-500',
   green: 'fill-sign-600',
-  yellow: 'fill-marking-500',
+  yellow: 'fill-amber-500',
   orange: 'fill-hazard-600',
   red: 'fill-signal-600',
   blue: 'fill-guide-600',
@@ -162,7 +162,7 @@ function StopSign({ shape, tone, icon: Icon, upcoming = false, compact = false, 
   )
 }
 
-/** "You are here": two road-marking yellow rings leave the latest stop once it has popped in. */
+/** "You are here": two saffron rings leave the latest stop once it has popped in. */
 function Beacon({ shape, active, delay }) {
   return (
     <motion.span

@@ -95,7 +95,7 @@ export function CountUp({ value, format, duration = DURATION.count, delay = 0, f
       return currentFormat ? currentFormat(n) : formatNumber(n, { digits: currentDigits })
     }
     const controls = animate(start, value, {
-      duration: first ? duration : Math.min(duration, DURATION.slower),
+      duration: first ? duration : Math.min(duration, DURATION.slow),
       delay: first ? delay : 0,
       ease: EASE.count,
       onUpdate: (latest) => {

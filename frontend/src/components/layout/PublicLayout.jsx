@@ -9,6 +9,7 @@ import { SPRING } from '@/components/motion/tokens'
 import { Button, Drawer, IconButton, Logo, PageLoader, ThemeToggle } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
+import { LanguageSwitcher } from './LanguageSwitcher'
 import { PUBLIC_NAV_LINKS } from './navigation'
 import { RouteAnnouncer } from './RouteAnnouncer'
 import { RouteViewTransitionGate } from './RouteViewTransitionGate'
@@ -115,10 +116,9 @@ function SiteFooter() {
 
 /**
  * Shell for the public pages (landing, features, about, contact, login, register): top navigation with the
- * logo, section links, theme picker, "Log in" and the "Report an Issue" call to action; a drawer menu below
+ * logo, section links, theme picker, "Log in" and the "Report an issue" call to action; a drawer menu below
  * lg (where the section links would have to wrap next to the buttons); and a footer with real internal
- * links. Marketing pages use a generous 16px base size. "Report an Issue" is road-marking yellow (the
- * wayfinding accent) everywhere, like the landing hero and the citizen app.
+ * links. Marketing pages use a generous 16px base size. "Report an issue" is the one filled primary (civic green).
  *
  * Header contract (the landing hero depends on it):
  * - Height: `--public-header-h` (index.css, 4rem).
@@ -130,7 +130,7 @@ function SiteFooter() {
  * - Everywhere else the header is sticky in the page flow as before (no overlap) and gains the raised
  *   elevation once content scrolls under it.
  *
- * Motion: the yellow underline slides between section links (it follows the link just clicked, even while
+ * Motion: the saffron underline slides between section links (it follows the link just clicked, even while
  * that page loads); the mobile menu (a bottom sheet on phones) lists its links one after another. Page changes
  * cross-fade with the View Transitions API where available while the header stays put (routeViewTransition.js);
  * otherwise, or when the next page is not ready at once, RouteTransition gives the page a short entrance and a
@@ -204,6 +204,7 @@ export function PublicLayout() {
             </nav>
           </LayoutGroup>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <LanguageSwitcher className="hidden md:inline-flex" />
             <ThemeToggle />
             {isAuthenticated ? (
               <Button variant="ghost" to={homePath} leftIcon={LayoutDashboard} className="hidden sm:inline-flex">
@@ -215,8 +216,8 @@ export function PublicLayout() {
               </Button>
             )}
             {showReport ? (
-              <Button to="/citizen/report" variant="warning" leftIcon={MapPinPlus} className="hidden sm:inline-flex">
-                Report an Issue
+              <Button to="/citizen/report" leftIcon={MapPinPlus} className="hidden sm:inline-flex">
+                Report an issue
               </Button>
             ) : null}
             <IconButton
@@ -252,8 +253,8 @@ export function PublicLayout() {
         </nav>
         <div className="mt-6 flex flex-col gap-2 border-t border-line pt-6">
           {showReport ? (
-            <Button to="/citizen/report" variant="warning" leftIcon={MapPinPlus} size="lg" fullWidth>
-              Report an Issue
+            <Button to="/citizen/report" leftIcon={MapPinPlus} size="lg" fullWidth>
+              Report an issue
             </Button>
           ) : null}
           {isAuthenticated ? (

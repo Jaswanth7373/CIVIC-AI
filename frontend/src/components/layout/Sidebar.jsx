@@ -12,7 +12,7 @@ import { cn } from '@/utils/cn'
 import { ROLE_LABELS } from '@/utils/constants'
 import { NAVIGATION, findActiveNavItem } from './navigation'
 
-const SIDEBAR_BUTTON = 'text-asphalt-300 hover:bg-sidebar-2 hover:text-white'
+const SIDEBAR_BUTTON = 'text-ink-3 hover:bg-sidebar-2 hover:text-ink'
 
 /** Fade at the top / bottom of the nav while more items are scrolled out of view there. */
 function NavFade({ side }) {
@@ -38,8 +38,8 @@ function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }
       onClick={onNavigate}
       aria-label={collapsed ? (badge ? `${item.label}, ${badge} unread` : item.label) : undefined}
       className={cn(
-        'group relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 ease-standard pointer-coarse:min-h-11',
-        active ? 'text-white' : 'text-asphalt-300 hover:bg-sidebar-2/60 hover:text-white',
+        'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150 ease-standard pointer-coarse:min-h-11',
+        active ? 'text-ink' : 'text-ink-2 hover:bg-sidebar-2 hover:text-ink',
         collapsed && 'justify-center px-0',
       )}
     >
@@ -52,14 +52,14 @@ function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }
             aria-hidden
             layoutId="sidebar-active-pill"
             transition={SPRING.indicator}
-            style={{ borderRadius: 10 }}
-            className="absolute inset-0 z-0 bg-sidebar-2 bg-[image:linear-gradient(90deg,rgb(245_183_0/0.1),transparent_58%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]"
+            style={{ borderRadius: 12 }}
+            className="absolute inset-0 z-0 bg-primary-soft"
           />
           <motion.span
             aria-hidden
             layoutId="sidebar-active-lane"
             transition={SPRING.indicator}
-            className="lane-line absolute -left-3 top-1/2 -mt-3.5 h-7 w-[3px] rounded-full"
+            className="absolute -left-3 top-1/2 -mt-2.5 h-5 w-[3px] rounded-full bg-accent"
           />
         </>
       ) : null}
@@ -67,7 +67,7 @@ function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }
         aria-hidden
         className={cn(
           'relative z-[1] size-[18px] shrink-0 transition-colors duration-150',
-          active ? 'text-marking-400' : 'text-asphalt-400 group-hover:text-asphalt-200',
+          active ? 'text-primary-ink' : 'text-ink-3 group-hover:text-ink-2',
         )}
       />
       {!collapsed ? <span className="relative z-[1] min-w-0 flex-1 truncate">{item.label}</span> : null}
@@ -94,12 +94,12 @@ function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }
 }
 
 /**
- * Dashboard navigation on asphalt: role-specific groups from navigation.js, the active item marked by a
- * short dashed yellow lane line, unread notification count, and the signed-in user.
+ * Dashboard navigation rail on the paper surface: role-specific groups from navigation.js, the active item on a
+ * soft green pill with a short saffron marker, unread notification count, and the signed-in user.
  * Rhythm: 32px items and tight group spacing, so the longest list (administrators: 14 items in 7 groups) fits a
  * 900px tall laptop screen; on shorter screens the list scrolls and a fade at its edge shows that there is more.
  *
- * Motion: the active pill (lit by a faint sodium glow from the lane marker) and the lane marker slide to the
+ * Motion: the active pill and its marker slide to the
  * clicked item on a critically damped spring. They follow the location being navigated to, so they move the
  * moment a link is clicked, even while the next page is still loading (`aria-current` keeps describing the
  * page on screen). The rail and the drawer animate independently (separate layout groups).
@@ -123,20 +123,18 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
   return (
     <div
       className={cn(
-        // A hairline of light along the right edge: on the night theme the asphalt sidebar would otherwise melt
-        // into the page (on the day theme it is invisible against the light page).
-        'flex h-full flex-col bg-sidebar text-asphalt-300 shadow-[inset_-1px_0_0_rgb(255_255_255/0.055)]',
+        'flex h-full flex-col border-r border-line bg-sidebar text-ink-2',
         className,
       )}
     >
-      <div className={cn('flex h-16 shrink-0 items-center gap-2 border-b border-white/5', isCollapsed ? 'justify-center px-2' : 'px-5')}>
+      <div className={cn('flex h-16 shrink-0 items-center gap-2 border-b border-line', isCollapsed ? 'justify-center px-2' : 'px-5')}>
         <Link
           to={homePath}
           onClick={onNavigate}
           className="inline-flex items-center rounded-md pointer-coarse:min-h-11"
           aria-label="CivicAI dashboard"
         >
-          <Logo tone="inverse" variant={isCollapsed ? 'mark' : 'full'} size={isCollapsed ? 'sm' : 'md'} />
+          <Logo variant={isCollapsed ? 'mark' : 'full'} size={isCollapsed ? 'sm' : 'md'} />
         </Link>
         {variant === 'drawer' ? (
           <IconButton icon={X} label="Close navigation" onClick={onClose} className={cn('ml-auto', SIDEBAR_BUTTON)} />
@@ -155,9 +153,9 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
             {groups.map((group, index) => (
               <div key={group.label ?? index} className={cn(index > 0 && 'mt-3')}>
                 {group.label && !isCollapsed ? (
-                  <p className="px-3 pb-1 text-xs font-semibold text-asphalt-400">{group.label}</p>
+                  <p className="px-3 pb-1 text-xs font-medium text-ink-3">{group.label}</p>
                 ) : null}
-                {group.label && isCollapsed && index > 0 ? <div aria-hidden className="mx-auto mb-3 h-px w-8 bg-white/10" /> : null}
+                {group.label && isCollapsed && index > 0 ? <div aria-hidden className="mx-auto mb-3 h-px w-8 bg-line" /> : null}
                 <ul className="space-y-0.5">
                   {group.items.map((item) => (
                     <li key={item.to}>
@@ -179,13 +177,13 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
         {navEdges.end ? <NavFade side="end" /> : null}
       </div>
 
-      <div className={cn('flex shrink-0 items-center gap-2 border-t border-white/5 p-3', isCollapsed && 'justify-center px-2')}>
+      <div className={cn('flex shrink-0 items-center gap-2 border-t border-line p-3', isCollapsed && 'justify-center px-2')}>
         {user && !isCollapsed ? (
           <div className="flex min-w-0 flex-1 items-center gap-3 px-2 py-1">
             <Avatar src={user.avatar} name={user.full_name} size="sm" decorative />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">{user.full_name}</p>
-              <p className="truncate text-xs text-asphalt-400">{ROLE_LABELS[role] ?? role}</p>
+              <p className="truncate text-sm font-semibold text-ink">{user.full_name}</p>
+              <p className="truncate text-xs text-ink-3">{ROLE_LABELS[role] ?? role}</p>
             </div>
           </div>
         ) : null}

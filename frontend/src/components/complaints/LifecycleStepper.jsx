@@ -9,9 +9,8 @@
  *   current stage's label plus "Step 5 of 8"
  * - className
  *
- * Completed stages are solid highway-green discs with a tick, the current stage carries a road-marking
- * yellow ring, later stages are hollow; stops are joined by a lane line (yellow dashes up to the current
- * stage, grey ahead). `reopened` puts the complaint back at "Assigned" with a magenta "Reopened" tag;
+ * Completed stages are solid civic-green discs with a tick, the current stage carries a saffron
+ * ring, later stages are hollow; stops are joined by a connector (green up to the current stage, grey ahead). `reopened` puts the complaint back at "Assigned" with a magenta "Reopened" tag;
  * `rejected` stops the road with a red "Rejected" tag. The list is an `<ol>` with `aria-current="step"`.
  *
  * Motion (first time it scrolls into view): the yellow lane paints itself from the first stage to the

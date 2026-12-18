@@ -48,7 +48,7 @@ export function Stagger({ as: Component = 'div', step = STAGGER.step, max = STAG
   // The first batch of items to mount plays the entrance; once it has had time to finish, later items don't.
   const markPlayed = useCallback(() => {
     if (timerRef.current) return
-    const total = delay + max * step + DURATION.slow
+    const total = delay + max * step + DURATION.base
     timerRef.current = window.setTimeout(() => setDone(true), total * 1000)
   }, [delay, max, step])
 
@@ -91,7 +91,7 @@ export function StaggerItem({ as = 'div', index = 0, children, ...props }) {
     <MotionItem
       initial={{ opacity: 0, y: context.y }}
       animate={context.inView ? { opacity: 1, y: 0 } : undefined}
-      transition={{ duration: DURATION.slow, ease: EASE.enter, delay: context.delay + Math.min(index, context.max - 1) * context.step }}
+      transition={{ duration: DURATION.base, ease: EASE.enter, delay: context.delay + Math.min(index, context.max - 1) * context.step }}
       {...props}
     >
       {children}

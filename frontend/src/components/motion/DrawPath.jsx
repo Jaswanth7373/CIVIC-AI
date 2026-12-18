@@ -17,10 +17,10 @@ const SHAPES = new Set(['path', 'line', 'polyline', 'polygon', 'circle', 'ellips
  * @param {object} props SVG attributes for the shape (d, points, x1..., stroke, strokeWidth, className ...) plus:
  * @param {'path'|'line'|'polyline'|'polygon'|'circle'|'ellipse'|'rect'} [props.as='path']
  * @param {boolean} [props.inView] external trigger
- * @param {number} [props.duration] seconds (default DURATION.slower x 2 - strokes read better a little slower)
+ * @param {number} [props.duration] seconds (default DURATION.slow x 2 - strokes read better a little slower)
  * @param {number} [props.delay] seconds
  */
-export function DrawPath({ as = 'path', inView: inViewProp, duration = DURATION.slower * 2, delay = 0, ease = EASE.standard, ...props }) {
+export function DrawPath({ as = 'path', inView: inViewProp, duration = DURATION.slow * 2, delay = 0, ease = EASE.standard, ...props }) {
   const ref = useRef(null)
   const reduced = usePrefersReducedMotion()
   const seen = useInViewOnce(ref, { margin: '0px 0px -15% 0px' })

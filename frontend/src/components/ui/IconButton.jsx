@@ -18,7 +18,7 @@ const ICON_SIZES = { sm: 'size-4', md: 'size-5', lg: 'size-6' }
  * @param {object} props
  * @param {import('react').ComponentType} props.icon lucide component
  * @param {string} props.label accessible name, e.g. "Open navigation"
- * @param {'primary'|'secondary'|'outline'|'ghost'|'danger'|'warning'} [props.variant='ghost']
+ * @param {'primary'|'secondary'|'outline'|'ghost'|'danger'|'warning'|'accent'} [props.variant='ghost']
  * @param {'sm'|'md'|'lg'} [props.size='md']
  * @param {number|boolean} [props.badge]
  * @param {string} [props.to] render as a router link

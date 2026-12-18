@@ -28,7 +28,7 @@ const isActivePath = (pathname, to) => pathname === to || pathname.startsWith(`$
  * wizard's own Back / Continue bar. The nav then carries `data-report-fab="off"`, and the sticky action bars
  * float closer to the bar (index.css, Shell additions 2). Leaving the page, the button rises out of the bar again.
  *
- * Motion: the yellow road-marking indicator slides to the tapped tab on a spring and the tapped icon lifts,
+ * Motion: the saffron indicator slides to the tapped tab on a spring and the tapped icon lifts,
  * the moment the tab is tapped (it follows the location being navigated to, so a page that is still
  * loading never leaves the bar looking unresponsive). Every tab squeezes slightly under the finger.
  * During a route view transition the bar is captured on its own (`data-vt-part="tabbar"`) and stays put while
@@ -71,7 +71,7 @@ export function MobileTabBar() {
                       animate={{ y: 0, scale: 1, opacity: 1 }}
                       transition={SPRING.pop}
                       className={cn(
-                        'grid size-14 place-items-center rounded-full bg-marking-500 text-asphalt-950 shadow-[0_10px_24px_-8px_rgb(204_150_0/0.65)] ring-4 ring-surface',
+                        'grid size-14 place-items-center rounded-full bg-primary text-white shadow-[0_12px_28px_-12px_rgb(15_107_79/0.7)] ring-4 ring-surface',
                         'transition-[scale,background-color] duration-300 ease-spring-bounce group-active:scale-90',
                       )}
                     >

@@ -3,9 +3,9 @@ import { renderIcon } from '@/utils/icons'
 import { resolveTone, toneDot, toneOutline, toneSoft, toneSolid } from './tones'
 
 const SIZES = {
-  sm: 'gap-1 rounded-sm px-1.5 py-0.5 text-[11px]',
-  md: 'gap-1.5 rounded-md px-2 py-0.5 text-xs',
-  lg: 'gap-1.5 rounded-md px-2.5 py-1 text-sm',
+  sm: 'gap-1 rounded-full px-2 py-0.5 text-[11px]',
+  md: 'gap-1.5 rounded-full px-2.5 py-0.5 text-xs',
+  lg: 'gap-1.5 rounded-full px-3 py-1 text-sm',
 }
 const ICON_SIZES = { sm: 'size-3', md: 'size-3.5', lg: 'size-4' }
 const VARIANTS = { soft: toneSoft, solid: toneSolid, outline: toneOutline }
@@ -26,7 +26,7 @@ export function Badge({ tone = 'neutral', variant = 'soft', size = 'md', dot = f
   return (
     <span
       className={cn(
-        'inline-flex max-w-full shrink-0 items-center whitespace-nowrap font-semibold leading-5 ring-1 ring-inset',
+        'inline-flex max-w-full shrink-0 items-center whitespace-nowrap font-medium leading-5 ring-1 ring-inset',
         SIZES[size] ?? SIZES.md,
         palette[resolved],
         className,

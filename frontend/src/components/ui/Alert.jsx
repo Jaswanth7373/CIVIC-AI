@@ -15,8 +15,8 @@ const TONES = {
   },
   warning: {
     icon: TriangleAlert,
-    box: 'border-marking-200 bg-marking-50 dark:border-marking-500/30 dark:bg-marking-500/10',
-    icon_: 'text-marking-700 dark:text-marking-300',
+    box: 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10',
+    icon_: 'text-amber-700 dark:text-amber-300',
   },
   danger: {
     icon: CircleAlert,

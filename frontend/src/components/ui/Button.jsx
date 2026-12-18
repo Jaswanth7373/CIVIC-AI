@@ -8,7 +8,7 @@ import { Spinner } from './Spinner'
  * Button / link button.
  *
  * @param {object} props
- * @param {'primary'|'secondary'|'outline'|'ghost'|'danger'|'warning'|'link'} [props.variant='primary']
+ * @param {'primary'|'secondary'|'outline'|'ghost'|'danger'|'warning'|'accent'|'link'} [props.variant='primary']
  * @param {'sm'|'md'|'lg'|'icon'} [props.size='md'] touch screens always get >= 44px targets
  * @param {boolean} [props.loading] shows a spinner, disables the button and sets aria-busy
  * @param {import('react').ComponentType} [props.leftIcon] lucide component shown before the label

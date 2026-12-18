@@ -5,9 +5,9 @@
  * these values as `--dur-*` / `--ease-*` custom properties) - takes its timing from here, so a menu, a toast,
  * a tab marker and a route change feel like parts of one product rather than a collection of effects.
  *
- * Principles (cinematic plan, sections 1 and 6.2):
- * - UI motion lives between 120 and 600 ms. Only the display-heading reveal and the number counters run
- *   longer, and only on the landing / public pages or on first view.
+ * Principles (docs/DESIGN_SYSTEM.md, motion):
+ * - Three durations: 150 / 300 / 700 ms. Animate transform and opacity only. Content is readable at once:
+ *   motion never holds text back.
  * - Entrances decelerate (they arrive), exits accelerate (they leave) and are shorter than entrances.
  * - Indicators (tab underline, sidebar marker, tab-bar dot) move on a short spring with a whisper of bounce:
  *   fast, and finished when they look finished (duration-bounded springs, no long creeping tail).
@@ -16,35 +16,34 @@
  * - Reduced motion: every consumer renders its final state (see hooks.js `usePrefersReducedMotion`).
  */
 
-/** Durations in seconds (framer-motion units). CSS twins: --dur-instant ... --dur-slower in index.css. */
+/**
+ * Durations in seconds (framer-motion units). Three steps (CSS twins --dur-fast / --dur-base / --dur-slow in
+ * styles/tokens.css): fast 150 ms (hover, checks, exits), base 300 ms (menus, dialogs, route changes, lists),
+ * slow 700 ms (the few signature moments). `instant`, `reveal` and `count` are special cases, named for them.
+ */
 export const DURATION = Object.freeze({
-  /** Press feedback, colour flips. */
+  /** Press feedback. */
   instant: 0.09,
-  /** Hover states, tooltips, check marks. */
   fast: 0.15,
-  /** Menus, popovers, toast exit. */
-  base: 0.22,
-  /** Route entrance. The contract caps it at 280 ms so navigation never feels slow. */
-  route: 0.28,
-  /** Modal / drawer entrance, list entrances. */
-  slow: 0.36,
-  /** Larger content blocks. */
-  slower: 0.5,
-  /** Display-heading line reveal (landing and public pages only). */
+  base: 0.3,
+  slow: 0.7,
+  /** Route entrance (= base). */
+  route: 0.3,
+  /** Display-heading line reveal (public pages only). */
   reveal: 0.8,
   /** CountUp: long enough to read as counting, short enough not to make anyone wait for a number. */
   count: 1.1,
 })
 
-/** Cubic-bezier easings (framer-motion arrays). CSS twins: --ease-standard, --ease-enter, --ease-exit. */
+/**
+ * Easings (framer-motion arrays). Three: `standard` (smooth ease-out, entrances), `inOut` (moves between two
+ * resting states) and the springs below (tactile feedback). `enter` is `standard`; `exit` accelerates away and
+ * is used only for leaving elements. CSS twins: --ease-standard, --ease-move, --ease-exit, --ease-spring.
+ */
 export const EASE = Object.freeze({
-  /** House curve (same as the original --ease-out-soft token): quick start, long gentle landing. */
   standard: [0.22, 1, 0.36, 1],
-  /** Entrances of larger things (expo-out): content glides in and settles. */
-  enter: [0.16, 1, 0.3, 1],
-  /** Exits: accelerate away, no lingering. */
+  enter: [0.22, 1, 0.36, 1],
   exit: [0.4, 0, 1, 1],
-  /** Symmetric moves between two resting states (sheens, loops). */
   inOut: [0.65, 0, 0.35, 1],
   /** Number counters: fast start, long readable tail. */
   count: [0.12, 0.8, 0.2, 1],
@@ -61,7 +60,7 @@ export const SPRING = Object.freeze({
    * critically damped creeps over its last few pixels for a long time - an edge-anchored drawer would look
    * like it is still drifting in.)
    */
-  panel: Object.freeze({ type: 'spring', duration: 0.42, bounce: 0 }),
+  panel: Object.freeze({ type: 'spring', duration: 0.36, bounce: 0 }),
   /** Small delights: a check chip, an icon swap. */
   bouncy: Object.freeze({ type: 'spring', stiffness: 600, damping: 22, mass: 0.7 }),
   /** Pointer-tracked tilt (useSpring options). */

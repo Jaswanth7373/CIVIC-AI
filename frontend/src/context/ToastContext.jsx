@@ -43,7 +43,7 @@ const SWIPE_VELOCITY = 600
 const TONES = {
   success: { icon: CircleCheck, accent: 'bg-sign-500', iconClass: 'text-sign-600 dark:text-sign-300', timer: 'bg-sign-500' },
   error: { icon: CircleX, accent: 'bg-signal-500', iconClass: 'text-signal-600 dark:text-signal-300', timer: 'bg-signal-500' },
-  warning: { icon: TriangleAlert, accent: 'bg-marking-500', iconClass: 'text-marking-700 dark:text-marking-300', timer: 'bg-marking-500' },
+  warning: { icon: TriangleAlert, accent: 'bg-amber-500', iconClass: 'text-amber-700 dark:text-amber-300', timer: 'bg-amber-500' },
   info: { icon: Info, accent: 'bg-guide-500', iconClass: 'text-guide-600 dark:text-guide-300', timer: 'bg-guide-500' },
 }
 

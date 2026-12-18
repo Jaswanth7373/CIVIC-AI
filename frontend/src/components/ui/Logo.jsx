@@ -2,9 +2,8 @@ import logoMarkUrl from '@/assets/logo-mark.svg'
 import { cn } from '@/utils/cn'
 
 /**
- * The CivicAI sign-panel mark: a highway-sign green panel with an inset white border (the `sign-panel`
- * treatment drawn as SVG so it stays crisp at every size), a white map-pin pictogram for "a reported place",
- * and one yellow road-marking dash - the product's lane-line motif. The drawing lives in src/assets/logo-mark.svg
+ * The CivicAI mark: a civic-green tile, a white map pin for "a reported place" and a saffron dot for the issue
+ * it found. The drawing lives in src/assets/logo-mark.svg
  * (bundled; small enough that Vite inlines it, so it costs no request); public/favicon.svg is the same geometry
  * at a fixed URL for the browser tab, the web manifest and the service worker.
  *
@@ -31,13 +30,12 @@ const SIZES = {
 }
 
 /**
- * CivicAI logo: sign-panel mark + "CivicAI" wordmark in Overpass (the typeface derived from US highway
- * sign lettering).
+ * CivicAI logo: the mark + "CivicAI" wordmark in the display face (Bricolage Grotesque).
  *
  * @param {object} props
  * @param {'sm'|'md'|'lg'} [props.size='md']
  * @param {'full'|'mark'} [props.variant='full'] `mark` renders the panel only
- * @param {'default'|'inverse'} [props.tone='default'] `inverse` = white wordmark for the dark sidebar
+ * @param {'default'|'inverse'} [props.tone='default'] `inverse` = white wordmark on dark imagery or 3D
  */
 export function Logo({ size = 'md', variant = 'full', tone = 'default', className }) {
   const config = SIZES[size] ?? SIZES.md
@@ -47,7 +45,7 @@ export function Logo({ size = 'md', variant = 'full', tone = 'default', classNam
       <LogoMark size={config.mark} />
       <span
         className={cn(
-          'font-display font-extrabold leading-none tracking-tight',
+          'font-display font-bold leading-none tracking-[-0.03em]',
           config.text,
           tone === 'inverse' ? 'text-white' : 'text-ink',
         )}

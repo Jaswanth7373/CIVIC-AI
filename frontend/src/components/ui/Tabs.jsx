@@ -5,7 +5,7 @@ import { cn } from '@/utils/cn'
 import { renderIcon } from '@/utils/icons'
 
 /**
- * Underline tabs with a yellow road-marking active marker (WAI-ARIA tabs pattern: roving tabindex, Left /
+ * Underline tabs with a saffron active marker (WAI-ARIA tabs pattern: roving tabindex, Left /
  * Right / Home / End move between tabs and select them). Horizontally scrollable on narrow screens.
  * Pair with <TabPanel> using the same `idPrefix` to link panels to tabs.
  *

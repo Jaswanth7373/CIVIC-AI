@@ -54,7 +54,7 @@ export function StatCard({ label, value, icon, tone = 'neutral', hint, to, loadi
           as="p"
           value={value}
           format={formatWhole}
-          className="font-display text-3xl font-extrabold leading-none tracking-tight text-ink tabular"
+          className="font-display text-3xl font-semibold leading-none tracking-tight text-ink tabular"
         />
       )}
       {hint ? <p className="text-xs text-ink-3">{loading ? ' ' : hint}</p> : null}
