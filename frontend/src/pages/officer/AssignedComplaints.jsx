@@ -29,6 +29,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
 import { TabPanel, Tabs } from '@/components/ui/Tabs'
 import { useApi } from '@/hooks/useApi'
+import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { useAuth } from '@/hooks/useAuth'
 import { categoryService } from '@/services/categoryService'
 import { complaintService } from '@/services/complaintService'
@@ -82,6 +83,8 @@ export default function AssignedComplaints() {
   )
 
   const { data, loading, error, refetch } = useApi(() => complaintService.list(params), [params], { immediate: view === 'list' })
+  // Live: a new assignment or a change on a department complaint refreshes the list within ~1-3 s.
+  useRealtimeEvents((event) => event.complaint != null, () => view === 'list' && refetch(), { throttleMs: 3000 })
   const mapQuery = useApi(() => complaintService.map(mapParams), [mapParams], { immediate: view === 'map' })
   const { data: categories } = useApi(() => categoryService.list(), [])
   // The scope tabs count what the list shows for each scope under the current status choice (open work by default).

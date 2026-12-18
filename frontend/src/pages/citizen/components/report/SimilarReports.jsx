@@ -12,7 +12,7 @@
  * cannot be opened from this account, so "View report" shows what the check returned in a dialog. The
  * check is advisory: submitting is never blocked.
  */
-import { CopyCheck, ExternalLink, Eye, MapPin, RotateCcw, Copy, TriangleAlert } from 'lucide-react'
+import { CopyCheck, ExternalLink, Eye, MapPin, RotateCcw, Copy, ThumbsUp, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
 import { PriorityBadge } from '@/components/complaints/PriorityBadge'
@@ -21,6 +21,9 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Spinner } from '@/components/ui/Spinner'
+import { useI18n } from '@/hooks/useI18n'
+import { useToast } from '@/hooks/useToast'
+import { complaintService } from '@/services/complaintService'
 import { toRatio } from '@/components/ai/aiUtils'
 import { getErrorMessage } from '@/utils/errors'
 import { formatDate, formatDistance, formatPercent } from '@/utils/format'
@@ -113,6 +116,30 @@ function SimilarReportModal({ item, own, onClose }) {
   )
 }
 
+/** "Me too" instead of a duplicate report: raises the existing complaint's priority. */
+function MeTooButton({ complaint }) {
+  const toast = useToast()
+  const { t } = useI18n()
+  const [state, setState] = useState({ busy: false, done: false })
+  const support = async () => {
+    setState({ busy: true, done: false })
+    try {
+      const result = await complaintService.support(complaint.id)
+      setState({ busy: false, done: true })
+      toast.success('Thanks, your confirmation was added', `${result.support_count} citizen${result.support_count === 1 ? '' : 's'} confirmed ${complaint.complaint_number}. Its priority goes up with each confirmation.`)
+    } catch (error) {
+      setState({ busy: false, done: false })
+      toast.error('Could not add your confirmation', getErrorMessage(error))
+    }
+  }
+  return (
+    <Button size="sm" variant={state.done ? 'ghost' : 'outline'} leftIcon={ThumbsUp} loading={state.busy} disabled={state.done} onClick={support}>
+      {t(state.done ? 'Confirmed' : 'Me too')}
+      <span className="sr-only"> {complaint.complaint_number}</span>
+    </Button>
+  )
+}
+
 function SimilarItem({ item, own, onView }) {
   const complaint = item.complaint
   return (
@@ -149,10 +176,13 @@ function SimilarItem({ item, own, onView }) {
             <span className="sr-only"> {complaint.complaint_number} (opens in a new tab)</span>
           </Button>
         ) : (
-          <Button size="sm" variant="ghost" leftIcon={Eye} onClick={() => onView(item)}>
-            View report
-            <span className="sr-only"> {complaint.complaint_number}</span>
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <MeTooButton complaint={complaint} />
+            <Button size="sm" variant="ghost" leftIcon={Eye} onClick={() => onView(item)}>
+              View report
+              <span className="sr-only"> {complaint.complaint_number}</span>
+            </Button>
+          </div>
         )}
       </div>
     </li>
@@ -214,8 +244,8 @@ export function SimilarReports({ similar, ownIds }) {
           </h3>
           <p className="mt-0.5 text-sm text-ink-2">
             {items.length === 1 ? 'A report close to your pin looks' : `${items.length} reports close to your pin look`} like
-            the same problem. If it is the one you see, there is no need to report it again. If your issue is different, you can
-            still submit.
+            the same problem. If it is the one you see, tap "Me too" instead of reporting it again: that raises its priority. If
+            your issue is different, you can still submit.
           </p>
         </div>
       </div>

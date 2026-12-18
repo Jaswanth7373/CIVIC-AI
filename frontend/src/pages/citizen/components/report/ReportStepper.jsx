@@ -16,6 +16,7 @@
  * lifts the paint again. Reduced motion: the state changes at once.
  */
 import { Check } from 'lucide-react'
+import { useI18n } from '@/hooks/useI18n'
 import { cn } from '@/utils/cn'
 
 const MUTED_LANE_X = {
@@ -23,6 +24,7 @@ const MUTED_LANE_X = {
 }
 
 export function ReportStepper({ steps, current, furthest, onSelect, className }) {
+  const { t } = useI18n()
   return (
     <ol aria-label="Report steps" className={cn('flex w-full items-start', className)}>
       {steps.map((step, index) => {
@@ -66,7 +68,7 @@ export function ReportStepper({ steps, current, furthest, onSelect, className })
                   isCurrent ? 'font-bold text-ink' : complete ? 'font-semibold text-ink-2' : 'font-medium text-ink-3',
                 )}
               >
-                {step.label}
+                {t(step.label)}
                 <span className="sr-only">
                   {`, step ${index + 1} of ${steps.length}, ${state}`}
                 </span>

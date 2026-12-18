@@ -35,6 +35,8 @@ import {
   toLocalInputValue,
 } from './reportForm'
 import { SimilarReports } from './SimilarReports'
+import { VoiceInput } from './VoiceInput'
+import { useI18n } from '@/hooks/useI18n'
 import { useObjectUrl } from './useObjectUrl'
 
 const PHOTO_TIPS = [
@@ -114,12 +116,13 @@ export function PhotoStep({
 }
 
 export function DetailsStep({ form, errors, onField, suggestion, categories, onApplyCategory }) {
+  const { t } = useI18n()
   const categoryOptions = (categories ?? []).map((category) => ({ value: category.slug, label: category.name }))
   const nowValue = toLocalInputValue(new Date())
   return (
     <div className="space-y-5">
       <FormField
-        label="What is the problem?"
+        label={t('What is the problem?')}
         htmlFor="report-description"
         required
         error={errors.description}
@@ -134,6 +137,10 @@ export function DetailsStep({ form, errors, onField, suggestion, categories, onA
           placeholder="For example: deep pothole in the left lane outside the Ameerpet metro exit. Two-wheelers swerve into traffic to avoid it."
         />
       </FormField>
+      <VoiceInput
+        className="-mt-3 flex items-center"
+        onText={(text) => onField('description', `${form.description.trim()} ${text}`.trim().slice(0, DESCRIPTION_MAX))}
+      />
 
       <AISuggestion
         suggestion={suggestion}
@@ -146,7 +153,7 @@ export function DetailsStep({ form, errors, onField, suggestion, categories, onA
 
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField
-          label="Category"
+          label={t('Category')}
           htmlFor="report-category"
           optional
           error={errors.category}
@@ -161,7 +168,7 @@ export function DetailsStep({ form, errors, onField, suggestion, categories, onA
           />
         </FormField>
         <FormField
-          label="When did you notice it?"
+          label={t('When did you notice it?')}
           htmlFor="report-incident"
           required
           error={errors.incident_at}

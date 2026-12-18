@@ -9,11 +9,13 @@
  */
 import { useParams } from 'react-router-dom'
 import { useApi } from '@/hooks/useApi'
+import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { complaintService } from '@/services/complaintService'
 
 export function useOfficerComplaint() {
   const { id } = useParams()
   const { data, loading, error, refetch, setData } = useApi(() => complaintService.get(id), [id])
+  useRealtimeEvents((event) => String(event.complaint) === String(id), () => refetch())
   const complaint = data && String(data.id) === String(id) ? data : null
   return { id, complaint, loading, error, refetch, setData }
 }

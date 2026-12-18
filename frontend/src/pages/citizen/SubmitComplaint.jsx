@@ -37,15 +37,20 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { useApi } from '@/hooks/useApi'
 import { useAuth } from '@/hooks/useAuth'
 import { useConfig } from '@/hooks/useConfig'
+import { useI18n } from '@/hooks/useI18n'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useToast } from '@/hooks/useToast'
 import { categoryService } from '@/services/categoryService'
 import { complaintService } from '@/services/complaintService'
-import { getErrorMessage, getFieldErrors } from '@/utils/errors'
+import { getErrorMessage, getFieldErrors, isNetworkError, isTimeoutError } from '@/utils/errors'
+import { prepareUpload } from '@/utils/imageCompress'
+import { saveToOutbox } from '@/utils/outbox'
+import { OutboxNotice } from './components/report/OutboxNotice'
 import { complaintPath, trackingPath } from './components/complaintHelpers'
 import { ReportRail } from './components/report/ReportRail'
 import { ReportStepper } from './components/report/ReportStepper'
 import { EmergencyBanner } from './components/report/PhotoInsights'
+import { QueuedAnalysis } from './components/report/QueuedAnalysis'
 import { DetailsStep, LocationStep, PhotoStep, ReviewStep } from './components/report/ReportSteps'
 import {
   REPORT_STEPS,
@@ -65,7 +70,8 @@ import { useOwnComplaintIds } from './components/useOwnComplaintIds'
 
 export default function SubmitComplaint() {
   const toast = useToast()
-  const { refreshUser } = useAuth()
+  const { t } = useI18n()
+  const { refreshUser, user } = useAuth()
   const { refresh: refreshNotifications } = useNotifications()
   const { upload, maxImageMB } = useConfig()
   const reducedMotion = useReducedMotion()
@@ -153,17 +159,23 @@ export default function SubmitComplaint() {
   )
 
   const handleImage = useCallback(
-    (file) => {
+    async (picked) => {
+      // Oversized photos (or large ones on a slow connection) are shrunk on the phone before upload.
+      const file = picked ? await prepareUpload(picked, maxImageMB) : picked
       // A different photo may show different issues: the linked-complaint ticks belong to the old one.
       setForm((current) => ({ ...current, image: file, linkedCategories: [], extraImages: file ? current.extraImages : [] }))
       clearErrors('image')
     },
-    [clearErrors],
+    [clearErrors, maxImageMB],
   )
 
-  const handleExtraImages = useCallback((files) => {
-    setForm((current) => ({ ...current, extraImages: files }))
-  }, [])
+  const handleExtraImages = useCallback(
+    async (files) => {
+      const prepared = await Promise.all(files.map((file) => prepareUpload(file, maxImageMB)))
+      setForm((current) => ({ ...current, extraImages: prepared }))
+    },
+    [maxImageMB],
+  )
 
   const toggleLinked = useCallback((slug, checked) => {
     setForm((current) => {
@@ -250,10 +262,12 @@ export default function SubmitComplaint() {
     setSubmitError(null)
     setRevealed(0)
     setTiming({ startedAt: Date.now(), endedAt: null })
+    const suggestedCategory = suggestion.status === 'done' ? suggestion.result?.category?.slug : undefined
+    const body = buildComplaintFormData(form, { suggestedCategory })
     try {
-      const suggestedCategory = suggestion.status === 'done' ? suggestion.result?.category?.slug : undefined
+      if (navigator.onLine === false) throw Object.assign(new Error('offline'), { offline: true })
       // The same key on every retry of this report: the server files it once and replays the result.
-      const created = await complaintService.create(buildComplaintFormData(form, { suggestedCategory }), {
+      const created = await complaintService.create(body, {
         headers: { 'Idempotency-Key': form.requestId },
       })
       setTiming((current) => ({ ...current, endedAt: Date.now() }))
@@ -265,6 +279,23 @@ export default function SubmitComplaint() {
       refreshNotifications()
     } catch (error) {
       setPhase('form')
+      if (error?.offline || isNetworkError(error) || isTimeoutError(error)) {
+        // No connection: keep the report on this device and send it automatically later (same idempotency
+        // key, so a report that did reach the server is not filed twice).
+        try {
+          await saveToOutbox({
+            id: form.requestId,
+            userId: user?.id,
+            formData: body,
+            label: form.description.trim().slice(0, 60),
+          })
+          toast.success(t('Saved on this device'), t('No connection right now. The report is sent automatically when you are back online.'))
+          reportAnother()
+          return
+        } catch {
+          // IndexedDB unavailable: fall through to the normal error message
+        }
+      }
       const fieldErrors = getFieldErrors(error)
       if (Object.keys(fieldErrors).length) {
         setErrors(fieldErrors)
@@ -354,6 +385,15 @@ export default function SubmitComplaint() {
             ) : null}
             {submitting ? (
               <AnalysisProgress running />
+            ) : analysis?.state === 'queued' ? (
+              <QueuedAnalysis
+                complaint={result}
+                actions={
+                  <Button variant="outline" leftIcon={MapPinPlus} onClick={reportAnother}>
+                    Report another issue
+                  </Button>
+                }
+              />
             ) : analysis?.steps?.length ? (
               <AnalysisProgress
                 steps={analysis.steps}
@@ -406,10 +446,11 @@ export default function SubmitComplaint() {
   return (
     <>
       <PageHeader
-        title="Report an issue"
+        title={t('Report an issue')}
         description="Add a photo, describe the problem and drop a pin. The AI identifies the issue and sends it to the right department."
       />
 
+      <OutboxNotice className="mb-5" />
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <Card ref={cardRef} as="section" aria-labelledby="report-step-heading" className="scroll-mt-20">
           <div className="border-b border-line px-3 py-4 sm:px-6">
@@ -419,7 +460,7 @@ export default function SubmitComplaint() {
           <form noValidate onSubmit={handleFormSubmit}>
             <div className="px-4 py-5 sm:px-6 sm:py-6">
               <p className="text-xs font-semibold text-ink-3 tabular">
-                Step {step + 1} of {REPORT_STEPS.length}
+                {t('Step {n} of {total}', { n: step + 1, total: REPORT_STEPS.length })}
               </p>
               <h2
                 id="report-step-heading"
@@ -427,9 +468,9 @@ export default function SubmitComplaint() {
                 tabIndex={-1}
                 className="mt-0.5 font-display text-xl font-bold text-ink outline-hidden"
               >
-                {meta.title}
+                {t(meta.title)}
               </h2>
-              <p className="mt-1 text-sm text-ink-2">{meta.description}</p>
+              <p className="mt-1 text-sm text-ink-2">{t(meta.description)}</p>
 
               <motion.div
                 key={step}
@@ -494,17 +535,17 @@ export default function SubmitComplaint() {
             <div className="app-wizard-bar flex items-center gap-2 rounded-b-xl border-t border-line bg-surface-2 px-4 py-3 sm:px-6">
               {step > STEP_INDEX.photo ? (
                 <Button variant="ghost" leftIcon={ArrowLeft} onClick={() => goTo(step - 1)}>
-                  Back
+                  {t('Back')}
                 </Button>
               ) : null}
               <div className="hidden flex-1 sm:block" />
               {isReview ? (
                 <Button type="submit" size="lg" leftIcon={ScanSearch} className="flex-1 sm:flex-none">
-                  Analyze &amp; Submit
+                  {t('Analyze & Submit')}
                 </Button>
               ) : (
                 <Button type="submit" className="flex-1 sm:flex-none">
-                  {step === STEP_INDEX.photo && !form.image ? 'Continue without a photo' : 'Continue'}
+                  {t(step === STEP_INDEX.photo && !form.image ? 'Continue without a photo' : 'Continue')}
                 </Button>
               )}
             </div>

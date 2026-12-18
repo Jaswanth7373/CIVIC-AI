@@ -44,6 +44,17 @@ export const complaintService = {
     return body
   },
 
+  /** "Me too": confirm another citizen's open complaint -> `{supported, created, support_count}`. */
+  async support(id) {
+    const { data } = await api.post(`${detail(id)}support/`)
+    return data
+  },
+
+  async unsupport(id) {
+    const { data } = await api.delete(`${detail(id)}support/`)
+    return data
+  },
+
   async remove(id) {
     const { data } = await api.delete(detail(id))
     return data

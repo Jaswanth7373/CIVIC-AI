@@ -37,6 +37,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useApi } from '@/hooks/useApi'
+import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { useAuth } from '@/hooks/useAuth'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -71,6 +72,8 @@ export default function ComplaintDetails() {
   const { refresh: refreshNotifications } = useNotifications()
   const reducedMotion = useReducedMotion()
   const { data, error, refetch, setData } = useApi(() => complaintService.get(id), [id])
+  // Live: status changes, assignment, AI analysis and escalations of this complaint reload it.
+  useRealtimeEvents((event) => String(event.complaint) === String(id), () => refetch())
   // While another complaint loads (e.g. after following a duplicate link), never show the previous one.
   const complaint = data && String(data.id) === String(id) ? data : null
   const { data: categoryData } = useApi(() => categoryService.list(), [])

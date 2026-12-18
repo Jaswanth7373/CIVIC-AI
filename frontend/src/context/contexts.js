@@ -24,3 +24,9 @@ NotificationContext.displayName = 'NotificationContext'
 
 export const ConfirmContext = createContext(null)
 ConfirmContext.displayName = 'ConfirmContext'
+
+export const RealtimeContext = createContext(null)
+RealtimeContext.displayName = 'RealtimeContext'
+
+export const I18nContext = createContext(null)
+I18nContext.displayName = 'I18nContext'

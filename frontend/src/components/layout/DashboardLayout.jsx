@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
 import { STORAGE_KEYS, storage } from '@/utils/storage'
 import { MobileTabBar } from './MobileTabBar'
+import { OutboxSync } from './OutboxSync'
 import { RouteAnnouncer } from './RouteAnnouncer'
 import { RouteViewTransitionGate } from './RouteViewTransitionGate'
 import { useRouteViewTransitions } from './routeViewTransition'
@@ -108,6 +109,7 @@ export function DashboardLayout() {
         </div>
 
         {isCitizen ? <MobileTabBar /> : null}
+        {isCitizen ? <OutboxSync /> : null}
         <RouteAnnouncer />
       </div>
     </CommandPaletteProvider>

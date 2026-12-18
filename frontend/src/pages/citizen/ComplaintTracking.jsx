@@ -29,6 +29,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useApi } from '@/hooks/useApi'
+import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { useToast } from '@/hooks/useToast'
 import { complaintService } from '@/services/complaintService'
 import { cn } from '@/utils/cn'
@@ -151,6 +152,10 @@ export default function ComplaintTracking() {
   const { data: complaint, loading, error, refetch } = useApi(() => complaintService.get(id), [id], {
     onSuccess: () => setCheckedAt(new Date()),
   })
+
+  // Live: every timeline event of this complaint reloads the tracker at once (the interval below stays as a
+  // safety net).
+  useRealtimeEvents((event) => String(event.complaint) === String(id), () => refetch())
 
   // The header's "Give feedback": the phone dock only appears once it has scrolled out of view.
   const feedbackActionRef = useRef(null)

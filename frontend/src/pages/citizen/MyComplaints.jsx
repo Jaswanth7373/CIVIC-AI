@@ -19,6 +19,7 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PaginationBar } from '@/pages/shared/components/PaginationBar'
 import { useApi } from '@/hooks/useApi'
+import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { categoryService } from '@/services/categoryService'
 import { complaintService } from '@/services/complaintService'
@@ -36,6 +37,7 @@ const COLUMNS = [LINKED_NUMBER_COLUMN, 'category', 'priority', 'status', 'date']
 export default function MyComplaints() {
   const list = useComplaintFilters({ pageSize: DEFAULT_PAGE_SIZE })
   const { data, loading, error, refetch } = useApi(() => complaintService.list(list.params), [list.params])
+  useRealtimeEvents((event) => event.complaint != null, () => refetch(), { throttleMs: 3000 })
   const { data: categories } = useApi(() => categoryService.list(), [])
   const { page, setPage } = list
   const isDesktop = useMediaQuery(BREAKPOINTS.lg)

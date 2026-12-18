@@ -15,6 +15,7 @@ import { AlertTriangle, Camera, ImagePlus, Phone, X } from 'lucide-react'
 import { useId } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { useI18n } from '@/hooks/useI18n'
 import { cn } from '@/utils/cn'
 import { formatPercent } from '@/utils/format'
 import { MAX_EXTRA_PHOTOS } from './reportForm'
@@ -26,13 +27,16 @@ function categoryName(slug, categories) {
 }
 
 export function EmergencyBanner({ emergency, className }) {
+  const { t } = useI18n()
   if (!emergency?.is_emergency) return null
   return (
-    <Alert tone="danger" icon={AlertTriangle} title="This looks dangerous" className={className}>
+    <Alert tone="danger" icon={AlertTriangle} title={t('This looks dangerous')} className={className}>
       <p>{emergency.safety_message || 'Stay away from the hazard and keep others away.'}</p>
       <p className="mt-1.5 flex items-center gap-1.5 font-semibold text-ink">
         <Phone aria-hidden className="size-4" />
-        If anyone is in danger, call <a href="tel:112" className="underline">112</a> now.
+        <a href="tel:112" className="underline">
+          {t('If anyone is in danger, call 112 now.')}
+        </a>
       </p>
       {emergency.reasons?.length ? (
         <p className="mt-1.5 text-xs text-ink-3">Why: {emergency.reasons.join('; ')}</p>
@@ -42,6 +46,7 @@ export function EmergencyBanner({ emergency, className }) {
 }
 
 export function QualityAdvice({ gate, className }) {
+  const { t } = useI18n()
   const issues = Array.isArray(gate?.issues) ? gate.issues : []
   if (!issues.length) return null
   const retake = issues.some((issue) => issue.level === 'retake')
@@ -49,7 +54,7 @@ export function QualityAdvice({ gate, className }) {
     <Alert
       tone={retake ? 'warning' : 'info'}
       icon={Camera}
-      title={retake ? 'Please take the photo again' : 'The photo could be clearer'}
+      title={t(retake ? 'Please take the photo again' : 'The photo could be clearer')}
       className={className}
     >
       <ul className="list-disc space-y-0.5 pl-4">
@@ -107,13 +112,14 @@ export function DetectionPreview({ src, detections, categories, className }) {
 }
 
 export function SecondaryIssues({ secondary, primary, linked, onToggle, categories, className }) {
+  const { t } = useI18n()
   const items = (Array.isArray(secondary) ? secondary : []).filter(
     (item) => item.category && item.category !== primary && item.category !== 'other',
   )
   if (!items.length) return null
   return (
     <fieldset className={cn('rounded-xl border border-line px-4 py-3', className)}>
-      <legend className="px-1 text-sm font-semibold text-ink">Also in this photo</legend>
+      <legend className="px-1 text-sm font-semibold text-ink">{t('Also in this photo')}</legend>
       <p className="text-xs text-ink-2">
         Tick an issue to report it to its department as well. It is filed as a linked complaint with the same photos.
       </p>
@@ -150,6 +156,7 @@ function ExtraThumb({ file, onRemove }) {
 }
 
 export function ExtraPhotos({ files, onChange, accept, maxSizeMB, className }) {
+  const { t } = useI18n()
   const inputId = useId()
   const list = Array.isArray(files) ? files : []
   const room = MAX_EXTRA_PHOTOS - list.length
@@ -163,7 +170,7 @@ export function ExtraPhotos({ files, onChange, accept, maxSizeMB, className }) {
   return (
     <div className={cn('space-y-2', className)}>
       <p className="text-sm font-medium text-ink">
-        More photos <span className="font-normal text-ink-3">(optional, up to {MAX_EXTRA_PHOTOS})</span>
+        {t('More photos')} <span className="font-normal text-ink-3">(optional, up to {MAX_EXTRA_PHOTOS})</span>
       </p>
       <ul className="flex flex-wrap gap-2">
         {list.map((file, index) => (

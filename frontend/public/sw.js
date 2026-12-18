@@ -160,3 +160,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(staleWhileRevalidate(event))
   }
 })
+
+/*
+ * Background Sync for the offline report outbox (frontend/src/utils/outbox.js). Reports are sent by the page
+ * (it holds the sign-in token), so the worker only wakes the open CivicAI tabs when connectivity returns.
+ */
+self.addEventListener('sync', (event) => {
+  if (event.tag !== 'civicai-outbox') return
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      clients.forEach((client) => client.postMessage({ type: 'civicai-sync' }))
+    }),
+  )
+})

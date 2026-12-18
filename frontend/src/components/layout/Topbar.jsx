@@ -9,6 +9,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useCommandPalette } from '@/hooks/useCommandPalette'
 import { cn } from '@/utils/cn'
 import { ROLE_PORTAL_LABELS, findActiveNavItem } from './navigation'
+import { LanguageSwitcher } from './LanguageSwitcher'
+import { LiveStatus } from './LiveStatus'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
 
@@ -195,6 +197,8 @@ export function Topbar({ onMenuClick }) {
           <DemoModeBadge />
         </div>
         <ThemeToggle />
+        <LiveStatus />
+        <LanguageSwitcher />
         <NotificationBell />
         <UserMenu />
       </div>

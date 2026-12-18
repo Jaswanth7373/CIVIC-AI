@@ -2,7 +2,7 @@
  * CivicAI application root: global providers + the route table (BUILD_SPEC 5.5).
  *
  * Providers (outermost first): MotionConfig (honours prefers-reduced-motion for every framer-motion
- * animation) -> Theme -> Config -> Toast -> Auth -> Notification -> Confirm -> RouterProvider.
+ * animation) -> Theme -> Config -> Toast -> Auth -> Notification -> Realtime -> Confirm -> RouterProvider.
  * Auth sits inside Toast so it can announce an expired session; Notification needs Auth to know whom to poll.
  *
  * Routing: `createBrowserRouter` (data router). Every page is code-split with React.lazy, so a visitor only
@@ -26,6 +26,8 @@ import { PageLoader } from '@/components/ui/PageLoader'
 import { AuthProvider } from '@/context/AuthContext'
 import { ConfigProvider } from '@/context/ConfigContext'
 import { NotificationProvider } from '@/context/NotificationContext'
+import { RealtimeProvider } from '@/context/RealtimeContext'
+import { I18nProvider } from '@/context/I18nContext'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { ToastProvider } from '@/context/ToastContext'
 import { setNavigator } from '@/services/api'
@@ -184,17 +186,21 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
+        <I18nProvider>
         <ConfigProvider>
           <ToastProvider>
             <AuthProvider>
               <NotificationProvider>
-                <ConfirmProvider>
-                  <RouterProvider router={router} />
-                </ConfirmProvider>
+                <RealtimeProvider>
+                  <ConfirmProvider>
+                    <RouterProvider router={router} />
+                  </ConfirmProvider>
+                </RealtimeProvider>
               </NotificationProvider>
             </AuthProvider>
           </ToastProvider>
         </ConfigProvider>
+        </I18nProvider>
       </ThemeProvider>
     </MotionConfig>
   )

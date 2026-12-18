@@ -5,6 +5,7 @@ import { useLatestLocation } from '@/components/motion/hooks'
 import { SPRING } from '@/components/motion/tokens'
 import { Avatar, IconButton, Logo, Tooltip } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
+import { useI18n } from '@/hooks/useI18n'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useScrollEdges } from '@/hooks/useScrollEdges'
 import { cn } from '@/utils/cn'
@@ -26,7 +27,9 @@ function NavFade({ side }) {
   )
 }
 
-function SidebarLink({ item, active, collapsed, badgeCount, onNavigate }) {
+function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }) {
+  const { t } = useI18n()
+  const item = { ...source, label: t(source.label) }
   const Icon = item.icon
   const badge = item.badge === 'notifications' ? badgeCount : 0
   const link = (

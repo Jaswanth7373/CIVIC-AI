@@ -28,6 +28,7 @@ import {
 } from '@/components/complaints'
 import { Alert, Button, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { useApi } from '@/hooks/useApi'
+import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { categoryService, complaintService, departmentService, officerService, userService } from '@/services'
 import { COMPLAINT_ORDERING_OPTIONS, LEVEL_META } from '@/utils/constants'
 import { FilterChip, ListPagination, SegmentedControl, SummaryLine } from './manage/shared/Controls'
@@ -153,6 +154,10 @@ export default function AllComplaints() {
   const baseParams = useMemo(() => omitKeys(apiParams, ['page', 'page_size', 'ordering']), [apiParams])
 
   const complaints = useApi(() => complaintService.list(apiParams), [apiParams], { immediate: view === 'list' })
+  // Live: new complaints, analysis results, assignments and escalations refresh the table (coalesced).
+  useRealtimeEvents((event) => event.complaint != null, () => view === 'list' && complaints.refetch(), {
+    throttleMs: 3000,
+  })
 
   // Live count behind every quick chip: the current filters with that chip applied (cheap page_size=1 calls).
   const chipCounts = useApi(

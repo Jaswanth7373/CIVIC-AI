@@ -32,6 +32,7 @@ import {
 } from '@/components/complaints'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui'
 import { useApi } from '@/hooks/useApi'
+import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useToast } from '@/hooks/useToast'
@@ -153,6 +154,7 @@ export default function ComplaintManagement() {
   const toast = useToast()
   const confirm = useConfirm()
   const complaintQuery = useApi(() => complaintService.get(id), [id])
+  useRealtimeEvents((event) => String(event.complaint) === String(id), () => complaintQuery.refetch())
   const categoriesQuery = useApi(() => categoryService.list({ include_inactive: true }), [])
   const [dialog, setDialog] = useState(null)
   const [sessions, setSessions] = useState({})

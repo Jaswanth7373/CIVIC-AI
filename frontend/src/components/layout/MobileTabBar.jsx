@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useLatestLocation } from '@/components/motion/hooks'
 import { SPRING } from '@/components/motion/tokens'
+import { useI18n } from '@/hooks/useI18n'
 import { useNotifications } from '@/hooks/useNotifications'
 import { cn } from '@/utils/cn'
 
@@ -36,6 +37,7 @@ const isActivePath = (pathname, to) => pathname === to || pathname.startsWith(`$
  * the field being typed in (index.css, Shell additions 2).
  */
 export function MobileTabBar() {
+  const { t } = useI18n()
   const { unreadCount } = useNotifications()
   const { pathname } = useLatestLocation()
   const reporting = TABS.some((tab) => tab.primary && isActivePath(pathname, tab.to))
@@ -75,7 +77,7 @@ export function MobileTabBar() {
                     >
                       <Icon aria-hidden className="size-7" strokeWidth={2.4} />
                     </motion.span>
-                    <span>{tab.label}</span>
+                    <span>{t(tab.label)}</span>
                   </NavLink>
                 </li>
               )
@@ -85,7 +87,7 @@ export function MobileTabBar() {
               <li key={tab.to}>
                 <NavLink
                   to={tab.to}
-                  aria-label={tab.primary ? 'Report an issue' : showDot ? `${tab.label}, ${unreadCount} unread` : undefined}
+                  aria-label={tab.primary ? t('Report an issue') : showDot ? `${t(tab.label)}, ${unreadCount} unread` : undefined}
                   className={cn(
                     'group relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors duration-150',
                     active ? 'text-primary-ink' : 'text-ink-3 hover:text-ink',
@@ -113,7 +115,7 @@ export function MobileTabBar() {
                       />
                     ) : null}
                   </span>
-                  <span>{tab.label}</span>
+                  <span>{t(tab.label)}</span>
                 </NavLink>
               </li>
             )
