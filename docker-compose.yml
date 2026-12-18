@@ -1,0 +1,80 @@
+# CivicAI full stack: PostgreSQL, Redis, the API (daphne: REST + WebSockets), a background worker and the web app.
+#
+#   docker compose up --build
+#   web app  http://localhost:8080      API  http://localhost:8000/api/      readiness  /api/ready/
+#   first administrator: set CIVICAI_ADMIN_EMAIL / CIVICAI_ADMIN_PASSWORD below (or in a .env file next to this one)
+#
+# Not for production as-is: change SECRET_KEY and the database password, and put TLS in front.
+x-backend-env: &backend-env
+  SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+  DEBUG: "False"
+  SECURE_SSL_REDIRECT: "False"   # plain HTTP on localhost; keep True behind a TLS proxy
+  ALLOWED_HOSTS: "localhost,127.0.0.1,api"
+  CORS_ALLOWED_ORIGINS: "http://localhost:8080"
+  CSRF_TRUSTED_ORIGINS: "http://localhost:8080"
+  FRONTEND_URL: "http://localhost:8080"
+  DATABASE_URL: "postgresql://civicai:civicai@db:5432/civicai"
+  REDIS_CACHE_URL: "redis://redis:6379/1"
+  CHANNEL_REDIS_URL: "redis://redis:6379/2"
+  MODEL_MODE: ${MODEL_MODE:-demo}
+  ANALYSIS_MODE: async
+  JOB_WORKER: external           # the "worker" service runs the queue
+  SERVE_MEDIA: "True"            # single host; use STORAGE_BACKEND=s3 for several
+  LOG_FORMAT: json
+  CIVICAI_ADMIN_EMAIL: ${CIVICAI_ADMIN_EMAIL:-}
+  CIVICAI_ADMIN_PASSWORD: ${CIVICAI_ADMIN_PASSWORD:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: civicai
+      POSTGRES_USER: civicai
+      POSTGRES_PASSWORD: civicai
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U civicai"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment: *backend-env
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py init_civicai --keep-existing &&
+             daphne -b 0.0.0.0 -p 8000 --proxy-headers config.asgi:application"
+    ports: ["8000:8000"]
+    volumes: [media:/app/media]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  worker:
+    build: ./backend
+    environment: *backend-env
+    command: python manage.py run_worker
+    volumes: [media:/app/media]
+    healthcheck:
+      disable: true
+    depends_on:
+      api: {condition: service_healthy}   # migrations are applied by the api service
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000/api
+    ports: ["8080:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  media:

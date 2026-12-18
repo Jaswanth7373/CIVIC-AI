@@ -1,0 +1,6 @@
+# Optional extras for container / multi-server deployments (installed by backend/Dockerfile).
+# Not needed for local development on Windows.
+-r requirements.txt
+channels-redis>=4.2        # CHANNEL_REDIS_URL: instant WebSocket fan-out across processes
+sentry-sdk>=2.0            # SENTRY_DSN: error reporting
+django-storages[s3]>=1.14  # STORAGE_BACKEND=s3: uploads in S3 / R2 / MinIO

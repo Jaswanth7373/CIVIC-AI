@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+*.sqlite3
+media/
+logs/
+staticfiles/
+ml_models/
+.env
