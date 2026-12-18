@@ -131,6 +131,9 @@ class Complaint(models.Model):
     triage_reasons = models.JSONField(default=list, blank=True, help_text="Why the confidence gate held it back")
     jurisdiction = models.ForeignKey("departments.Jurisdiction", on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name="complaints", help_text="Ward / zone containing the pin")
+    #: Citizens who confirmed this issue ("me too") instead of filing a duplicate; counts like duplicates
+    #: towards the priority.
+    support_count = models.PositiveIntegerField(default=0)
     #: SLA escalation ladder reached so far (0 none, 1 officer reminded, 2 department head, 3 administrators).
     escalation_level = models.PositiveSmallIntegerField(default=0)
     escalated_at = models.DateTimeField(null=True, blank=True)
@@ -367,6 +370,7 @@ class StatusHistory(models.Model):
         EMERGENCY_FLAGGED = "emergency_flagged", "Emergency Flagged"
         TRIAGE_HELD = "triage_held", "Held for Admin Triage"
         ESCALATED = "escalated", "Escalated"
+        SUPPORTED = "supported", "Confirmed by another citizen"
 
     complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="status_history")
     event = models.CharField(max_length=30, choices=Event.choices, default=Event.STATUS_CHANGED, db_index=True)
@@ -442,6 +446,17 @@ class ResolutionVerification(models.Model):
 
     def __str__(self):
         return f"Verification {self.status} ({self.score}) for {self.complaint_id}"
+
+
+class ComplaintSupport(models.Model):
+    """A citizen's "me too" on an existing complaint (one per citizen and complaint)."""
+
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="supports")
+    citizen = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="complaint_supports")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["complaint", "citizen"], name="uniq_complaint_support")]
 
 
 class AIFeedback(models.Model):

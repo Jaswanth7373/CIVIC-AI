@@ -156,7 +156,8 @@ def gather_priority_inputs(complaint, config=None, *, prediction=None):
         location_risk=location_risk,
         nearby_count=len(nearby),
         frequency_count=frequency_count,
-        duplicate_count=complaint.duplicate_count,
+        # "me too" confirmations count like linked duplicate reports
+        duplicate_count=complaint.duplicate_count + getattr(complaint, "support_count", 0),
         reopen_count=complaint.reopen_count,
     )
     sources = {"location_risk": risk_source, "prediction_id": prediction.pk if prediction is not None else None}

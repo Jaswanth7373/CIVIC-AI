@@ -9,8 +9,10 @@
 list-level routes such as ``complaints/map/`` before the ``complaints/{id}/`` detail route, and the
 viewsets only accept numeric ids, so ``map`` can never be mistaken for a primary key.
 """
-from django.urls import path
+from django.urls import path, register_converter
 from rest_framework.routers import SimpleRouter
+
+from apps.core.converters import IdConverter
 
 from .ai_views import (
     AnalyzeView,
@@ -22,7 +24,10 @@ from .ai_views import (
     SentimentView,
     VerifyResolutionView,
 )
+from .support_views import ComplaintSupportView
 from .views import ComplaintViewSet, DuplicateComplaintViewSet
+
+register_converter(IdConverter, "id")
 
 router = SimpleRouter(trailing_slash=True)
 router.register("complaints", ComplaintViewSet, basename="complaint")
@@ -37,5 +42,6 @@ urlpatterns = [
     path("ai/sentiment/", SentimentView.as_view(), name="ai-sentiment"),
     path("ai/model-info/", ModelInfoView.as_view(), name="ai-model-info"),
     path("ai/demo/", PublicDemoView.as_view(), name="ai-demo"),
+    path("complaints/<id:pk>/support/", ComplaintSupportView.as_view(), name="complaint-support"),
     *router.urls,
 ]

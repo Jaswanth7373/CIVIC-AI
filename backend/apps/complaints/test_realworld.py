@@ -307,3 +307,34 @@ class TrustThrottleTests(ComplaintAPITestCase):
             results = [ComplaintSubmissionDailyThrottle().allow_request(request, None) for _ in range(4)]
         cache.clear()
         self.assertEqual(results, [True, True, True, False])
+
+
+class SupportTests(ComplaintAPITestCase):
+    def test_me_too_raises_priority_once_and_can_be_withdrawn(self):
+        complaint = self.c_assigned
+        owner_is_citizen = complaint.citizen_id == self.citizen.pk
+        supporter = self.other_citizen if owner_is_citizen else self.citizen
+        url = reverse("complaint-support", args=[complaint.pk])
+        from .services.priority import recalculate_priority
+
+        recalculate_priority(complaint, notify=False)   # fixture scores are hand-set: start from a computed one
+        before = Complaint.objects.get(pk=complaint.pk).priority_score
+        first = self.as_user(supporter).post(url)
+        self.assertEqual((first.status_code, first.data["support_count"]), (201, 1))
+        again = self.as_user(supporter).post(url)
+        self.assertEqual((again.status_code, again.data["support_count"]), (200, 1))
+        complaint.refresh_from_db()
+        self.assertGreaterEqual(complaint.priority_score, before)
+        self.assertTrue(complaint.priority_scores.filter(trigger="citizen_support").exists())
+        self.assertTrue(complaint.status_history.filter(event="supported").exists())
+        own = self.as_user(complaint.citizen).post(url)
+        self.assertEqual(own.status_code, 400)
+        self.assertEqual(self.as_user(self.officer).post(url).status_code, 403)
+        withdrawn = self.as_user(supporter).delete(url)
+        self.assertEqual(withdrawn.data["support_count"], 0)
+
+    def test_closed_complaints_cannot_be_supported(self):
+        complaint = self.c_resolved
+        supporter = self.other_citizen if complaint.citizen_id == self.citizen.pk else self.citizen
+        response = self.as_user(supporter).post(reverse("complaint-support", args=[complaint.pk]))
+        self.assertEqual(response.status_code, 400)

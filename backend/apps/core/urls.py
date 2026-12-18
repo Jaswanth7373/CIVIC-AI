@@ -2,8 +2,10 @@
 
 Only ``ai/config/`` belongs to this app; every other ``/api/ai/*`` path is served by the complaints app.
 """
-from django.urls import path
+from django.urls import path, register_converter
 from rest_framework.routers import SimpleRouter
+
+from apps.core.converters import IdConverter
 
 from .job_views import JobListView, JobRetryView
 from .views import (
@@ -14,6 +16,8 @@ from .views import (
     RiskZoneViewSet,
     SystemConfigView,
 )
+
+register_converter(IdConverter, "id")
 
 router = SimpleRouter(trailing_slash=True)
 router.register("risk-zones", RiskZoneViewSet, basename="risk-zone")

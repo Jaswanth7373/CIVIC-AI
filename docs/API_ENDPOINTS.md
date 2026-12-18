@@ -121,6 +121,8 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | DELETE | /api/complaints/{id}/ | C (owner)/AD | Delete while editable → 204 (duplicate counts and priorities of linked complaints are refreshed). |
 | GET | /api/complaints/{id}/timeline/ | A | `[TimelineEvent]` in chronological order. |
 | GET | /api/complaints/{id}/duplicates/ | A | `[DuplicateLink]` in both directions. |
+| POST | /api/complaints/{id}/support/ | C | "Me too": confirm another citizen's open complaint instead of filing a duplicate → `{supported, created, support_count}` (201 first time, 200 repeat). Counts like a duplicate report towards the priority; public timeline entry. 400 on own / closed complaints. |
+| DELETE | /api/complaints/{id}/support/ | C | Withdraw the confirmation → `{supported: false, removed, support_count}`. |
 | POST | /api/complaints/{id}/accept/ | O (assigned) | `{remarks?}` → ComplaintDetail (status accepted). |
 | POST | /api/complaints/{id}/reject/ | O (assigned)/AD | `{remarks}` (required) → ComplaintDetail. |
 | POST | /api/complaints/{id}/start/ | O (assigned) | `{remarks?}` → ComplaintDetail (status in progress). |
