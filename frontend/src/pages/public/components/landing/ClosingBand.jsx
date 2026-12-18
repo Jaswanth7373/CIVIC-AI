@@ -50,7 +50,7 @@ export function ClosingBand() {
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             {canReport ? (
-              <Button size="lg" variant="warning" to="/citizen/report" leftIcon={MapPinPlus}>
+              <Button size="lg" variant="accent" to="/citizen/report" leftIcon={MapPinPlus}>
                 Report an Issue
               </Button>
             ) : null}

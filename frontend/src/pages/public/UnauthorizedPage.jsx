@@ -4,10 +4,9 @@
  * kind of account the area needs, then offers their own dashboard, the home page, or logging in with
  * another account (which returns them to the page they wanted).
  *
- * The "road closed" moment: a checkpoint in CSS 3D - the striped boom lowers across the road under the red
- * "no entry" disc while its hazard lamp blinks (RoadClosedScene). The heading rises from a mask once.
+ * Beside the text: a quiet status tile (StatusTile). The heading rises from a mask once.
  */
-import { House, LayoutDashboard, LogIn } from 'lucide-react'
+import { House, LayoutDashboard, LockKeyhole, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROLE_PORTAL_LABELS } from '@/components/layout/navigation'
@@ -20,8 +19,8 @@ import { cn } from '@/utils/cn'
 import { ROLE_LABELS } from '@/utils/constants'
 import { getErrorMessage } from '@/utils/errors'
 import { MUTED_TEXT_AA } from './components/contrast'
-import { RoadClosedScene } from './components/RoadClosedScene'
 import { PAGE_TITLE_CLASS } from './components/Section'
+import { StatusTile } from './components/StatusTile'
 import { withNext } from './components/authUtils'
 
 const ARTICLE = { citizen: 'a', officer: 'an', admin: 'an' }
@@ -59,7 +58,7 @@ export default function UnauthorizedPage() {
   return (
     <div className={cn('bg-bg', MUTED_TEXT_AA)}>
       <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 py-8 sm:gap-10 sm:px-6 sm:py-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:min-h-[calc(100svh-var(--public-header-h)-4rem)] lg:gap-16 lg:px-8 lg:py-16">
-        <RoadClosedScene variant="checkpoint" className="elev-raised mx-auto max-w-2xl md:max-w-none" />
+        <StatusTile code="403" icon={LockKeyhole} tone="warning" className="mx-auto max-w-2xl md:max-w-none" />
         <div className="min-w-0">
           <RevealHeading as="h1" split="words" className={cn(PAGE_TITLE_CLASS, 'text-ink')}>
             You don't have access to this page

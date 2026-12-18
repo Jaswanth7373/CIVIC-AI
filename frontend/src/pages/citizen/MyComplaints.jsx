@@ -73,7 +73,7 @@ export default function MyComplaints() {
       title="You have not reported anything yet"
       description="Spotted a pothole, an overflowing bin or a broken streetlight? Report it with a photo and follow every step here."
       action={
-        <Button variant="warning" leftIcon={MapPinPlus} to="/citizen/report">
+        <Button leftIcon={MapPinPlus} to="/citizen/report">
           Report an issue
         </Button>
       }
@@ -90,7 +90,7 @@ export default function MyComplaints() {
             : 'Every issue you have reported, with its live status. Open one to see its photo, AI analysis and every update.'
         }
         actions={
-          <Button variant="warning" leftIcon={MapPinPlus} to="/citizen/report" className="w-full sm:w-auto">
+          <Button leftIcon={MapPinPlus} to="/citizen/report" className="w-full sm:w-auto">
             Report an issue
           </Button>
         }

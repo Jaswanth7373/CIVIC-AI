@@ -1,7 +1,7 @@
 /**
  * The cinematic side of the login and registration screens: CivicAI's district in its "calm" state (a slow
- * orbit, two resolved issues glowing softly, a survey scan passing now and then) seen through a window, with the
- * CivicAI brand sign hanging at the top and one line of copy.
+ * orbit, two resolved issues glowing softly, a survey scan passing now and then) seen through a window, with a
+ * small frosted caption (logo and one line of copy) at its foot.
  *
  * - Large screens: a tall window beside the form, sticky while the form scrolls. The camera frames the city low,
  *   so the sign and the line of copy sit on the calm sky above it (a scrim keeps them readable in both themes).
@@ -20,17 +20,8 @@ import { useRef } from 'react'
 import { CityFallback, CityScene, SceneCanvas } from '@/components/three'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/utils/cn'
-import { GantrySign } from './GantrySign'
+import { Logo } from '@/components/ui/Logo'
 import { useReleaseScenes } from './landing/useReleaseScenes'
-
-/** The logo's pictogram for the sign's white tile: map pin (a reported place) and one road-marking dash. */
-const BRAND_PICTOGRAM = (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M12 18.6c-2.3-2.7-5.7-6-5.7-9.9a5.7 5.7 0 0 1 11.4 0c0 3.9-3.4 7.2-5.7 9.9Z" fill="currentColor" />
-    <circle cx="12" cy="8.7" r="2.15" fill="#ffffff" />
-    <rect x="7.6" y="20.4" width="8.8" height="1.9" rx="0.95" fill="#F5B700" />
-  </svg>
-)
 
 export function AuthScene({ tagline, className }) {
   const { resolvedTheme } = useTheme()
@@ -48,16 +39,11 @@ export function AuthScene({ tagline, className }) {
           <CityScene stage="calm" theme={resolvedTheme} framing="auto" interactive />
         </SceneCanvas>
         <div aria-hidden className="pub-auth-scrim" />
-        <div className="absolute inset-x-0 top-0 px-4 sm:px-6 lg:px-10 xl:px-12">
-          <GantrySign tone="brand" tilt={false} delay={0.25} icon={BRAND_PICTOGRAM} className="pub-auth-sign">
-            <p className="pub-auth-sign-name font-display font-black leading-none tracking-[-0.01em]">CivicAI</p>
-            <p className="pub-auth-sign-tag font-semibold leading-snug text-white/85">AI-Powered Civic Issue Management</p>
-          </GantrySign>
-          {tagline ? (
-            <p className="mt-7 hidden max-w-[26rem] font-display text-[1.375rem] font-bold leading-snug tracking-[-0.01em] text-ink lg:block xl:text-2xl">
-              {tagline}
-            </p>
-          ) : null}
+        <div className="absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 lg:inset-x-8 lg:bottom-8">
+          <div className="glass inline-flex max-w-[30rem] flex-col gap-2 rounded-2xl px-5 py-4 ring-1 ring-white/30 dark:ring-white/10">
+            <Logo size="sm" />
+            {tagline ? <p className="hidden text-[15px] leading-snug text-ink-2 lg:block">{tagline}</p> : null}
+          </div>
         </div>
       </div>
     </div>

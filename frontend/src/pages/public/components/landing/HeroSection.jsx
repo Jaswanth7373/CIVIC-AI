@@ -213,7 +213,7 @@ export function HeroSection({ demo, onRetryDemo, categories, categoriesLoading, 
 
             <div className="hero-ctas hero-rise mt-8 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap" style={rise(1.07)}>
               {canReport ? (
-                <Button size="lg" variant="warning" to="/citizen/report" leftIcon={MapPinPlus} className="w-full sm:w-auto">
+                <Button size="lg" variant="accent" to="/citizen/report" leftIcon={MapPinPlus} className="w-full sm:w-auto">
                   Report an Issue
                 </Button>
               ) : null}

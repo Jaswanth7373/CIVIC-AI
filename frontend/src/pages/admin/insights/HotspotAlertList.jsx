@@ -49,8 +49,8 @@ function AlertRow({ alert, entrance, reduced, pending, onToggle, mapHref, onLoca
       layout={reduced ? false : 'position'}
       initial={reduced || entrance == null ? false : { opacity: 0, y: first ? 10 : -8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={reduced ? undefined : { opacity: 0, height: 0, transition: { duration: DURATION.slow, ease: EASE.inOut } }}
-      transition={{ duration: DURATION.slow, ease: EASE.enter, delay: first ? Math.min(entrance, STAGGER.max) * STAGGER.step : 0 }}
+      exit={reduced ? undefined : { opacity: 0, height: 0, transition: { duration: DURATION.base, ease: EASE.inOut } }}
+      transition={{ duration: DURATION.base, ease: EASE.enter, delay: first ? Math.min(entrance, STAGGER.max) * STAGGER.step : 0 }}
       className={cn('flex gap-3 overflow-hidden py-3 first:pt-0 last:pb-0', acknowledged && 'text-ink-2')}
     >
       <span
@@ -208,7 +208,7 @@ export function HotspotAlertList({
             <motion.ul
               key="alerts"
               className="divide-y divide-line"
-              exit={reduced ? undefined : { opacity: 0, height: 0, transition: { duration: DURATION.slow, ease: EASE.inOut } }}
+              exit={reduced ? undefined : { opacity: 0, height: 0, transition: { duration: DURATION.base, ease: EASE.inOut } }}
             >
               <AnimatePresence>
                 {visible.map((alert, index) => (
@@ -230,7 +230,7 @@ export function HotspotAlertList({
               key="empty"
               initial={reduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: DURATION.slow, ease: EASE.enter }}
+              transition={{ duration: DURATION.base, ease: EASE.enter }}
             >
               <EmptyState
                 compact

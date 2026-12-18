@@ -90,7 +90,7 @@ export default function CitizenDashboard() {
         sceneKey="citizen"
         actions={
           <>
-            <Button variant="warning" size="lg" leftIcon={MapPinPlus} to="/citizen/report" className="w-full sm:w-auto">
+            <Button size="lg" leftIcon={MapPinPlus} to="/citizen/report" className="w-full sm:w-auto">
               Report an issue
             </Button>
             {data ? (
@@ -201,7 +201,7 @@ export default function CitizenDashboard() {
                   title="No complaints yet"
                   description="Report your first issue with a photo and a short description. It takes about a minute."
                   action={
-                    <Button variant="warning" leftIcon={MapPinPlus} to="/citizen/report">
+                    <Button leftIcon={MapPinPlus} to="/citizen/report">
                       Report an issue
                     </Button>
                   }

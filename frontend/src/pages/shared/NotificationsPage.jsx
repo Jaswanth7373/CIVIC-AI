@@ -214,7 +214,7 @@ export default function NotificationsPage() {
         description={EMPTY_COPY[role] ?? EMPTY_COPY.citizen}
         action={
           role === 'citizen' ? (
-            <Button variant="warning" leftIcon={MapPinPlus} to="/citizen/report">
+            <Button leftIcon={MapPinPlus} to="/citizen/report">
               Report an issue
             </Button>
           ) : null

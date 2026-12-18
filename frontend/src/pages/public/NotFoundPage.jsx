@@ -4,11 +4,10 @@
  * address that failed, offers the visitor's dashboard (when logged in) and the home page, and lists a few
  * real destinations.
  *
- * The "road closed" moment: a road in CSS 3D running to the horizon, closed by a striped barrier with blinking
- * hazard lamps and the "no through road" sign (RoadClosedScene). On the public site the heading rises from a
- * mask once; inside the dashboard shell it stays still (app screens don't animate their headings).
+ * Beside the text: a quiet status tile (StatusTile). On the public site the heading rises from a mask once;
+ * inside the dashboard shell it stays still (app screens don't animate their headings).
  */
-import { House, LayoutDashboard } from 'lucide-react'
+import { House, LayoutDashboard, MapPinOff } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { RevealHeading } from '@/components/motion/MaskReveal'
 import { Button } from '@/components/ui/Button'
@@ -17,8 +16,8 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn } from '@/utils/cn'
 import { isProtectedPath } from '@/utils/navigation'
 import { MUTED_TEXT_AA } from './components/contrast'
-import { RoadClosedScene } from './components/RoadClosedScene'
 import { PAGE_TITLE_CLASS } from './components/Section'
+import { StatusTile } from './components/StatusTile'
 
 export default function NotFoundPage() {
   useDocumentTitle('Page not found')
@@ -46,7 +45,7 @@ export default function NotFoundPage() {
             : 'max-w-7xl px-4 py-8 sm:px-6 sm:py-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-10 lg:min-h-[calc(100svh-var(--public-header-h)-4rem)] lg:gap-16 lg:px-8 lg:py-16',
         )}
       >
-        <RoadClosedScene variant="dead-end" className={cn('elev-raised', inDashboard ? 'max-w-xl' : 'mx-auto max-w-2xl md:max-w-none')} />
+        <StatusTile code="404" icon={MapPinOff} className={inDashboard ? 'max-w-xl' : 'mx-auto max-w-2xl md:max-w-none'} />
         <div className="min-w-0">
           {inDashboard ? (
             <h1 className={headingClass}>Page not found</h1>
@@ -56,7 +55,7 @@ export default function NotFoundPage() {
             </RevealHeading>
           )}
           <p className="lead-fluid mt-4 text-ink-2">
-            This road doesn't lead anywhere. The page may have moved, or the address may have a typo.
+            The page may have moved, or the address may have a typo.
           </p>
           <p className="mt-5 inline-flex max-w-full items-center gap-2 rounded-md bg-sunken px-2.5 py-1 text-sm text-ink-2">
             <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-signal-500" />

@@ -60,7 +60,7 @@ function Connector({ side, seen, reduced }) {
       style={CONNECTOR_STYLE}
       initial={reduced ? false : { scaleX: 0 }}
       animate={seen || reduced ? { scaleX: 1 } : undefined}
-      transition={{ duration: DURATION.slow, ease: EASE.enter, delay: 0.42 }}
+      transition={{ duration: DURATION.base, ease: EASE.enter, delay: 0.42 }}
     />
   )
 }
@@ -79,9 +79,9 @@ function ReportPanel({ complaint, role, from, column, seen, reduced, sideBySide,
       exit={
         reduced || !merges || decision !== CONFIRMED
           ? undefined
-          : { ...merge, opacity: 0, scale: 0.94, transition: { duration: DURATION.slower, ease: EASE.inOut } }
+          : { ...merge, opacity: 0, scale: 0.94, transition: { duration: DURATION.slow, ease: EASE.inOut } }
       }
-      transition={{ duration: DURATION.slower, ease: EASE.enter, delay: 0.04 }}
+      transition={{ duration: DURATION.slow, ease: EASE.enter, delay: 0.04 }}
     >
       <p className="mb-2 text-xs font-medium text-ink-3">{role}</p>
       <div className="relative mb-3 overflow-hidden rounded-lg bg-sunken xl:mb-0 xl:h-full xl:w-full" style={{ aspectRatio: '2 / 1' }}>
@@ -157,7 +157,7 @@ export function DuplicatePairCard({ pair, onReview, decision }) {
         opacity: 0,
         height: 0,
         transition: {
-          height: { duration: DURATION.slow, ease: EASE.inOut, delay: decision === CONFIRMED ? 0.32 : 0.12 },
+          height: { duration: DURATION.base, ease: EASE.inOut, delay: decision === CONFIRMED ? 0.32 : 0.12 },
           opacity: { duration: DURATION.base, ease: EASE.exit, delay: decision === CONFIRMED ? 0.28 : 0 },
         },
       }
@@ -220,7 +220,7 @@ export function DuplicatePairCard({ pair, onReview, decision }) {
           initial={reduced ? false : { opacity: 0, scale: 0.96 }}
           animate={seen || reduced ? { opacity: 1, scale: 1 } : undefined}
           exit={reduced || decision !== CONFIRMED ? undefined : { opacity: 0, transition: { duration: DURATION.fast } }}
-          transition={{ duration: DURATION.slow, ease: EASE.enter, delay: 0.16 }}
+          transition={{ duration: DURATION.base, ease: EASE.enter, delay: 0.16 }}
         >
           <Connector side="left" seen={seen} reduced={reduced} />
           <Connector side="right" seen={seen} reduced={reduced} />

@@ -7,7 +7,7 @@
    Tailwind happens to emit. Everything here is decoration on top of content
    that is complete without it: with reduced motion it is hidden or still.
 
-   1. AI scan band - the yellow survey light of the 3D city, sweeping once
+   1. AI scan band - the saffron survey light of the 3D city, sweeping once
       over a panel (KPI board on first view) or looping while work runs
       (Run checks now, re-clustering on the hotspot map).
    2. Signal ping - the refresh dot next to "Updated 12:37 PM".
@@ -17,15 +17,15 @@
    ========================================================================== */
 
 :root {
-  --ops-scan-core: rgb(204 150 0 / 0.5);
-  --ops-scan-glow: rgb(245 183 0 / 0.12);
-  --ops-scan-haze: rgb(245 183 0 / 0.045);
+  --ops-scan-core: rgb(201 111 23 / 0.5);
+  --ops-scan-glow: rgb(232 137 43 / 0.12);
+  --ops-scan-haze: rgb(232 137 43 / 0.045);
 }
 
 .dark {
-  --ops-scan-core: rgb(255 212 71 / 0.8);
-  --ops-scan-glow: rgb(255 199 87 / 0.1);
-  --ops-scan-haze: rgb(255 199 87 / 0.035);
+  --ops-scan-core: rgb(240 163 90 / 0.8);
+  --ops-scan-glow: rgb(240 163 90 / 0.1);
+  --ops-scan-haze: rgb(240 163 90 / 0.035);
 }
 
 /* --- 1. AI scan band ---------------------------------------------------------------------------------
