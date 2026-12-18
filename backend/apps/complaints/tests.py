@@ -1387,7 +1387,8 @@ class AIEndpointTests(ComplaintAPITestCase):
         self.assertEqual(slugs, {"pothole", "garbage"})  # the inactive category is not sent to the engines
         self.assertEqual(nlp.call_args.args[0], "Big pothole here")
         self.assertEqual(fuse.call_args.args, (VISION_RESULT, TEXT_RESULT))
-        self.assertEqual(set(fuse.call_args.kwargs["config"]), {"image_weight", "text_weight", "min_confidence"})
+        self.assertEqual(set(fuse.call_args.kwargs["config"]), {"image_weight", "text_weight", "min_confidence",
+                                                                   "auto_route_min_confidence", "auto_route_min_margin"})
 
     def test_classify_text_only_and_validation(self):
         with mock.patch("ai.vision.analyze_image") as vision, \

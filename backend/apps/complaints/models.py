@@ -107,6 +107,24 @@ class Complaint(models.Model):
     needs_manual_review = models.BooleanField(default=False)
     sla_due_at = models.DateTimeField(null=True, blank=True)
 
+    # --- Real-world routing (confidence gate, emergencies, linked complaints) ---
+    class Routing(models.TextChoices):
+        PENDING = "", "Not decided yet"
+        AUTO = "auto", "Auto-routed"
+        TRIAGE = "triage", "Admin triage"
+        MANUAL = "manual", "Routed by an administrator"
+
+    routing_decision = models.CharField(max_length=10, choices=Routing.choices, blank=True, default="",
+                                        db_index=True)
+    triage_reasons = models.JSONField(default=list, blank=True, help_text="Why the confidence gate held it back")
+    is_emergency = models.BooleanField(default=False, db_index=True,
+                                       help_text="Danger to life (live / fallen wire, open manhole, fire, flood)")
+    emergency_reasons = models.JSONField(default=list, blank=True)
+    group_id = models.UUIDField(null=True, blank=True, db_index=True,
+                                help_text="Shared by linked complaints created from one photo (one per department)")
+    client_request_id = models.CharField(max_length=64, null=True, blank=True, unique=True,
+                                         help_text="Idempotency key sent by the client (offline queue retries)")
+
     # created_at uses a default (not auto_now_add) so demo data can be back-dated
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -326,6 +344,9 @@ class StatusHistory(models.Model):
         AI_OVERRIDDEN = "ai_overridden", "AI Prediction Overridden"
         PRIORITY_UPDATED = "priority_updated", "Priority Recalculated"
         REMARK = "remark", "Remark Added"
+        EMERGENCY_FLAGGED = "emergency_flagged", "Emergency Flagged"
+        TRIAGE_HELD = "triage_held", "Held for Admin Triage"
+        ESCALATED = "escalated", "Escalated"
 
     complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="status_history")
     event = models.CharField(max_length=30, choices=Event.choices, default=Event.STATUS_CHANGED, db_index=True)

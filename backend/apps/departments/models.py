@@ -6,6 +6,7 @@ picks them up without code changes.  ``CivicCategory.department`` IS the
 department routing table (category -> department), with an optional
 secondary department used as a fallback (e.g. Open Manhole -> Roads / Drainage).
 """
+from django.conf import settings
 from django.db import models
 
 
@@ -16,6 +17,10 @@ class Department(models.Model):
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=20, blank=True)
     head_name = models.CharField(max_length=120, blank=True)
+    head = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="headed_departments",
+        help_text="Department head: receives emergency alerts and the last escalation step",
+    )
     icon = models.CharField(max_length=50, default="building-2", help_text="lucide icon name (kebab-case)")
     color = models.CharField(max_length=7, default="#0B6E4F", help_text="Hex colour used in charts / badges")
     sla_hours = models.PositiveIntegerField(default=72, help_text="Target resolution time in hours")

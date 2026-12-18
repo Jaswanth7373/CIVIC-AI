@@ -188,6 +188,8 @@ def analyze_preview(*, image_file=None, text="", latitude=None, longitude=None, 
         "fusion": fusion,
         "location_risk": location_risk,
         "severity": severity,
+        "emergency": json_safe(analysis.get("emergency") or {"is_emergency": False, "reasons": []}),
+        "routing_gate": routing_gate(analysis, config),
         "category": category,
         "nearby_count": int(to_float(analysis.get("nearby_count"), len(nearby))),
         "frequency_count": int(to_float(analysis.get("frequency_count"))),
@@ -279,6 +281,7 @@ def _analyze_and_persist(complaint, *, actor, prior_steps, request, reanalysis):
             prediction = _persist_prediction(complaint, analysis, config, category=category, reanalysis=reanalysis)
             database_ms = elapsed_ms(persist_started)
             _priority_step(recorder, complaint, reanalysis=reanalysis)
+            _emergency_priority(complaint)
             scan = _duplicates_step(recorder, complaint, config, early_scoring)
             department_changed = _routing_step(recorder, complaint)
             assigned_officer = _assignment_step(recorder, complaint)
@@ -456,8 +459,19 @@ def _persist_prediction(complaint, analysis, config, *, category, reanalysis):
         if not complaint.title.strip() or title_was_automatic:
             complaint.title = build_title(category, complaint.location)
             changed.append("title")
+    gate = routing_gate(analysis, config)
+    emergency = analysis.get("emergency") or {}
+    if not complaint.is_ai_overridden and complaint.routing_decision != Complaint.Routing.MANUAL:
+        complaint.routing_decision = gate["decision"]
+        complaint.triage_reasons = gate["reasons"]
+        changed += ["routing_decision", "triage_reasons"]
+    if emergency.get("is_emergency") and not complaint.is_emergency:
+        complaint.is_emergency = True
+        complaint.emergency_reasons = list(emergency.get("reasons") or [])
+        changed += ["is_emergency", "emergency_reasons"]
     complaint.needs_manual_review = (
         (prediction.needs_review and not complaint.is_ai_overridden) or verification_review_pending(complaint)
+        or (complaint.routing_decision == Complaint.Routing.TRIAGE and not complaint.is_ai_overridden)
     )
     save_fields(complaint, *changed)
 
@@ -476,6 +490,57 @@ def _persist_prediction(complaint, analysis, config, *, category, reanalysis):
             remarks += " Category and severity kept as set by an administrator."
         add_event(complaint, StatusHistory.Event.AI_ANALYZED, remarks=f"AI re-analysis: {remarks}", metadata=metadata)
     return prediction
+
+
+def routing_gate(analysis, config):
+    """``{"decision": "auto" | "triage", "reasons": [...]}`` - the confidence gate.
+
+    Auto-route only when the fused confidence >= ``auto_route_min_confidence`` (0.75) AND it leads the runner-up
+    by >= ``auto_route_min_margin`` (0.20) AND nothing asked for human review; otherwise the complaint is routed
+    to its most likely department as a suggestion but waits in the admin triage queue (no automatic officer
+    assignment). Disabled gate (``confidence_gate_enabled=False``) = the previous always-auto behaviour.
+    """
+    if not config.get("confidence_gate_enabled", True):
+        return {"decision": Complaint.Routing.AUTO, "reasons": []}
+    fusion = analysis.get("fusion") or {}
+    if "auto_route" in fusion:
+        if fusion.get("auto_route"):
+            return {"decision": Complaint.Routing.AUTO, "reasons": []}
+        reasons = [str(r) for r in fusion.get("gate_reasons") or []]
+        return {"decision": Complaint.Routing.TRIAGE, "reasons": reasons or ["low confidence"]}
+    # An engine that does not report the gate itself: apply it to the fused confidence / margin here.
+    settings_ = config.get("fusion") or {}
+    min_conf = float(settings_.get("auto_route_min_confidence", 0.75))
+    min_margin = float(settings_.get("auto_route_min_margin", 0.20))
+    confidence = to_unit(fusion.get("confidence"))
+    reasons = [str(r) for r in fusion.get("review_reasons") or []]
+    if fusion.get("needs_review") and not reasons:
+        reasons.append("the AI asked for human review")
+    if confidence < min_conf:
+        reasons.append(f"confidence {confidence:.0%} is below the {min_conf:.0%} auto-routing threshold")
+    if fusion.get("margin") is not None and to_unit(fusion.get("margin")) < min_margin:
+        reasons.append(f"the runner-up is within {min_margin:.0%}")
+    if not fusion:
+        reasons.append("no category decision")
+    return {"decision": Complaint.Routing.TRIAGE if reasons else Complaint.Routing.AUTO, "reasons": reasons}
+
+
+def _emergency_priority(complaint):
+    """Emergencies are always critical (a manual priority override by an administrator is respected)."""
+    if not complaint.is_emergency or complaint.priority_level == Level.CRITICAL:
+        return
+    latest = complaint.latest_priority
+    if latest is not None and latest.is_override:
+        return
+    thresholds = engine_config()["priority"]["thresholds"]
+    old_level = complaint.priority_level
+    complaint.priority_level = Level.CRITICAL
+    complaint.priority_score = max(complaint.priority_score, int(thresholds["critical"]))
+    complaint.sla_due_at = complaint.compute_sla_due()
+    save_fields(complaint, "priority_level", "priority_score", "sla_due_at")
+    add_event(complaint, StatusHistory.Event.EMERGENCY_FLAGGED,
+              remarks="Emergency: " + "; ".join(complaint.emergency_reasons or []) + ". Priority forced to critical.",
+              metadata={"old_level": old_level, "reasons": complaint.emergency_reasons})
 
 
 def _priority_step(recorder, complaint, *, reanalysis):
@@ -557,6 +622,9 @@ def _assignment_step(recorder, complaint):
             step.skip("No department to assign an officer from.")
         elif complaint.status not in (S.ANALYZED, S.REOPENED):
             step.skip(f"Not assignable while the complaint is {status_phrase(complaint.status)}.")
+        elif complaint.routing_decision == Complaint.Routing.TRIAGE and not complaint.is_emergency:
+            step.skip("Held in the admin triage queue (the AI was not confident enough to assign it automatically: "
+                      + "; ".join(complaint.triage_reasons or ["low confidence"]) + ").")
         else:
             from apps.assignments.services import auto_assign
 
@@ -603,6 +671,11 @@ def _notification_step(recorder, complaint, analysis, *, reanalysis, was_submitt
             sent += notifications.notify_officer_assigned(complaint, assigned_officer)
         if complaint.priority_level == Level.CRITICAL and complaint.is_open:
             sent += notifications.notify_critical(complaint)
+        if complaint.is_emergency and complaint.is_open:
+            sent += notifications.notify_emergency(complaint, (analysis.get("emergency") or {}).get("safety_message"))
+        if (complaint.routing_decision == Complaint.Routing.TRIAGE and complaint.is_open
+                and not complaint.assigned_officer_id):
+            sent += notifications.notify_triage(complaint)
         parts = [f"{sent} notification(s) sent"]
         if not reanalysis:
             parts.append(_hotspot_check(complaint))
@@ -722,6 +795,11 @@ def _summary(complaint, analysis, *, duplicates_found=0, request=None):
         "mode": mode,
         "explanation": _with_demo_note(explanation, is_demo),
         "needs_review": bool(complaint.needs_manual_review),
+        "routing_decision": complaint.routing_decision or None,
+        "triage_reasons": list(complaint.triage_reasons or []),
+        "is_emergency": bool(complaint.is_emergency),
+        "emergency_reasons": list(complaint.emergency_reasons or []),
+        "safety_message": (analysis.get("emergency") or {}).get("safety_message") or "",
     }
 
 

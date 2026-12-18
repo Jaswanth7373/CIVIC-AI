@@ -33,6 +33,12 @@ class AIConfiguration(models.Model):
     min_category_confidence = models.FloatField(
         default=0.30, help_text="Below this fused confidence the complaint is flagged for manual review"
     )
+    # --- Confidence gate (auto-routing vs admin triage) ---
+    confidence_gate_enabled = models.BooleanField(
+        default=True, help_text="Route and assign automatically only when the AI is confident; otherwise the "
+                                "complaint waits in the admin triage queue (it is never lost or silently misrouted)")
+    auto_route_min_confidence = models.FloatField(default=0.75, help_text="Minimum fused confidence to auto-route")
+    auto_route_min_margin = models.FloatField(default=0.20, help_text="Minimum lead over the runner-up category")
 
     # --- Duplicate detection ---
     duplicate_threshold = models.FloatField(default=0.72)
@@ -113,7 +119,10 @@ class AIConfiguration(models.Model):
                 "image_weight": float(self.image_modality_weight),
                 "text_weight": float(self.text_modality_weight),
                 "min_confidence": float(self.min_category_confidence),
+                "auto_route_min_confidence": float(self.auto_route_min_confidence),
+                "auto_route_min_margin": float(self.auto_route_min_margin),
             },
+            "confidence_gate_enabled": bool(self.confidence_gate_enabled),
             "duplicate": {
                 "threshold": float(self.duplicate_threshold),
                 "radius_m": int(self.duplicate_radius_m),

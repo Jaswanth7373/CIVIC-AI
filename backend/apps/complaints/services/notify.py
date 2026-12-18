@@ -125,3 +125,40 @@ def notify_critical(complaint):
                             message=f"{message} Please attend to it immediately.",
                             complaint=complaint, level="critical")
     return sent
+
+
+EMERGENCY = "emergency"
+TRIAGE_REQUIRED = "triage_required"
+
+
+def notify_emergency(complaint, safety_message=""):
+    """Emergency alert (once per complaint): administrators, the department head and the assigned officer
+    immediately; the citizen gets the safety instruction (stay away, call 112)."""
+    if already_notified(complaint, EMERGENCY, admins=True):
+        return 0
+    number = complaint.complaint_number
+    reasons = "; ".join(complaint.emergency_reasons or []) or "danger to life reported"
+    message = f"EMERGENCY {number}: {complaint_subject(complaint)} - {reasons}. Respond immediately."
+    sent = notify_admins(notification_type=EMERGENCY, title=f"Emergency {number}", message=message,
+                         complaint=complaint, level="critical")
+    head = complaint.department.head if complaint.department_id else None
+    if head is not None and head.is_active:
+        sent += notify_user(head, notification_type=EMERGENCY, title=f"Emergency in your department: {number}",
+                            message=message, complaint=complaint, level="critical")
+    if complaint.assigned_officer_id:
+        sent += notify_user(complaint.assigned_officer, notification_type=EMERGENCY, title=f"Emergency {number}",
+                            message=message, complaint=complaint, level="critical")
+    if safety_message:
+        sent += notify_citizen(complaint, notification_type=EMERGENCY, title="Safety first",
+                               message=safety_message, level="critical")
+    return sent
+
+
+def notify_triage(complaint):
+    """Administrators: a complaint is waiting in the triage queue (once per complaint)."""
+    if already_notified(complaint, TRIAGE_REQUIRED, admins=True):
+        return 0
+    reasons = "; ".join(complaint.triage_reasons or []) or "low AI confidence"
+    return notify_admins(notification_type=TRIAGE_REQUIRED, title=f"Triage needed: {complaint.complaint_number}",
+                         message=f"{complaint_subject(complaint)} needs a routing decision ({reasons}).",
+                         complaint=complaint, level="warning")

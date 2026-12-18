@@ -27,6 +27,9 @@ class Notification(models.Model):
         MANUAL_REVIEW_REQUESTED = "manual_review_requested", "Manual verification requested"
         FEEDBACK_RECEIVED = "feedback_received", "Feedback received"
         SYSTEM = "system", "System"
+        EMERGENCY = "emergency", "Emergency"
+        TRIAGE_REQUIRED = "triage_required", "Triage required"
+        ESCALATION = "escalation", "Escalation"
 
     class Level(models.TextChoices):
         INFO = "info", "Info"
