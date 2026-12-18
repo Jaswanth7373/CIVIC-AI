@@ -114,3 +114,23 @@ class AuditChainTests(TestCase):
         client = APIClient()
         client.force_authenticate(citizen)
         self.assertEqual(client.get("/api/audit-logs/verify/").status_code, 403)
+
+
+class AuditFailureIsolationTests(TestCase):
+    def test_failed_audit_write_does_not_undo_the_callers_work(self):
+        from unittest import mock
+
+        from django.db import connection, transaction
+
+        def failing_insert(*args, **kwargs):
+            with connection.cursor() as cursor:   # a real failing statement (aborts the transaction on PostgreSQL)
+                cursor.execute("SELECT no_such_column FROM audit_auditlog")
+
+        with transaction.atomic():
+            user = User.objects.create_user("isolation@example.com", "pass-12345", role=User.Role.CITIZEN)
+            with mock.patch("apps.audit.models.AuditLog.save", side_effect=failing_insert), \
+                    self.assertLogs("apps.audit", level="ERROR"):
+                self.assertIsNone(log_action(user, "create", entity=user, description="x"))
+            user.first_name = "still usable"
+            user.save()   # the transaction still works after the failed audit write
+        self.assertEqual(User.objects.get(pk=user.pk).first_name, "still usable")

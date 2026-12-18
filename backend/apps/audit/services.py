@@ -6,6 +6,8 @@
 """
 import logging
 
+from django.db import transaction
+
 from apps.core.observability import current_request_id
 from apps.core.utils import get_client_ip
 
@@ -25,17 +27,20 @@ def log_action(actor, action, *, entity=None, entity_type="", entity_id="", desc
         user_agent = ""
         if request is not None:
             user_agent = (request.META.get("HTTP_USER_AGENT") or "")[:255]
-        return AuditLog.objects.create(
-            actor=actor,
-            action=action,
-            entity_type=entity_type or "",
-            entity_id=str(entity_id or ""),
-            description=(description or f"{action} {entity_type}")[:255],
-            changes=changes or {},
-            ip_address=get_client_ip(request),
-            user_agent=user_agent,
-            request_id=current_request_id(),
-        )
+        # A savepoint: if the insert fails, only the audit row is rolled back - not the caller's transaction
+        # (without it, a failed INSERT leaves the request's transaction unusable and its own work is lost).
+        with transaction.atomic():
+            return AuditLog.objects.create(
+                actor=actor,
+                action=action,
+                entity_type=entity_type or "",
+                entity_id=str(entity_id or ""),
+                description=(description or f"{action} {entity_type}")[:255],
+                changes=changes or {},
+                ip_address=get_client_ip(request),
+                user_agent=user_agent,
+                request_id=current_request_id(),
+            )
     except Exception:  # pragma: no cover - defensive
         logger.exception("Failed to write audit log")
         return None
