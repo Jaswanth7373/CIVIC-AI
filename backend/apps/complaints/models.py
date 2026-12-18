@@ -164,6 +164,9 @@ class Complaint(models.Model):
             models.Index(fields=["assigned_officer", "status"], name="complaint_officer_status_idx"),
             models.Index(fields=["severity", "created_at"], name="complaint_sev_created_idx"),
             models.Index(fields=["priority_level", "created_at"], name="complaint_plevel_created_idx"),
+            # "My complaints" (citizen filter, newest first) and the SLA sweeps (open + overdue).
+            models.Index(fields=["citizen", "-created_at"], name="complaint_citizen_created_idx"),
+            models.Index(fields=["sla_due_at", "status"], name="complaint_sla_due_idx"),
         ]
 
     def __str__(self):
