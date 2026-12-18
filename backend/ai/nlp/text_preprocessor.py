@@ -1,16 +1,20 @@
-"""Text preprocessing for civic complaint text (English, Indian English, Hinglish, romanised Telugu).
+"""Text preprocessing for civic complaint text (English, Indian English, Hinglish, romanised Telugu
+and native-script Indian languages: Hindi, Marathi, Telugu, Tamil, Kannada ...).
 
 Pipeline applied by :func:`preprocess` (each step is a small, testable function):
 
 1. **Unicode normalisation** (NFKC) - folds full-width / compatibility characters, unifies curly
    quotes, removes zero-width characters, then case-folds.
-2. **Noise cleanup** - URLs, e-mail addresses and emoji are removed, ``#hashtags`` keep their word,
+2. **Noise cleanup** - HTML tags / entities, URLs, e-mail addresses and emoji are removed, ``#hashtags`` keep their word,
    English contractions are expanded ("isn't" -> "is not", "can't" -> "can not") so negations
    survive, and digits glued to words are split ("2weeks" -> "2 weeks", but "3rd" stays).
-3. **Tokenisation** - a Unicode-aware regular expression that also keeps Devanagari and Telugu
-   script words (including their combining vowel signs) together; punctuation is dropped.
-4. **Language identification** - script detection plus counts of romanised Hindi / Telugu marker
-   words ("hai", "nahi" / "undi", "ledu") -> ``en``, ``hi-en``, ``te-en``, ``hi``, ``te`` or ``und``.
+3. **Tokenisation** - a Unicode-aware regular expression that also keeps words of every Indic
+   script (Devanagari, Bengali, Tamil, Telugu, Kannada, Malayalam ...) together, including their
+   combining vowel signs; punctuation is dropped.
+4. **Language identification** - the dominant native script (Devanagari split into Hindi / Marathi
+   by marker words such as "है" vs "आहे"), else counts of romanised Hindi / Telugu marker words
+   ("hai", "nahi" / "undi", "ledu") -> ``en``, ``hi-en``, ``te-en``, ``hi``, ``mr``, ``te``, ``ta``,
+   ``kn``, ``bn``, ``gu``, ``pa``, ``or``, ``ml`` or ``und``.
 5. **Synonym normalisation** - multi-word phrases first (longest match), then single words:
    gaddha -> pothole, kachra / chetta -> garbage, nala -> drain, bijli / current -> electricity,
    paani / neeru -> water, chettu -> tree, big -> large, outside -> near ... (see ``lexicons``).
@@ -28,6 +32,7 @@ plus helper views used by the other NLP modules (``lemmas``, ``canonical``, ``ca
 ``sources``, ``clause_starts``, ``replacements``). Cached models fingerprint this file and
 ``lexicons.py``, so any change here retrains them automatically.
 """
+import html
 import re
 import unicodedata
 from functools import lru_cache
@@ -37,6 +42,10 @@ from . import lexicons as lx
 # ---------------------------------------------------------------------------------------------
 # Regular expressions
 # ---------------------------------------------------------------------------------------------
+# HTML / XML markup pasted from web forms or e-mails: scripts and styles are dropped with their content,
+# other tags are replaced by a space (entities are unescaped first, so "&lt;b&gt;" is treated as a tag too).
+_HTML_BLOCK_RE = re.compile(r"<(script|style)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
+_HTML_TAG_RE = re.compile(r"</?[a-zA-Z][^<>]{0,200}>|<!--.*?-->", re.DOTALL)
 _URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
 _MENTION_RE = re.compile(r"(?<!\w)@\w+")
@@ -49,14 +58,27 @@ _EMOJI_RE = re.compile(
 # Digits glued to letters ("2weeks") are split, ordinals ("3rd", "21st") are kept.
 _DIGIT_ALPHA_RE = re.compile(r"(\d)(?!(?:st|nd|rd|th)\b)([^\W\d_])")
 _ALPHA_DIGIT_RE = re.compile(r"([^\W\d_])(\d)")
-# Word characters: Unicode letters/digits plus the Devanagari and Telugu blocks (their vowel signs
-# and viramas are combining marks that ``\w`` does not match on its own).
-_WORD = "(?:[^\\W_]|[\u0900-\u097F\u0C00-\u0C7F])"
+# Word characters: Unicode letters/digits plus every Indic script block U+0900-U+0DFF (Devanagari,
+# Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, Sinhala): their vowel signs
+# and viramas are combining marks that ``\w`` does not match on its own.
+_WORD = "(?:[^\\W_]|[\u0900-\u0DFF])"
 _TOKEN_RE = re.compile(_WORD + "+")
 # Clause breaks: , . ; : ! ? | ( ) [ ] newline, the Devanagari danda and the ellipsis character.
 _CLAUSE_BREAK_RE = re.compile("[,.;:!?|()\\[\\]\n\u0964\u2026]")
-_DEVANAGARI_RE = re.compile("[\u0900-\u097F]")
-_TELUGU_RE = re.compile("[\u0C00-\u0C7F]")
+# Native scripts -> language code (Devanagari is split into Hindi / Marathi by marker words).
+_SCRIPTS = (
+    ("hi", re.compile("[\u0900-\u097F]")),   # Devanagari (Hindi, Marathi)
+    ("bn", re.compile("[\u0980-\u09FF]")),   # Bengali
+    ("pa", re.compile("[\u0A00-\u0A7F]")),   # Gurmukhi (Punjabi)
+    ("gu", re.compile("[\u0A80-\u0AFF]")),   # Gujarati
+    ("or", re.compile("[\u0B00-\u0B7F]")),   # Odia
+    ("ta", re.compile("[\u0B80-\u0BFF]")),   # Tamil
+    ("te", re.compile("[\u0C00-\u0C7F]")),   # Telugu
+    ("kn", re.compile("[\u0C80-\u0CFF]")),   # Kannada
+    ("ml", re.compile("[\u0D00-\u0D7F]")),   # Malayalam
+)
+# Marathi-only Devanagari letters: LLA and the eyelash RA.
+_MARATHI_LETTERS_RE = re.compile("[\u0933\u0931]")
 _LATIN_RE = re.compile("[a-z]")
 
 _CONTRACTIONS = (
@@ -101,6 +123,8 @@ _KNOWN_WORDS = (
     | set(lx.LEMMA_EXCEPTIONS) | set(lx.NEGATIONS) | set(lx.KEYWORD_EXCLUDE)
 )
 _KEY_TERMS = tuple(sorted(set(lx.SPELLING_KEY_TERMS)))
+_MARATHI_MARKERS = frozenset(_nfkc(w) for w in lx.MARATHI_MARKERS)
+_HINDI_NATIVE_MARKERS = frozenset(_nfkc(w) for w in lx.HINDI_NATIVE_MARKERS)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -109,6 +133,10 @@ _KEY_TERMS = tuple(sorted(set(lx.SPELLING_KEY_TERMS)))
 def normalize_text(text, *, lowercase=True):
     """Unicode-normalise and clean raw text (URLs, e-mails, mentions, emoji, contractions)."""
     value = _nfkc("" if text is None else str(text))
+    if "&" in value:
+        value = html.unescape(value)
+    if "<" in value:
+        value = _HTML_TAG_RE.sub(" ", _HTML_BLOCK_RE.sub(" ", value))
     value = value.replace("\u2019", "'").replace("\u2018", "'").replace("`", "'")
     value = value.replace("\u201c", '"').replace("\u201d", '"')
     value = _ZERO_WIDTH_RE.sub("", value)
@@ -148,19 +176,26 @@ def tokenize(text):
 def detect_language(tokens, text=""):
     """Identify the language variety of a complaint.
 
-    Native scripts are detected by Unicode block; for Latin-script text the number of romanised
-    Hindi vs Telugu marker words decides between ``hi-en`` (Hinglish), ``te-en`` and ``en``.
-    Strong markers count 1, weak (short, ambiguous) markers count 0.5; a score >= 1 is required.
+    Native scripts are detected by Unicode block: the script with the most characters wins when it
+    has at least as many as the Latin alphabet (ties favour Devanagari). Devanagari text is Marathi
+    (``mr``) when its Marathi markers ("आहे", "नाही", "झाले", the letter "ळ" ...) outnumber the Hindi
+    ones ("है", "नहीं", "रहा" ...), else Hindi (``hi``). For Latin-script text the number of
+    romanised Hindi vs Telugu marker words decides between ``hi-en`` (Hinglish), ``te-en`` and
+    ``en``. Strong markers count 1, weak (short, ambiguous) markers count 0.5; a score >= 1 is
+    required.
     """
-    deva = len(_DEVANAGARI_RE.findall(text))
-    telu = len(_TELUGU_RE.findall(text))
-    latin = len(_LATIN_RE.findall(text.casefold()))
     if not tokens:
         return "und"
-    if deva and deva >= telu and deva >= latin:
-        return "hi"
-    if telu and telu > deva and telu >= latin:
-        return "te"
+    counts = {code: len(pattern.findall(text)) for code, pattern in _SCRIPTS}
+    script = max(counts, key=counts.get)   # first maximum: Devanagari wins ties
+    latin = len(_LATIN_RE.findall(text.casefold()))
+    if counts[script] and counts[script] >= latin:
+        if script != "hi":
+            return script
+        marathi = sum(t in _MARATHI_MARKERS for t in tokens) + len(_MARATHI_LETTERS_RE.findall(text))
+        hindi = sum(t in _HINDI_NATIVE_MARKERS for t in tokens)
+        return "mr" if marathi > hindi else "hi"
+    deva, telu = counts["hi"], counts["te"]
     hindi = sum(1.0 for t in tokens if t in lx.HINDI_STRONG_MARKERS) + \
         sum(0.5 for t in tokens if t in lx.HINDI_WEAK_MARKERS)
     telugu = sum(1.0 for t in tokens if t in lx.TELUGU_STRONG_MARKERS) + \
@@ -300,7 +335,8 @@ def preprocess(text):
         clean       - normalised lowercase text with punctuation removed (all words kept)
         tokens      - content tokens in surface form (stopwords removed)
         normalized  - content lemmas after synonym normalisation, space separated (model input)
-        language    - "en" | "hi-en" | "te-en" | "hi" | "te" | "und"
+        language    - "en" | "hi-en" | "te-en" | "und" | a native-script code ("hi", "mr", "te",
+                      "ta", "kn", "bn", "gu", "pa", "or", "ml"); names in ``lexicons.LANGUAGE_NAMES``
         lemmas      - full lemma sequence *including* stopwords (for phrase / negation rules)
         canonical   - synonym-normalised natural text, English function words kept (for
                       transformer models), romanised Hindi/Telugu function words dropped

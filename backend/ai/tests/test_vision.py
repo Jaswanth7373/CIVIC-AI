@@ -291,7 +291,7 @@ class ModeTests(unittest.TestCase):
     def setUp(self):
         fresh_state()
         self.tmp = tempfile.TemporaryDirectory()
-        self.weights = Path(self.tmp.name) / "civicai_yolov8.pt"
+        self.weights = Path(self.tmp.name) / "civicai_yolo26.pt"
         self.weights.write_bytes(b"fake weights")
 
     def tearDown(self):
@@ -310,7 +310,7 @@ class ModeTests(unittest.TestCase):
         self.assertIn("sentence-transformers", r["fallback_reason"])
         self.assertIn("unavailable", r["explanation"])
         self.assertEqual(r["category"], "pothole")
-        self.assertEqual(models["YOLOv8 civic issue detector"]["status"], "not_installed")
+        self.assertEqual(models["YOLO26 civic issue detector"]["status"], "not_installed")
         self.assertEqual(models["CLIP zero-shot classifier"]["status"], "not_installed")
         self.assertEqual(models["Demo OpenCV heuristics"]["status"], "fallback")
 
@@ -368,14 +368,14 @@ class ModeTests(unittest.TestCase):
             r = analyze_image(sample("pothole"))
             models = {m["name"]: m for m in describe_models()}
         self.assertEqual(r["category"], "pothole")                 # RDD2022 code D40 -> pothole
-        self.assertEqual(r["model_version"], "yolov8:civicai_yolov8.pt")
+        self.assertEqual(r["model_version"], "yolo:civicai_yolo26.pt")
         self.assertIs(r["is_demo"], False)
         pothole_boxes = [o for o in r["detected_objects"] if o["label"] == "pothole"]
         self.assertEqual(len(pothole_boxes), 1)                    # overlapping duplicate removed by NMS
         self.assertEqual(pothole_boxes[0]["detector_label"], "D40")
         self.assertAlmostEqual(pothole_boxes[0]["box"][0], 100 / 640, places=3)
         self.assertGreater(r["probabilities"]["garbage"], r["probabilities"]["drainage"])  # trash -> garbage
-        self.assertEqual(models["YOLOv8 civic issue detector"]["status"], "active")
+        self.assertEqual(models["YOLO26 civic issue detector"]["status"], "active")
 
     def test_yolo_crash_during_inference_falls_back(self):
         module = fake_ultralytics({0: "pothole"}, [], fail=True)
@@ -393,8 +393,8 @@ class ModeTests(unittest.TestCase):
     def test_describe_models_in_demo_mode(self):
         analyze_image(sample("pothole"))
         models = describe_models()
-        self.assertEqual(len(models), 3)
-        valid = {"active", "available", "not_installed", "weights_missing", "fallback", "error"}
+        self.assertEqual(len(models), 4)
+        valid = {"active", "available", "not_installed", "weights_missing", "fallback", "error", "disabled"}
         for m in models:
             self.assertEqual(set(m), {"name", "task", "framework", "version", "status", "is_demo", "detail"})
             self.assertIn(m["status"], valid)

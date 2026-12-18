@@ -23,7 +23,7 @@ const VISION_CHAIN = [
   {
     icon: Cpu,
     title: 'Trained detector',
-    text: 'A YOLOv8 object detector draws a box around each issue when trained weights are installed.',
+    text: 'A YOLO26 object detector draws a box around each issue when trained weights are installed.',
   },
   {
     icon: ScanSearch,

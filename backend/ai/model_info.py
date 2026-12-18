@@ -115,9 +115,20 @@ def _components(config, is_demo):
             "is_demo": False, "parameters": source("severity"),
             "detail": ("Weighted factors: " + ", ".join(f"{key.replace('_', ' ')} {value:g}"
                                                          for key, value in DEFAULT_FACTOR_WEIGHTS.items())
-                       + "; missing evidence is redistributed; open manholes are at least high."),
+                       + "; missing evidence is redistributed; open manholes are at least high. "
+                       + _severity_ml_detail()),
         },
     ]
+
+
+def _severity_ml_detail():
+    """Status of the ML-assisted severity model (``ai.severity.predictor``); never raises."""
+    try:
+        from .severity import describe_severity
+
+        return "ML severity model: " + describe_severity()["detail"]
+    except Exception as exc:  # pragma: no cover - model info must not fail
+        return f"ML severity model status unavailable ({type(exc).__name__})."
 
 
 def get_model_info(config=None):

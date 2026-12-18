@@ -433,7 +433,11 @@ def _persist_prediction(complaint, analysis, config, *, category, reanalysis):
         modality_weights=json_safe(fusion.get("weights") or {}),
         location_risk=json_safe(analysis.get("location_risk") or {}),
         explanation=_with_demo_note(fusion.get("explanation"), is_demo),
-        needs_review=bool(fusion.get("needs_review")),
+        # Fusion flags disagreement / low fused confidence; a text-only complaint is also sent to human review when
+        # the text classifier itself says its decision is uncertain (review_status "needs_human_review").
+        # The ML severity model (when deployed) may also ask for review: low confidence or a 2-level gap to the rules.
+        needs_review=(bool(fusion.get("needs_review")) or (not vision and bool(text.get("needs_human_review")))
+                      or bool(severity.get("needs_review"))),
         model_mode=str(analysis.get("mode") or get_model_mode())[:12],
         is_demo=is_demo,
         model_version=model_version_label(analysis),

@@ -45,6 +45,13 @@ def _warm_vision():
     detail = f"{name} loaded" + (f" ({version})" if version else "") + "."
     if fallback_reason:
         detail += f" Fallback: {fallback_reason}."
+    from ai.vision import scene   # YOLO26 scene context (both modes; skipped when off or not installed)
+
+    blocked = scene.unavailable_reason()
+    if blocked:
+        detail += f" YOLO26 scene detector {blocked[0]}: {blocked[1]}."
+    else:
+        detail += " YOLO26 scene detector loaded." if scene.load_detector() else " YOLO26 scene detector failed to load."
     return detail
 
 

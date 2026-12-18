@@ -287,7 +287,7 @@ What follows from this:
   fails when a model cannot be loaded. Without `--strict` it always succeeds and the engine falls back to the demo
   technique, reporting `fallback_reason`.
 - A trained YOLO detector is not part of the repository: `*.pt` files are git-ignored, so
-  `ml_models/yolo/civicai_yolov8.pt` would have to be downloaded during the build. Without it, production mode uses
+  `ml_models/yolo/civicai_yolo26.pt` would have to be downloaded during the build. Without it, production mode uses
   CLIP zero-shot classification, which reached 61.1 % on the 90 generated sample photos (see
   [TESTING.md](TESTING.md#vision-evaluate_visionpy)).
 - The text classifier caches (`*.joblib`) are git-ignored as well; the engine retrains them from the bundled corpus

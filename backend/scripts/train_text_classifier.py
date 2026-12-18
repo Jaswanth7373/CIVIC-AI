@@ -1,19 +1,24 @@
 """Train and evaluate the CivicAI complaint text classifier (and evaluate the other NLP components).
 
+The demo model is a soft vote of TF-IDF logistic regression and a TF-IDF (LSA) neural network; the report
+also scores each voter alone on the challenge set (``challenge.components``).
+
 Usage (from ``backend/``)::
 
     venv/Scripts/python.exe scripts/train_text_classifier.py --mode demo
     venv/Scripts/python.exe scripts/train_text_classifier.py --mode production   # needs sentence-transformers
 
 Steps
-    1. Stratified 80/20 split of ``ai/nlp/data/complaint_corpus.csv`` (``random_state=42``): fit on
-       80%, report accuracy, macro-F1, a per-class classification report and the confusion matrix
-       on the held-out 20%.
+    1. Stratified 80/20 split of the training corpora - ``ai/nlp/data/complaint_corpus.csv`` (English,
+       Hinglish, romanised Telugu) + ``multilingual_corpus.csv`` (native-script Hindi, Marathi, Telugu,
+       Tamil, Kannada), stratified by class and language (``random_state=42``): fit on 80%, report
+       accuracy, macro-F1, per-class and per-language scores and the confusion matrix on the held-out 20%.
     2. Train on the *full* corpus and save the cached model used at runtime
        (``ml_models/nlp/text_clf_demo.joblib`` / ``text_clf_st.joblib``).
     3. Generalisation check of that deployed model on ``complaint_challenge.csv`` - 90 hand-written
        complaints never used for training - alone and with keyword blending using the default
-       category keywords (the lists ``init_civicai`` seeds, BUILD_SPEC section 1).
+       category keywords (the lists ``init_civicai`` seeds, BUILD_SPEC section 1); then the same on
+       ``multilingual_challenge.csv`` (108 hand-written native-script complaints) with per-language accuracy.
     4. Sentiment evaluation on ``feedback_corpus.csv`` (development set) and
        ``feedback_challenge.csv`` (held-out) with the technique of the selected mode.
     5. Agreement of the text severity hint with the corpus ``severity`` column, then everything is
@@ -53,7 +58,8 @@ LEVELS = ["low", "medium", "high", "critical"]
 def parse_args():
     parser = argparse.ArgumentParser(description="Train and evaluate the CivicAI text classifier.")
     parser.add_argument("--mode", choices=["demo", "production"], default="demo",
-                        help="demo = TF-IDF + logistic regression; production = Sentence-Transformer + logistic regression")
+                        help="demo = TF-IDF + logistic regression / neural network ensemble; "
+                             "production = Sentence-Transformer + logistic regression")
     parser.add_argument("--test-size", type=float, default=0.2, help="hold-out fraction (default 0.2)")
     parser.add_argument("--seed", type=int, default=42, help="random_state of the stratified split")
     return parser.parse_args()
@@ -69,10 +75,14 @@ def confusion_table(labels, matrix):
 
 
 def metrics(y_true, y_pred, labels):
-    from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
+    from sklearn.metrics import (accuracy_score, classification_report, confusion_matrix, f1_score,
+                                 precision_score, recall_score)
 
     return {
         "accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+        "macro_precision": round(float(precision_score(y_true, y_pred, labels=labels, average="macro",
+                                                       zero_division=0)), 4),
+        "macro_recall": round(float(recall_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)), 4),
         "macro_f1": round(float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)), 4),
         "weighted_f1": round(float(f1_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)), 4),
         "per_class": {
@@ -99,6 +109,63 @@ def strip_private(result):
     return {k: v for k, v in result.items() if not k.startswith("_")}
 
 
+def per_language(y_true, y_pred, languages):
+    """``{language: {"accuracy", "rows"}}`` in first-seen order."""
+    out = {}
+    for lang in dict.fromkeys(languages):
+        pairs = [(t, p) for t, p, g in zip(y_true, y_pred, languages) if g == lang]
+        out[lang] = {"accuracy": round(sum(t == p for t, p in pairs) / len(pairs), 4), "rows": len(pairs)}
+    return out
+
+
+def print_per_language(title, scores):
+    print(f"{title}: " + ", ".join(f"{lang} {v['accuracy']:.3f} (n={v['rows']})" for lang, v in scores.items()))
+
+
+def keyword_blended(classifier, preps, proba, model_classes):
+    """Predictions after blending model probabilities with the default category keywords."""
+    categories = [{"slug": slug, "name": slug, "keywords": kws} for slug, kws in DEFAULT_CATEGORY_KEYWORDS.items()]
+    out = []
+    for prep, row_proba in zip(preps, proba):
+        hits = classifier.keyword_scores(prep, categories, tuple(model_classes))
+        blended = classifier.blend_keyword_scores(dict(zip(model_classes, map(float, row_proba))), hits)
+        out.append(max(blended, key=blended.get))
+    return out
+
+
+def evaluate_multilingual(classifier, probabilities, model_classes, classes):
+    """Score ``probabilities(preps)`` on the hand-written native-script challenge set."""
+    from ai.nlp.corpus import load_multilingual_challenge
+    from ai.nlp.text_preprocessor import preprocess
+
+    rows = load_multilingual_challenge()
+    preps = [preprocess(r["text"]) for r in rows]
+    y_true, languages = [r["label"] for r in rows], [r["language"] for r in rows]
+    proba = probabilities(preps)
+    y_pred = [model_classes[i] for i in proba.argmax(axis=1)]
+    result = metrics(y_true, y_pred, classes)
+    blended_pred = keyword_blended(classifier, preps, proba, model_classes)
+    blended = metrics(y_true, blended_pred, classes)
+    result["rows"] = len(rows)
+    result["accuracy_with_keywords"] = blended["accuracy"]
+    result["macro_f1_with_keywords"] = blended["macro_f1"]
+    result["per_language"] = per_language(y_true, y_pred, languages)
+    result["per_language_with_keywords"] = per_language(y_true, blended_pred, languages)
+    result["language_detection_accuracy"] = round(
+        sum(p["language"] == g for p, g in zip(preps, languages)) / len(rows), 4)
+    result["misclassified"] = [
+        {"text": r["text"], "language": r["language"], "true": t, "predicted": p, "predicted_with_keywords": b}
+        for r, t, p, b in zip(rows, y_true, y_pred, blended_pred) if t != p or t != b
+    ]
+    print_metrics(f"Hand-written multilingual challenge set ({len(rows)} native-script complaints)", result)
+    print(f"with default category keyword blending: accuracy {blended['accuracy']:.4f}, "
+          f"macro-F1 {blended['macro_f1']:.4f}")
+    print_per_language("per language", result["per_language"])
+    print_per_language("per language (with keywords)", result["per_language_with_keywords"])
+    print(f"language identification accuracy {result['language_detection_accuracy']:.4f}")
+    return result, preps
+
+
 def main():
     args = parse_args()
     os.environ["MODEL_MODE"] = args.mode  # every ai.* module reads the mode at call time
@@ -111,19 +178,22 @@ def main():
 
     from ai.config import MODEL_PATH
     from ai.nlp import backends, classifier
-    from ai.nlp.corpus import (COMPLAINT_CORPUS, file_sha256, load_challenge, load_feedback,
-                               load_feedback_challenge, preprocessed_complaints)
+    from ai.nlp.corpus import (COMPLAINT_CORPUS, MULTILINGUAL_CORPUS, file_sha256, load_challenge, load_feedback,
+                               load_feedback_challenge, load_multilingual_challenge, preprocessed_complaints,
+                               training_complaints)
     from ai.nlp.impact import assess_impact
     from ai.nlp.sentiment import analyze_sentiment
     from ai.nlp.text_preprocessor import preprocess
 
     started = time.perf_counter()
-    rows, preps = preprocessed_complaints()
+    rows, preps = training_complaints()
     labels = [r["label"] for r in rows]
+    groups = [r["language"] for r in rows]
     classes = sorted(set(labels))
     print(f"CivicAI text classifier - mode={args.mode}")
-    print(f"Corpus: {COMPLAINT_CORPUS.name}, {len(rows)} rows, {len(classes)} classes "
-          f"({', '.join(f'{c}={labels.count(c)}' for c in classes)})")
+    print(f"Corpora: {COMPLAINT_CORPUS.name} + {MULTILINGUAL_CORPUS.name}, {len(rows)} rows, {len(classes)} classes "
+          f"({', '.join(f'{c}={labels.count(c)}' for c in classes)}); languages "
+          f"{', '.join(f'{g}={groups.count(g)}' for g in dict.fromkeys(groups))}")
 
     encoder = None
     if args.mode == "production":
@@ -137,7 +207,8 @@ def main():
 
     # 1. stratified hold-out ------------------------------------------------------------------
     indices = np.arange(len(rows))
-    train_idx, test_idx = train_test_split(indices, test_size=args.test_size, stratify=labels,
+    train_idx, test_idx = train_test_split(indices, test_size=args.test_size,
+                                           stratify=[f"{label}|{group}" for label, group in zip(labels, groups)],
                                            random_state=args.seed)
     def probabilities(model, items):
         if args.mode == "demo":
@@ -159,12 +230,14 @@ def main():
     y_test = [labels[i] for i in test_idx]
     y_pred = predict(split_model, test_preps)
     holdout = metrics(y_test, y_pred, classes)
+    holdout["per_language"] = per_language(y_test, y_pred, [groups[i] for i in test_idx])
     holdout["misclassified"] = [
         {"text": rows[i]["text"], "true": t, "predicted": p}
         for i, t, p in zip(test_idx, y_test, y_pred) if t != p
     ][:20]
     print_metrics(f"Stratified hold-out ({len(train_idx)} train / {len(test_idx)} test, "
                   f"trained in {train_seconds:.2f}s)", holdout)
+    print_per_language("hold-out per language", holdout["per_language"])
 
     # 2. full-corpus training (the deployed model) ---------------------------------------------
     t0 = time.perf_counter()
@@ -179,13 +252,8 @@ def main():
     y_challenge = [r["label"] for r in challenge_rows]
     challenge_pred = predict(model, challenge_preps)
     challenge = metrics(y_challenge, challenge_pred, classes)
-    categories = [{"slug": slug, "name": slug, "keywords": kws} for slug, kws in DEFAULT_CATEGORY_KEYWORDS.items()]
     model_classes = [str(c) for c in model.classes_]
-    blended_pred = []
-    for prep, row_proba in zip(challenge_preps, probabilities(model, challenge_preps)):
-        hits = classifier.keyword_scores(prep, categories, tuple(model_classes))
-        blended = classifier.blend_keyword_scores(dict(zip(model_classes, map(float, row_proba))), hits)
-        blended_pred.append(max(blended, key=blended.get))
+    blended_pred = keyword_blended(classifier, challenge_preps, probabilities(model, challenge_preps), model_classes)
     blended = metrics(y_challenge, blended_pred, classes)
     challenge["accuracy_with_keywords"] = blended["accuracy"]
     challenge["macro_f1_with_keywords"] = blended["macro_f1"]
@@ -197,8 +265,24 @@ def main():
                   challenge)
     print(f"with default category keyword blending: accuracy {blended['accuracy']:.4f}, "
           f"macro-F1 {blended['macro_f1']:.4f}")
+    if hasattr(model, "component_proba"):   # demo ensemble: score each voter on its own
+        voters = model.component_proba([classifier.features(p) for p in challenge_preps])
+        challenge["components"] = {}
+        for name, proba in zip(("logistic_regression", "neural_network"), voters):
+            voter = metrics(y_challenge, [model_classes[i] for i in proba.argmax(axis=1)], classes)
+            challenge["components"][name] = {"accuracy": voter["accuracy"], "macro_f1": voter["macro_f1"]}
+            print(f"{name.replace('_', ' ')} alone: accuracy {voter['accuracy']:.4f}, macro-F1 {voter['macro_f1']:.4f}")
     for item in challenge["misclassified"]:
         print(f"  [{item['true']} -> {item['predicted']} / kw {item['predicted_with_keywords']}] {item['text']}")
+    multilingual, ml_preps = evaluate_multilingual(classifier, lambda items: probabilities(model, items),
+                                                   model_classes, classes)
+    if hasattr(model, "component_proba"):
+        ml_true = [r["label"] for r in load_multilingual_challenge()]
+        voters = model.component_proba([classifier.features(p) for p in ml_preps])
+        multilingual["components"] = {}
+        for name, proba in zip(("logistic_regression", "neural_network"), voters):
+            voter = metrics(ml_true, [model_classes[i] for i in proba.argmax(axis=1)], classes)
+            multilingual["components"][name] = {"accuracy": voter["accuracy"], "macro_f1": voter["macro_f1"]}
 
     # 4. sentiment ------------------------------------------------------------------------------
     sentiment_report = {}
@@ -225,13 +309,15 @@ def main():
     # 5. severity hint agreement + report -------------------------------------------------------
     exact = within_one = 0
     severity_conf = [[0] * 4 for _ in LEVELS]
-    for row, prep in zip(rows, preps):
+    base_rows, base_preps = preprocessed_complaints()   # severity labels of the English / romanised corpus
+    for row, prep in zip(base_rows, base_preps):
         hint = assess_impact(prep, category=row["label"])["severity_hint"]
         true_i, pred_i = LEVELS.index(row["severity"]), LEVELS.index(hint)
         severity_conf[true_i][pred_i] += 1
         exact += true_i == pred_i
         within_one += abs(true_i - pred_i) <= 1
-    severity = {"exact_accuracy": round(exact / len(rows), 4), "within_one_level": round(within_one / len(rows), 4),
+    severity = {"exact_accuracy": round(exact / len(base_rows), 4),
+                "within_one_level": round(within_one / len(base_rows), 4),
                 "confusion_matrix": {"labels": LEVELS, "matrix": severity_conf}}
     print("\n=== Text severity hint vs corpus severity labels ===")
     print(f"exact {severity['exact_accuracy']:.4f} | within one level {severity['within_one_level']:.4f}")
@@ -244,13 +330,17 @@ def main():
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "accuracy": holdout["accuracy"],
         "macro_f1": holdout["macro_f1"],
-        "corpus": {"file": COMPLAINT_CORPUS.name, "rows": len(rows), "sha256": file_sha256(COMPLAINT_CORPUS),
-                   "class_counts": {c: labels.count(c) for c in classes}},
+        "corpus": {"file": COMPLAINT_CORPUS.name, "rows": len(base_rows), "sha256": file_sha256(COMPLAINT_CORPUS),
+                   "multilingual_file": MULTILINGUAL_CORPUS.name,
+                   "multilingual_sha256": file_sha256(MULTILINGUAL_CORPUS),
+                   "training_rows": len(rows), "class_counts": {c: labels.count(c) for c in classes},
+                   "language_counts": {g: groups.count(g) for g in dict.fromkeys(groups)}},
         "split": {"test_size": args.test_size, "random_state": args.seed, "stratified": True,
                   "train_rows": int(len(train_idx)), "test_rows": int(len(test_idx)),
                   "train_seconds": round(train_seconds, 2)},
         "holdout": strip_private(holdout),
         "challenge": strip_private(challenge),
+        "multilingual_challenge": strip_private(multilingual),
         "sentiment": sentiment_report,
         "severity_hint": severity,
         "full_training": {"rows": info["rows"], "seconds": round(full_seconds, 2), "cache": str(cache_path)},

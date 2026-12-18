@@ -1,0 +1,1321 @@
+{
+  "generated_at": "2026-11-25T06:03:25+00:00",
+  "dataset": "C:\\Users\\91955\\Desktop\\civic-sence\\CIVIC-AI-2\\backend\\ml_models\\severity\\severity_dataset.csv",
+  "rows": 2078,
+  "origins": {
+    "photo_annotation": {
+      "train": 94,
+      "val": 20,
+      "test": 20
+    },
+    "template_corpus": {
+      "train": 1360,
+      "val": 292,
+      "test": 292
+    }
+  },
+  "label_counts": {
+    "photo_annotation": {
+      "high": 47,
+      "low": 29,
+      "medium": 58
+    },
+    "template_corpus": {
+      "high": 431,
+      "critical": 364,
+      "medium": 692,
+      "low": 457
+    }
+  },
+  "features": [
+    "has_photo",
+    "detector_confidence",
+    "visual_severity",
+    "n_objects",
+    "box_area_ratio",
+    "damaged_pixel_ratio",
+    "box_fill_ratio",
+    "photo_blurry",
+    "photo_dark",
+    "category_safety_weight",
+    "has_text",
+    "text_safety_score",
+    "safety_keyword_count",
+    "hazard_cue_count",
+    "scene_exposure",
+    "category_base_severity",
+    "impact_strength",
+    "n_impact_types",
+    "text_severity_cues",
+    "urgency_score",
+    "description_words",
+    "log_duration_days",
+    "has_location",
+    "location_risk",
+    "risk_zone_hit",
+    "high_traffic",
+    "sensitive_place_mentions",
+    "log_nearby",
+    "log_same_category",
+    "log_duplicates",
+    "cat_pothole",
+    "cat_garbage",
+    "cat_drainage",
+    "cat_streetlight",
+    "cat_water_leak",
+    "cat_open_manhole",
+    "cat_road_crack",
+    "cat_fallen_tree",
+    "cat_other"
+  ],
+  "feature_groups": {
+    "visual_damage": [
+      "has_photo",
+      "detector_confidence",
+      "visual_severity",
+      "n_objects",
+      "box_area_ratio",
+      "damaged_pixel_ratio",
+      "box_fill_ratio",
+      "photo_blurry",
+      "photo_dark"
+    ],
+    "safety_risk": [
+      "category_safety_weight",
+      "has_text",
+      "text_safety_score",
+      "safety_keyword_count",
+      "hazard_cue_count",
+      "scene_exposure"
+    ],
+    "infrastructure_impact": [
+      "category_base_severity",
+      "impact_strength",
+      "n_impact_types",
+      "text_severity_cues",
+      "urgency_score",
+      "description_words",
+      "log_duration_days"
+    ],
+    "sensitive_location": [
+      "has_location",
+      "location_risk",
+      "risk_zone_hit",
+      "high_traffic",
+      "sensitive_place_mentions"
+    ],
+    "repeated_complaints": [
+      "log_nearby",
+      "log_same_category",
+      "log_duplicates"
+    ],
+    "category": [
+      "cat_pothole",
+      "cat_garbage",
+      "cat_drainage",
+      "cat_streetlight",
+      "cat_water_leak",
+      "cat_open_manhole",
+      "cat_road_crack",
+      "cat_fallen_tree",
+      "cat_other"
+    ]
+  },
+  "models": {
+    "rules": {
+      "label": "Rule-based engine (current)",
+      "test": {
+        "all": {
+          "rows": 312,
+          "accuracy": 0.4423,
+          "macro_precision": 0.3044,
+          "macro_recall": 0.3847,
+          "macro_f1": 0.3332,
+          "weighted_f1": 0.3787,
+          "per_class": {
+            "low": {
+              "precision": 0.505,
+              "recall": 0.7083,
+              "f1-score": 0.5896,
+              "support": 72.0
+            },
+            "medium": {
+              "precision": 0.4573,
+              "recall": 0.6637,
+              "f1-score": 0.5415,
+              "support": 113.0
+            },
+            "high": {
+              "precision": 0.2553,
+              "recall": 0.1667,
+              "f1-score": 0.2017,
+              "support": 72.0
+            },
+            "critical": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 55.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                51,
+                19,
+                2,
+                0
+              ],
+              [
+                35,
+                75,
+                3,
+                0
+              ],
+              [
+                14,
+                46,
+                12,
+                0
+              ],
+              [
+                1,
+                24,
+                30,
+                0
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.6923,
+            "within_one_level": 0.8686,
+            "errors_two_or_more_levels": 41,
+            "under_estimated": 150,
+            "over_estimated": 24,
+            "critical_under_estimated": 55,
+            "quadratic_weighted_kappa": 0.451
+          }
+        },
+        "photo_annotation": {
+          "rows": 20,
+          "accuracy": 0.4,
+          "macro_precision": 0.2,
+          "macro_recall": 0.2381,
+          "macro_f1": 0.2083,
+          "weighted_f1": 0.3417,
+          "per_class": {
+            "low": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 4.0
+            },
+            "medium": {
+              "precision": 0.4,
+              "recall": 0.6667,
+              "f1-score": 0.5,
+              "support": 9.0
+            },
+            "high": {
+              "precision": 0.4,
+              "recall": 0.2857,
+              "f1-score": 0.3333,
+              "support": 7.0
+            },
+            "critical": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 0.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                0,
+                4,
+                0,
+                0
+              ],
+              [
+                0,
+                6,
+                3,
+                0
+              ],
+              [
+                0,
+                5,
+                2,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.6,
+            "within_one_level": 1.0,
+            "errors_two_or_more_levels": 0,
+            "under_estimated": 5,
+            "over_estimated": 7,
+            "critical_under_estimated": 0,
+            "quadratic_weighted_kappa": 0.1724
+          }
+        },
+        "template_corpus": {
+          "rows": 292,
+          "accuracy": 0.4452,
+          "macro_precision": 0.3015,
+          "macro_recall": 0.3918,
+          "macro_f1": 0.334,
+          "weighted_f1": 0.3764,
+          "per_class": {
+            "low": {
+              "precision": 0.505,
+              "recall": 0.75,
+              "f1-score": 0.6036,
+              "support": 68.0
+            },
+            "medium": {
+              "precision": 0.4631,
+              "recall": 0.6635,
+              "f1-score": 0.5455,
+              "support": 104.0
+            },
+            "high": {
+              "precision": 0.2381,
+              "recall": 0.1538,
+              "f1-score": 0.1869,
+              "support": 65.0
+            },
+            "critical": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 55.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                51,
+                15,
+                2,
+                0
+              ],
+              [
+                35,
+                69,
+                0,
+                0
+              ],
+              [
+                14,
+                41,
+                10,
+                0
+              ],
+              [
+                1,
+                24,
+                30,
+                0
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.6986,
+            "within_one_level": 0.8596,
+            "errors_two_or_more_levels": 41,
+            "under_estimated": 145,
+            "over_estimated": 17,
+            "critical_under_estimated": 55,
+            "quadratic_weighted_kappa": 0.4622
+          }
+        }
+      },
+      "validation_macro_f1": 0.3722
+    },
+    "logreg": {
+      "label": "Logistic regression (interpretable baseline)",
+      "params": {
+        "C": 3.0
+      },
+      "validation_macro_f1": 0.6169,
+      "search": [
+        {
+          "C": 0.03,
+          "val_macro_f1": 0.5895,
+          "seconds": 0.69
+        },
+        {
+          "C": 0.1,
+          "val_macro_f1": 0.5953,
+          "seconds": 0.12
+        },
+        {
+          "C": 0.3,
+          "val_macro_f1": 0.5947,
+          "seconds": 0.09
+        },
+        {
+          "C": 1.0,
+          "val_macro_f1": 0.6082,
+          "seconds": 0.13
+        },
+        {
+          "C": 3.0,
+          "val_macro_f1": 0.6169,
+          "seconds": 0.17
+        }
+      ],
+      "test": {
+        "all": {
+          "rows": 312,
+          "accuracy": 0.5,
+          "macro_precision": 0.5083,
+          "macro_recall": 0.5296,
+          "macro_f1": 0.5085,
+          "weighted_f1": 0.4895,
+          "per_class": {
+            "low": {
+              "precision": 0.6042,
+              "recall": 0.8056,
+              "f1-score": 0.6905,
+              "support": 72.0
+            },
+            "medium": {
+              "precision": 0.507,
+              "recall": 0.3186,
+              "f1-score": 0.3913,
+              "support": 113.0
+            },
+            "high": {
+              "precision": 0.337,
+              "recall": 0.4306,
+              "f1-score": 0.378,
+              "support": 72.0
+            },
+            "critical": {
+              "precision": 0.5849,
+              "recall": 0.5636,
+              "f1-score": 0.5741,
+              "support": 55.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                58,
+                9,
+                3,
+                2
+              ],
+              [
+                29,
+                36,
+                39,
+                9
+              ],
+              [
+                9,
+                21,
+                31,
+                11
+              ],
+              [
+                0,
+                5,
+                19,
+                31
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.5962,
+            "within_one_level": 0.9103,
+            "errors_two_or_more_levels": 28,
+            "under_estimated": 83,
+            "over_estimated": 73,
+            "critical_under_estimated": 24,
+            "quadratic_weighted_kappa": 0.6388
+          }
+        },
+        "photo_annotation": {
+          "rows": 20,
+          "accuracy": 0.4,
+          "macro_precision": 0.2886,
+          "macro_recall": 0.2966,
+          "macro_f1": 0.2714,
+          "weighted_f1": 0.3774,
+          "per_class": {
+            "low": {
+              "precision": 0.2,
+              "recall": 0.25,
+              "f1-score": 0.2222,
+              "support": 4.0
+            },
+            "medium": {
+              "precision": 0.5,
+              "recall": 0.2222,
+              "f1-score": 0.3077,
+              "support": 9.0
+            },
+            "high": {
+              "precision": 0.4545,
+              "recall": 0.7143,
+              "f1-score": 0.5556,
+              "support": 7.0
+            },
+            "critical": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 0.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                1,
+                1,
+                2,
+                0
+              ],
+              [
+                3,
+                2,
+                4,
+                0
+              ],
+              [
+                1,
+                1,
+                5,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.75,
+            "within_one_level": 0.85,
+            "errors_two_or_more_levels": 3,
+            "under_estimated": 5,
+            "over_estimated": 7,
+            "critical_under_estimated": 0,
+            "quadratic_weighted_kappa": 0.1667
+          }
+        },
+        "template_corpus": {
+          "rows": 292,
+          "accuracy": 0.5068,
+          "macro_precision": 0.5099,
+          "macro_recall": 0.5322,
+          "macro_f1": 0.5112,
+          "weighted_f1": 0.496,
+          "per_class": {
+            "low": {
+              "precision": 0.6264,
+              "recall": 0.8382,
+              "f1-score": 0.717,
+              "support": 68.0
+            },
+            "medium": {
+              "precision": 0.5075,
+              "recall": 0.3269,
+              "f1-score": 0.3977,
+              "support": 104.0
+            },
+            "high": {
+              "precision": 0.321,
+              "recall": 0.4,
+              "f1-score": 0.3562,
+              "support": 65.0
+            },
+            "critical": {
+              "precision": 0.5849,
+              "recall": 0.5636,
+              "f1-score": 0.5741,
+              "support": 55.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                57,
+                8,
+                1,
+                2
+              ],
+              [
+                26,
+                34,
+                35,
+                9
+              ],
+              [
+                8,
+                20,
+                26,
+                11
+              ],
+              [
+                0,
+                5,
+                19,
+                31
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.5856,
+            "within_one_level": 0.9144,
+            "errors_two_or_more_levels": 25,
+            "under_estimated": 78,
+            "over_estimated": 66,
+            "critical_under_estimated": 24,
+            "quadratic_weighted_kappa": 0.6565
+          }
+        }
+      },
+      "global_importance": {
+        "text_severity_cues": 1.6168,
+        "impact_strength": 0.8023,
+        "text_safety_score": 0.7348,
+        "category_base_severity": 0.416,
+        "urgency_score": 0.3452,
+        "description_words": 0.3372,
+        "visual_severity": 0.2905,
+        "category_safety_weight": 0.2882,
+        "cat_road_crack": 0.2766,
+        "has_text": 0.2695,
+        "has_photo": 0.2695,
+        "safety_keyword_count": 0.2368,
+        "cat_open_manhole": 0.221,
+        "detector_confidence": 0.2134,
+        "n_impact_types": 0.2033
+      },
+      "group_importance": {
+        "infrastructure_impact": 3.8713,
+        "safety_risk": 1.5805,
+        "category": 1.2456,
+        "visual_damage": 0.9795,
+        "sensitive_location": 0.0786,
+        "repeated_complaints": 0.0
+      }
+    },
+    "ordinal_logreg": {
+      "label": "Ordinal logistic regression",
+      "params": {
+        "C": 0.3
+      },
+      "validation_macro_f1": 0.4911,
+      "search": [
+        {
+          "C": 0.03,
+          "val_macro_f1": 0.458,
+          "seconds": 0.08
+        },
+        {
+          "C": 0.1,
+          "val_macro_f1": 0.4871,
+          "seconds": 0.08
+        },
+        {
+          "C": 0.3,
+          "val_macro_f1": 0.4911,
+          "seconds": 0.16
+        },
+        {
+          "C": 1.0,
+          "val_macro_f1": 0.4823,
+          "seconds": 0.17
+        },
+        {
+          "C": 3.0,
+          "val_macro_f1": 0.4887,
+          "seconds": 0.13
+        }
+      ],
+      "test": {
+        "all": {
+          "rows": 312,
+          "accuracy": 0.5321,
+          "macro_precision": 0.549,
+          "macro_recall": 0.5727,
+          "macro_f1": 0.5087,
+          "weighted_f1": 0.4984,
+          "per_class": {
+            "low": {
+              "precision": 0.5755,
+              "recall": 0.8472,
+              "f1-score": 0.6854,
+              "support": 72.0
+            },
+            "medium": {
+              "precision": 0.5811,
+              "recall": 0.3805,
+              "f1-score": 0.4599,
+              "support": 113.0
+            },
+            "high": {
+              "precision": 0.6,
+              "recall": 0.2083,
+              "f1-score": 0.3093,
+              "support": 72.0
+            },
+            "critical": {
+              "precision": 0.4393,
+              "recall": 0.8545,
+              "f1-score": 0.5802,
+              "support": 55.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                61,
+                5,
+                3,
+                3
+              ],
+              [
+                36,
+                43,
+                4,
+                30
+              ],
+              [
+                9,
+                21,
+                15,
+                27
+              ],
+              [
+                0,
+                5,
+                3,
+                47
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.6378,
+            "within_one_level": 0.8397,
+            "errors_two_or_more_levels": 50,
+            "under_estimated": 74,
+            "over_estimated": 72,
+            "critical_under_estimated": 8,
+            "quadratic_weighted_kappa": 0.6249
+          }
+        },
+        "photo_annotation": {
+          "rows": 20,
+          "accuracy": 0.3,
+          "macro_precision": 0.1449,
+          "macro_recall": 0.2411,
+          "macro_f1": 0.1806,
+          "weighted_f1": 0.2278,
+          "per_class": {
+            "low": {
+              "precision": 0.125,
+              "recall": 0.25,
+              "f1-score": 0.1667,
+              "support": 4.0
+            },
+            "medium": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 9.0
+            },
+            "high": {
+              "precision": 0.4545,
+              "recall": 0.7143,
+              "f1-score": 0.5556,
+              "support": 7.0
+            },
+            "critical": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 0.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                1,
+                0,
+                3,
+                0
+              ],
+              [
+                6,
+                0,
+                3,
+                0
+              ],
+              [
+                1,
+                1,
+                5,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.9,
+            "within_one_level": 0.8,
+            "errors_two_or_more_levels": 4,
+            "under_estimated": 8,
+            "over_estimated": 6,
+            "critical_under_estimated": 0,
+            "quadratic_weighted_kappa": 0.1065
+          }
+        },
+        "template_corpus": {
+          "rows": 292,
+          "accuracy": 0.5479,
+          "macro_precision": 0.5887,
+          "macro_recall": 0.5761,
+          "macro_f1": 0.5105,
+          "weighted_f1": 0.507,
+          "per_class": {
+            "low": {
+              "precision": 0.6122,
+              "recall": 0.8824,
+              "f1-score": 0.7229,
+              "support": 68.0
+            },
+            "medium": {
+              "precision": 0.589,
+              "recall": 0.4135,
+              "f1-score": 0.4859,
+              "support": 104.0
+            },
+            "high": {
+              "precision": 0.7143,
+              "recall": 0.1538,
+              "f1-score": 0.2532,
+              "support": 65.0
+            },
+            "critical": {
+              "precision": 0.4393,
+              "recall": 0.8545,
+              "f1-score": 0.5802,
+              "support": 55.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                60,
+                5,
+                0,
+                3
+              ],
+              [
+                30,
+                43,
+                1,
+                30
+              ],
+              [
+                8,
+                20,
+                10,
+                27
+              ],
+              [
+                0,
+                5,
+                3,
+                47
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.6199,
+            "within_one_level": 0.8425,
+            "errors_two_or_more_levels": 46,
+            "under_estimated": 66,
+            "over_estimated": 66,
+            "critical_under_estimated": 8,
+            "quadratic_weighted_kappa": 0.6427
+          }
+        }
+      },
+      "global_importance": {
+        "text_severity_cues": 2.4683,
+        "text_safety_score": 1.921,
+        "category_base_severity": 1.4602,
+        "description_words": 1.3732,
+        "category_safety_weight": 1.1356,
+        "urgency_score": 1.1073,
+        "cat_road_crack": 0.946,
+        "impact_strength": 0.7261,
+        "cat_drainage": 0.6724,
+        "visual_severity": 0.6636,
+        "cat_other": 0.6575,
+        "cat_open_manhole": 0.6544,
+        "cat_water_leak": 0.6188,
+        "log_duration_days": 0.604,
+        "safety_keyword_count": 0.5991
+      },
+      "group_importance": {
+        "infrastructure_impact": 8.1988,
+        "category": 4.6828,
+        "safety_risk": 4.0845,
+        "visual_damage": 1.7597,
+        "sensitive_location": 0.0031,
+        "repeated_complaints": 0.0
+      }
+    },
+    "xgboost": {
+      "label": "XGBoost",
+      "params": {
+        "max_depth": 3,
+        "n_estimators": 150,
+        "learning_rate": 0.1
+      },
+      "validation_macro_f1": 0.6185,
+      "search": [
+        {
+          "max_depth": 2,
+          "n_estimators": 150,
+          "learning_rate": 0.05,
+          "val_macro_f1": 0.6027,
+          "seconds": 2.05
+        },
+        {
+          "max_depth": 2,
+          "n_estimators": 150,
+          "learning_rate": 0.1,
+          "val_macro_f1": 0.6111,
+          "seconds": 0.55
+        },
+        {
+          "max_depth": 2,
+          "n_estimators": 400,
+          "learning_rate": 0.05,
+          "val_macro_f1": 0.6079,
+          "seconds": 1.71
+        },
+        {
+          "max_depth": 2,
+          "n_estimators": 400,
+          "learning_rate": 0.1,
+          "val_macro_f1": 0.6098,
+          "seconds": 2.46
+        },
+        {
+          "max_depth": 3,
+          "n_estimators": 150,
+          "learning_rate": 0.05,
+          "val_macro_f1": 0.6071,
+          "seconds": 1.05
+        },
+        {
+          "max_depth": 3,
+          "n_estimators": 150,
+          "learning_rate": 0.1,
+          "val_macro_f1": 0.6185,
+          "seconds": 1.66
+        },
+        {
+          "max_depth": 3,
+          "n_estimators": 400,
+          "learning_rate": 0.05,
+          "val_macro_f1": 0.6092,
+          "seconds": 14.74
+        },
+        {
+          "max_depth": 3,
+          "n_estimators": 400,
+          "learning_rate": 0.1,
+          "val_macro_f1": 0.5987,
+          "seconds": 2.99
+        },
+        {
+          "max_depth": 4,
+          "n_estimators": 150,
+          "learning_rate": 0.05,
+          "val_macro_f1": 0.6096,
+          "seconds": 0.84
+        },
+        {
+          "max_depth": 4,
+          "n_estimators": 150,
+          "learning_rate": 0.1,
+          "val_macro_f1": 0.6039,
+          "seconds": 0.76
+        },
+        {
+          "max_depth": 4,
+          "n_estimators": 400,
+          "learning_rate": 0.05,
+          "val_macro_f1": 0.6124,
+          "seconds": 2.24
+        },
+        {
+          "max_depth": 4,
+          "n_estimators": 400,
+          "learning_rate": 0.1,
+          "val_macro_f1": 0.5995,
+          "seconds": 3.66
+        }
+      ],
+      "test": {
+        "all": {
+          "rows": 312,
+          "accuracy": 0.5897,
+          "macro_precision": 0.5856,
+          "macro_recall": 0.6188,
+          "macro_f1": 0.5945,
+          "weighted_f1": 0.5798,
+          "per_class": {
+            "low": {
+              "precision": 0.6383,
+              "recall": 0.8333,
+              "f1-score": 0.7229,
+              "support": 72.0
+            },
+            "medium": {
+              "precision": 0.6098,
+              "recall": 0.4425,
+              "f1-score": 0.5128,
+              "support": 113.0
+            },
+            "high": {
+              "precision": 0.4789,
+              "recall": 0.4722,
+              "f1-score": 0.4755,
+              "support": 72.0
+            },
+            "critical": {
+              "precision": 0.6154,
+              "recall": 0.7273,
+              "f1-score": 0.6667,
+              "support": 55.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                60,
+                8,
+                2,
+                2
+              ],
+              [
+                26,
+                50,
+                24,
+                13
+              ],
+              [
+                8,
+                20,
+                34,
+                10
+              ],
+              [
+                0,
+                4,
+                11,
+                40
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.5096,
+            "within_one_level": 0.9071,
+            "errors_two_or_more_levels": 29,
+            "under_estimated": 69,
+            "over_estimated": 59,
+            "critical_under_estimated": 15,
+            "quadratic_weighted_kappa": 0.6847
+          }
+        },
+        "photo_annotation": {
+          "rows": 20,
+          "accuracy": 0.35,
+          "macro_precision": 0.2458,
+          "macro_recall": 0.2956,
+          "macro_f1": 0.2561,
+          "weighted_f1": 0.3139,
+          "per_class": {
+            "low": {
+              "precision": 0.3333,
+              "recall": 0.5,
+              "f1-score": 0.4,
+              "support": 4.0
+            },
+            "medium": {
+              "precision": 0.25,
+              "recall": 0.1111,
+              "f1-score": 0.1538,
+              "support": 9.0
+            },
+            "high": {
+              "precision": 0.4,
+              "recall": 0.5714,
+              "f1-score": 0.4706,
+              "support": 7.0
+            },
+            "critical": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1-score": 0.0,
+              "support": 0.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                2,
+                1,
+                1,
+                0
+              ],
+              [
+                3,
+                1,
+                5,
+                0
+              ],
+              [
+                1,
+                2,
+                4,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.75,
+            "within_one_level": 0.9,
+            "errors_two_or_more_levels": 2,
+            "under_estimated": 6,
+            "over_estimated": 7,
+            "critical_under_estimated": 0,
+            "quadratic_weighted_kappa": 0.2636
+          }
+        },
+        "template_corpus": {
+          "rows": 292,
+          "accuracy": 0.6062,
+          "macro_precision": 0.5986,
+          "macro_recall": 0.6282,
+          "macro_f1": 0.6062,
+          "weighted_f1": 0.5965,
+          "per_class": {
+            "low": {
+              "precision": 0.6591,
+              "recall": 0.8529,
+              "f1-score": 0.7436,
+              "support": 68.0
+            },
+            "medium": {
+              "precision": 0.6282,
+              "recall": 0.4712,
+              "f1-score": 0.5385,
+              "support": 104.0
+            },
+            "high": {
+              "precision": 0.4918,
+              "recall": 0.4615,
+              "f1-score": 0.4762,
+              "support": 65.0
+            },
+            "critical": {
+              "precision": 0.6154,
+              "recall": 0.7273,
+              "f1-score": 0.6667,
+              "support": 55.0
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "matrix": [
+              [
+                58,
+                7,
+                1,
+                2
+              ],
+              [
+                23,
+                49,
+                19,
+                13
+              ],
+              [
+                7,
+                18,
+                30,
+                10
+              ],
+              [
+                0,
+                4,
+                11,
+                40
+              ]
+            ]
+          },
+          "ordinal": {
+            "mean_absolute_level_error": 0.4932,
+            "within_one_level": 0.9075,
+            "errors_two_or_more_levels": 27,
+            "under_estimated": 63,
+            "over_estimated": 52,
+            "critical_under_estimated": 15,
+            "quadratic_weighted_kappa": 0.6999
+          }
+        }
+      },
+      "global_importance": {
+        "category_base_severity": 0.4689,
+        "text_severity_cues": 0.2891,
+        "category_safety_weight": 0.2176,
+        "description_words": 0.1782,
+        "text_safety_score": 0.1632,
+        "urgency_score": 0.1096,
+        "impact_strength": 0.102,
+        "log_duration_days": 0.0658,
+        "n_impact_types": 0.0598,
+        "sensitive_place_mentions": 0.0392,
+        "box_fill_ratio": 0.0314,
+        "detector_confidence": 0.0287,
+        "safety_keyword_count": 0.0282,
+        "damaged_pixel_ratio": 0.0276,
+        "cat_pothole": 0.0246
+      },
+      "group_importance": {
+        "infrastructure_impact": 1.2735,
+        "safety_risk": 0.4174,
+        "visual_damage": 0.1234,
+        "category": 0.1176,
+        "sensitive_location": 0.0392,
+        "repeated_complaints": 0.0
+      }
+    }
+  },
+  "never_seen_features": [
+    "photo_blurry",
+    "photo_dark",
+    "has_location",
+    "location_risk",
+    "risk_zone_hit",
+    "high_traffic",
+    "log_nearby",
+    "log_same_category",
+    "log_duplicates"
+  ],
+  "vision_mode": "demo",
+  "selected": "xgboost",
+  "significance_vs_rules": {
+    "only_ml_correct": 95,
+    "only_rules_correct": 49,
+    "p_value": 0.0002
+  },
+  "deployable": false,
+  "deployable_reason": "only 0 human-labelled training rows and 0 test rows (needs >= 150 and >= 30)",
+  "seconds": 42.2
+}

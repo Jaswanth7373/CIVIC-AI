@@ -223,6 +223,7 @@ computed in Python in `settings.TIME_ZONE` (no database date functions).
 | GET | /api/analytics/sentiment/ | AD | Feedback sentiment distribution, ratings, by department / category, over time, recent feedback and `top_keywords` (sentiment-lexicon opinion phrases merged with extracted keywords). |
 | GET | /api/analytics/officers/ | AD | Per-officer workload (`active, capacity, utilization, overloaded`) and track record (resolved, resolution time, rating, critical). |
 | GET | /api/analytics/ai/ | AD | AI performance: confidences, modality agreement, overrides, confusion pairs, duplicate precision, verification outcomes, processing time, model info. |
+| GET | /api/analytics/text-mining/ | AD | Text mining of complaint descriptions: TF-IDF + NMF topics (terms, size, dominant category, examples), top terms, distinctive terms per category and emerging terms; `days` (default 90), optional `topics` (2-12) and the common filters. |
 | GET | /api/analytics/public/ | P | Public aggregate statistics for the landing page (no personal data). |
 | GET | /api/analytics/reports/ | AD | `?report=summary\|complaints\|departments\|officers\|feedback&format=json\|csv\|pdf` → JSON preview or file download (audit-logged). |
 | POST | /api/analytics/run-checks/ | AD | Run the SLA breach check and the hotspot scan now → `{sla_alerts, hotspot_alerts}`. |

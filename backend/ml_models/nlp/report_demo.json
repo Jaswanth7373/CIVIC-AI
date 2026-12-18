@@ -1,92 +1,103 @@
 {
   "mode": "demo",
-  "model_version": "demo-tfidf-logreg-1.0",
-  "technique": "TF-IDF + logistic regression",
-  "generated_at": "2026-10-17T10:04:20+00:00",
-  "accuracy": 1.0,
-  "macro_f1": 1.0,
+  "model_version": "demo-tfidf-nn-1.2",
+  "technique": "TF-IDF + logistic regression / neural network ensemble",
+  "generated_at": "2026-11-25T04:31:11+00:00",
+  "accuracy": 0.9717,
+  "macro_f1": 0.9717,
   "corpus": {
     "file": "complaint_corpus.csv",
     "rows": 864,
-    "sha256": "2338c292f646deafe9f4e38a86604d7cc63ffd633435cab688a847b2d5023e5b",
+    "sha256": "3a7150734c85f7132c3aac7f53a6d074a14571ed7ef4f65ecee69ffa6b99a069",
+    "multilingual_file": "multilingual_corpus.csv",
+    "multilingual_sha256": "b76f89af0654376d64731b0556c474fdeea20dbf76c81ab4580d0c22e40b3e52",
+    "training_rows": 1944,
     "class_counts": {
-      "drainage": 96,
-      "fallen_tree": 96,
-      "garbage": 96,
-      "open_manhole": 96,
-      "other": 96,
-      "pothole": 96,
-      "road_crack": 96,
-      "streetlight": 96,
-      "water_leak": 96
+      "drainage": 216,
+      "fallen_tree": 216,
+      "garbage": 216,
+      "open_manhole": 216,
+      "other": 216,
+      "pothole": 216,
+      "road_crack": 216,
+      "streetlight": 216,
+      "water_leak": 216
+    },
+    "language_counts": {
+      "en*": 864,
+      "hi": 216,
+      "te": 216,
+      "ta": 216,
+      "kn": 216,
+      "mr": 216
     }
   },
   "split": {
     "test_size": 0.2,
     "random_state": 42,
     "stratified": true,
-    "train_rows": 691,
-    "test_rows": 173,
-    "train_seconds": 0.33
+    "train_rows": 1555,
+    "test_rows": 389,
+    "train_seconds": 7.57
   },
   "holdout": {
-    "accuracy": 1.0,
-    "macro_f1": 1.0,
-    "weighted_f1": 1.0,
+    "accuracy": 0.9717,
+    "macro_f1": 0.9717,
+    "weighted_f1": 0.9716,
     "per_class": {
       "drainage": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 19.0
+        "precision": 0.9535,
+        "recall": 0.9318,
+        "f1-score": 0.9425,
+        "support": 44.0
       },
       "fallen_tree": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 19.0
+        "precision": 0.9762,
+        "recall": 0.9762,
+        "f1-score": 0.9762,
+        "support": 42.0
       },
       "garbage": {
-        "precision": 1.0,
+        "precision": 0.9773,
         "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 19.0
+        "f1-score": 0.9885,
+        "support": 43.0
       },
       "open_manhole": {
         "precision": 1.0,
         "recall": 1.0,
         "f1-score": 1.0,
-        "support": 20.0
+        "support": 42.0
       },
       "other": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 19.0
+        "precision": 0.9756,
+        "recall": 0.9091,
+        "f1-score": 0.9412,
+        "support": 44.0
       },
       "pothole": {
         "precision": 1.0,
-        "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 19.0
+        "recall": 0.9545,
+        "f1-score": 0.9767,
+        "support": 44.0
       },
       "road_crack": {
-        "precision": 1.0,
+        "precision": 0.9778,
         "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 20.0
+        "f1-score": 0.9888,
+        "support": 44.0
       },
       "streetlight": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 19.0
+        "precision": 0.9556,
+        "recall": 0.9773,
+        "f1-score": 0.9663,
+        "support": 44.0
       },
       "water_leak": {
-        "precision": 1.0,
+        "precision": 0.9333,
         "recall": 1.0,
-        "f1-score": 1.0,
-        "support": 19.0
+        "f1-score": 0.9655,
+        "support": 42.0
       }
     },
     "confusion_matrix": {
@@ -103,7 +114,7 @@
       ],
       "matrix": [
         [
-          19,
+          41,
           0,
           0,
           0,
@@ -111,25 +122,14 @@
           0,
           0,
           0,
-          0
+          3
         ],
         [
           0,
-          19,
+          41,
           0,
           0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          19,
-          0,
-          0,
+          1,
           0,
           0,
           0,
@@ -138,8 +138,8 @@
         [
           0,
           0,
+          43,
           0,
-          20,
           0,
           0,
           0,
@@ -150,10 +150,32 @@
           0,
           0,
           0,
+          42,
           0,
-          19,
           0,
           0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          40,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          42,
+          1,
           0,
           0
         ],
@@ -163,31 +185,20 @@
           0,
           0,
           0,
-          19,
           0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          20,
+          44,
           0,
           0
         ],
         [
           0,
           0,
+          1,
           0,
           0,
           0,
           0,
-          0,
-          19,
+          43,
           0
         ],
         [
@@ -199,16 +210,98 @@
           0,
           0,
           0,
-          19
+          42
         ]
       ]
     },
-    "misclassified": []
+    "per_language": {
+      "kn": {
+        "accuracy": 0.9091,
+        "rows": 44
+      },
+      "ta": {
+        "accuracy": 0.9318,
+        "rows": 44
+      },
+      "hi": {
+        "accuracy": 0.9773,
+        "rows": 44
+      },
+      "en*": {
+        "accuracy": 0.9883,
+        "rows": 171
+      },
+      "mr": {
+        "accuracy": 0.9762,
+        "rows": 42
+      },
+      "te": {
+        "accuracy": 1.0,
+        "rows": 44
+      }
+    },
+    "misclassified": [
+      {
+        "text": "ஒரு மாதமாக பேருந்து நிறுத்தம் அருகில் சாலை முழுவதும் குண்டும் குழியுமாக உள்ளது.",
+        "true": "pothole",
+        "predicted": "road_crack"
+      },
+      {
+        "text": "A dangerous pit on the road from 3 days and my car tyre burst because of it. Waiting for a quick response.",
+        "true": "pothole",
+        "predicted": "fallen_tree"
+      },
+      {
+        "text": "The public toilet is lockked and not maintained outside the Zilla Parishad high school. Kindly take immediate action.",
+        "true": "other",
+        "predicted": "drainage"
+      },
+      {
+        "text": "कॉलोनी में दो हफ्ते से गलत पार्किंग से रास्ता बंद रहता है। जल्द से जल्द मरम्मत कराई जाए।",
+        "true": "other",
+        "predicted": "streetlight"
+      },
+      {
+        "text": "ಮಳೆ ನೀರು ನಿಂತಿದೆ, ಹೊರಗೆ ಹೋಗುತ್ತಿಲ್ಲ.",
+        "true": "drainage",
+        "predicted": "water_leak"
+      },
+      {
+        "text": "ದೇವಸ್ಥಾನದ ಪಕ್ಕದಲ್ಲಿ ರಾತ್ರಿಯಿಡೀ ಧ್ವನಿವರ್ಧಕದ ಶಬ್ದ.",
+        "true": "other",
+        "predicted": "streetlight"
+      },
+      {
+        "text": "कॉलनीत पथदिवा बंद आहे. अनेकदा तक्रार केली, पण कोणीही लक्ष देत नाही.",
+        "true": "streetlight",
+        "predicted": "garbage"
+      },
+      {
+        "text": "பேருந்து நிறுத்தம் அருகில் இரவு முழுவதும் ஒலிபெருக்கி சத்தம். பலமுறை புகார் அளித்தும் நடவடிக்கை இல்லை.",
+        "true": "other",
+        "predicted": "drainage"
+      },
+      {
+        "text": "நேற்று முதல் அரசு மருத்துவமனை முன்பு மரம் விழுந்து வழி அடைக்கப்பட்டுள்ளது.",
+        "true": "fallen_tree",
+        "predicted": "other"
+      },
+      {
+        "text": "ಹಲವು ತಿಂಗಳುಗಳಿಂದ ಮಳೆ ನೀರು ನಿಂತಿದೆ, ಹೊರಗೆ ಹೋಗುತ್ತಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇಗ ಸರಿಪಡಿಸಿ.",
+        "true": "drainage",
+        "predicted": "water_leak"
+      },
+      {
+        "text": "ಮುಖ್ಯ ರಸ್ತೆಯಲ್ಲಿ ಮಳೆ ನೀರು ನಿಂತಿದೆ, ಹೊರಗೆ ಹೋಗುತ್ತಿಲ್ಲ. ಯಾವ ಅಧಿಕಾರಿಯೂ ಬಂದು ನೋಡಿಲ್ಲ.",
+        "true": "drainage",
+        "predicted": "water_leak"
+      }
+    ]
   },
   "challenge": {
     "accuracy": 0.9111,
-    "macro_f1": 0.9113,
-    "weighted_f1": 0.9113,
+    "macro_f1": 0.91,
+    "weighted_f1": 0.91,
     "per_class": {
       "drainage": {
         "precision": 0.9,
@@ -235,15 +328,15 @@
         "support": 10.0
       },
       "other": {
-        "precision": 0.7143,
-        "recall": 1.0,
-        "f1-score": 0.8333,
+        "precision": 0.8182,
+        "recall": 0.9,
+        "f1-score": 0.8571,
         "support": 10.0
       },
       "pothole": {
-        "precision": 1.0,
+        "precision": 0.8182,
         "recall": 0.9,
-        "f1-score": 0.9474,
+        "f1-score": 0.8571,
         "support": 10.0
       },
       "road_crack": {
@@ -253,15 +346,15 @@
         "support": 10.0
       },
       "streetlight": {
-        "precision": 1.0,
-        "recall": 0.8,
-        "f1-score": 0.8889,
+        "precision": 0.9,
+        "recall": 0.9,
+        "f1-score": 0.9,
         "support": 10.0
       },
       "water_leak": {
-        "precision": 0.8333,
+        "precision": 0.9091,
         "recall": 1.0,
-        "f1-score": 0.9091,
+        "f1-score": 0.9524,
         "support": 10.0
       }
     },
@@ -305,10 +398,10 @@
           0,
           7,
           1,
+          0,
+          0,
+          0,
           1,
-          0,
-          0,
-          0,
           0
         ],
         [
@@ -327,8 +420,8 @@
           0,
           0,
           0,
-          10,
-          0,
+          9,
+          1,
           0,
           0,
           0
@@ -350,20 +443,20 @@
           0,
           0,
           0,
-          0,
+          1,
           9,
           0,
-          1
+          0
         ],
         [
           0,
           0,
           0,
           0,
-          2,
+          1,
           0,
           0,
-          8,
+          9,
           0
         ],
         [
@@ -379,14 +472,14 @@
         ]
       ]
     },
-    "accuracy_with_keywords": 0.9222,
-    "macro_f1_with_keywords": 0.921,
+    "accuracy_with_keywords": 0.8889,
+    "macro_f1_with_keywords": 0.8883,
     "misclassified": [
       {
         "text": "Please patch the craters near the hospital gate, ambulances are struggling.",
         "true": "pothole",
         "predicted": "other",
-        "predicted_with_keywords": "pothole"
+        "predicted_with_keywords": "other"
       },
       {
         "text": "The municipal bin is overflowing and crows are scattering everything.",
@@ -397,8 +490,8 @@
       {
         "text": "The wedding hall throws leftover food on the road every night, it rots and stinks.",
         "true": "garbage",
-        "predicted": "other",
-        "predicted_with_keywords": "other"
+        "predicted": "streetlight",
+        "predicted_with_keywords": "streetlight"
       },
       {
         "text": "Plastic covers and bottles all over the lake bund, please clean.",
@@ -413,12 +506,6 @@
         "predicted_with_keywords": "water_leak"
       },
       {
-        "text": "The whole stretch from the bus stop to our colony is pitch dark after 7 pm.",
-        "true": "streetlight",
-        "predicted": "other",
-        "predicted_with_keywords": "streetlight"
-      },
-      {
         "text": "The transformer near the park is humming loudly and smoking.",
         "true": "streetlight",
         "predicted": "other",
@@ -428,15 +515,482 @@
         "text": "The concrete slab over the drain cracked and collapsed leaving an open pit.",
         "true": "open_manhole",
         "predicted": "open_manhole",
-        "predicted_with_keywords": "road_crack"
+        "predicted_with_keywords": "drainage"
       },
       {
         "text": "Large fissures across the lane, water seeps in when it rains.",
         "true": "road_crack",
-        "predicted": "water_leak",
+        "predicted": "pothole",
+        "predicted_with_keywords": "pothole"
+      },
+      {
+        "text": "Cattle sit in the middle of the main road causing jams.",
+        "true": "other",
+        "predicted": "pothole",
+        "predicted_with_keywords": "pothole"
+      },
+      {
+        "text": "The public toilet near the bus stand has no water and is locked.",
+        "true": "other",
+        "predicted": "other",
         "predicted_with_keywords": "water_leak"
       }
-    ]
+    ],
+    "components": {
+      "logistic_regression": {
+        "accuracy": 0.9222,
+        "macro_f1": 0.9219
+      },
+      "neural_network": {
+        "accuracy": 0.8778,
+        "macro_f1": 0.8774
+      }
+    }
+  },
+  "multilingual_challenge": {
+    "accuracy": 0.7222,
+    "macro_f1": 0.7076,
+    "weighted_f1": 0.7076,
+    "per_class": {
+      "drainage": {
+        "precision": 0.75,
+        "recall": 0.5,
+        "f1-score": 0.6,
+        "support": 12.0
+      },
+      "fallen_tree": {
+        "precision": 0.8462,
+        "recall": 0.9167,
+        "f1-score": 0.88,
+        "support": 12.0
+      },
+      "garbage": {
+        "precision": 0.6,
+        "recall": 0.25,
+        "f1-score": 0.3529,
+        "support": 12.0
+      },
+      "open_manhole": {
+        "precision": 0.9167,
+        "recall": 0.9167,
+        "f1-score": 0.9167,
+        "support": 12.0
+      },
+      "other": {
+        "precision": 0.8,
+        "recall": 0.6667,
+        "f1-score": 0.7273,
+        "support": 12.0
+      },
+      "pothole": {
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1-score": 0.8889,
+        "support": 12.0
+      },
+      "road_crack": {
+        "precision": 0.7273,
+        "recall": 0.6667,
+        "f1-score": 0.6957,
+        "support": 12.0
+      },
+      "streetlight": {
+        "precision": 0.6154,
+        "recall": 0.6667,
+        "f1-score": 0.64,
+        "support": 12.0
+      },
+      "water_leak": {
+        "precision": 0.5238,
+        "recall": 0.9167,
+        "f1-score": 0.6667,
+        "support": 12.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "drainage",
+        "fallen_tree",
+        "garbage",
+        "open_manhole",
+        "other",
+        "pothole",
+        "road_crack",
+        "streetlight",
+        "water_leak"
+      ],
+      "matrix": [
+        [
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6
+        ],
+        [
+          0,
+          11,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          3,
+          0,
+          1,
+          1,
+          3,
+          2,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          11,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          8,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          12,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          8,
+          1,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          2,
+          0,
+          8,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          11
+        ]
+      ]
+    },
+    "rows": 108,
+    "accuracy_with_keywords": 0.7222,
+    "macro_f1_with_keywords": 0.7076,
+    "per_language": {
+      "hi": {
+        "accuracy": 0.7407,
+        "rows": 27
+      },
+      "te": {
+        "accuracy": 0.7778,
+        "rows": 27
+      },
+      "ta": {
+        "accuracy": 0.6667,
+        "rows": 18
+      },
+      "kn": {
+        "accuracy": 0.6667,
+        "rows": 18
+      },
+      "mr": {
+        "accuracy": 0.7222,
+        "rows": 18
+      }
+    },
+    "per_language_with_keywords": {
+      "hi": {
+        "accuracy": 0.7407,
+        "rows": 27
+      },
+      "te": {
+        "accuracy": 0.7778,
+        "rows": 27
+      },
+      "ta": {
+        "accuracy": 0.6667,
+        "rows": 18
+      },
+      "kn": {
+        "accuracy": 0.6667,
+        "rows": 18
+      },
+      "mr": {
+        "accuracy": 0.7222,
+        "rows": 18
+      }
+    },
+    "language_detection_accuracy": 0.9815,
+    "misclassified": [
+      {
+        "text": "सब्ज़ी मंडी के पीछे सड़ी सब्ज़ियों और प्लास्टिक का पहाड़ बन गया है, गायें वहीं मुँह मारती हैं।",
+        "language": "hi",
+        "true": "garbage",
+        "predicted": "road_crack",
+        "predicted_with_keywords": "road_crack"
+      },
+      {
+        "text": "तीन दिन से सफ़ाई कर्मचारी नहीं आए, गली में थैलियाँ बिखरी पड़ी हैं।",
+        "language": "hi",
+        "true": "garbage",
+        "predicted": "road_crack",
+        "predicted_with_keywords": "road_crack"
+      },
+      {
+        "text": "थोड़ी सी बारिश में ही अंडरपास में घुटनों तक पानी भर जाता है।",
+        "language": "hi",
+        "true": "drainage",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "हमारी लेन का बल्ब फ्यूज़ हो गया है, रात में कुछ दिखाई नहीं देता।",
+        "language": "hi",
+        "true": "streetlight",
+        "predicted": "pothole",
+        "predicted_with_keywords": "pothole"
+      },
+      {
+        "text": "बाज़ार के बीच खुला गटर है, ऊपर सिर्फ़ एक लकड़ी का तख्ता रखा है।",
+        "language": "hi",
+        "true": "open_manhole",
+        "predicted": "drainage",
+        "predicted_with_keywords": "drainage"
+      },
+      {
+        "text": "पुल की सतह फटने लगी है, भारी ट्रक गुज़रते हैं तो डर लगता है।",
+        "language": "hi",
+        "true": "road_crack",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "रात दो बजे तक शादी का डीजे बजता है, बुज़ुर्ग सो नहीं पाते।",
+        "language": "hi",
+        "true": "other",
+        "predicted": "streetlight",
+        "predicted_with_keywords": "streetlight"
+      },
+      {
+        "text": "కూరగాయల మార్కెట్ వెనుక కుళ్లిన కూరగాయలు, ప్లాస్టిక్ కవర్లు గుట్టలుగా పడి ఉన్నాయి.",
+        "language": "te",
+        "true": "garbage",
+        "predicted": "fallen_tree",
+        "predicted_with_keywords": "fallen_tree"
+      },
+      {
+        "text": "మూడు రోజులుగా పారిశుద్ధ్య కార్మికులు రాలేదు, సంచులు వీధి అంతా చెల్లాచెదురుగా ఉన్నాయి.",
+        "language": "te",
+        "true": "garbage",
+        "predicted": "streetlight",
+        "predicted_with_keywords": "streetlight"
+      },
+      {
+        "text": "కొద్దిపాటి వర్షానికే అండర్‌పాస్‌లో మోకాళ్ల లోతు నీరు నిలుస్తోంది.",
+        "language": "te",
+        "true": "drainage",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "సీవరేజీ లైన్ జామ్ అయి వీధి అంతా నల్లటి నీరు నిలిచింది.",
+        "language": "te",
+        "true": "drainage",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "మా లేన్‌లో బల్బు మాడిపోయింది, రాత్రి ఏమీ కనిపించడం లేదు.",
+        "language": "te",
+        "true": "streetlight",
+        "predicted": "open_manhole",
+        "predicted_with_keywords": "open_manhole"
+      },
+      {
+        "text": "వంతెన ఉపరితలం చీలిపోతోంది, భారీ లారీలు వెళ్లినప్పుడు భయంగా ఉంది.",
+        "language": "te",
+        "true": "road_crack",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "காய்கறி சந்தையின் பின்னால் அழுகிய காய்கறிகளும் பிளாஸ்டிக் பைகளும் மலை போல் குவிந்துள்ளன.",
+        "language": "ta",
+        "true": "garbage",
+        "predicted": "pothole",
+        "predicted_with_keywords": "pothole"
+      },
+      {
+        "text": "மூன்று நாட்களாக துப்புரவுப் பணியாளர்கள் வரவில்லை, தெரு முழுவதும் கழிவுகள் சிதறிக் கிடக்கின்றன.",
+        "language": "ta",
+        "true": "garbage",
+        "predicted": "streetlight",
+        "predicted_with_keywords": "streetlight"
+      },
+      {
+        "text": "சிறிய மழைக்கே சுரங்கப்பாதையில் முழங்கால் அளவு தண்ணீர் தேங்குகிறது.",
+        "language": "ta",
+        "true": "drainage",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "கம்பத்தின் மேல் உள்ள டிரான்ஸ்பார்மரில் இருந்து தீப்பொறி வருகிறது.",
+        "language": "ta",
+        "true": "streetlight",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "பாலத்தின் மேற்பரப்பு பிளந்து வருகிறது, கனரக லாரிகள் செல்லும் போது பயமாக உள்ளது.",
+        "language": "ta",
+        "true": "road_crack",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "குரங்குக் கூட்டம் வீடுகளுக்குள் புகுந்து பொருட்களை எடுத்துச் செல்கிறது.",
+        "language": "ta",
+        "true": "other",
+        "predicted": "drainage",
+        "predicted_with_keywords": "drainage"
+      },
+      {
+        "text": "ತರಕಾರಿ ಮಾರುಕಟ್ಟೆಯ ಹಿಂದೆ ಕೊಳೆತ ತರಕಾರಿ ಮತ್ತು ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲಗಳ ಬೆಟ್ಟವೇ ನಿರ್ಮಾಣವಾಗಿದೆ.",
+        "language": "kn",
+        "true": "garbage",
+        "predicted": "road_crack",
+        "predicted_with_keywords": "road_crack"
+      },
+      {
+        "text": "ಮೂರು ದಿನಗಳಿಂದ ಪೌರಕಾರ್ಮಿಕರು ಬಂದಿಲ್ಲ, ಬೀದಿಯ ತುಂಬಾ ತ್ಯಾಜ್ಯ ಹರಡಿದೆ.",
+        "language": "kn",
+        "true": "garbage",
+        "predicted": "other",
+        "predicted_with_keywords": "other"
+      },
+      {
+        "text": "ಸ್ವಲ್ಪ ಮಳೆಯಾದರೂ ಅಂಡರ್‌ಪಾಸ್‌ನಲ್ಲಿ ಮೊಣಕಾಲುದ್ದ ನೀರು ನಿಲ್ಲುತ್ತದೆ.",
+        "language": "kn",
+        "true": "drainage",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "ಉದ್ಯಾನವನದ ದಾರಿಯ ದೀಪಗಳೆಲ್ಲ ಒಂದು ವಾರದಿಂದ ಆರಿಹೋಗಿವೆ, ಸಂಜೆಯ ನಂತರ ಮಹಿಳೆಯರು ಆ ಕಡೆ ಹೋಗುವುದಿಲ್ಲ.",
+        "language": "kn",
+        "true": "streetlight",
+        "predicted": "pothole",
+        "predicted_with_keywords": "pothole"
+      },
+      {
+        "text": "ನಾಲ್ಕು ದಿನಗಳಿಂದ ಟ್ಯಾಂಕಿಗೆ ಒಂದು ಹನಿ ನೀರೂ ಬಂದಿಲ್ಲ.",
+        "language": "kn",
+        "true": "water_leak",
+        "predicted": "other",
+        "predicted_with_keywords": "other"
+      },
+      {
+        "text": "ರಾತ್ರಿ ಎರಡು ಗಂಟೆಯವರೆಗೆ ಮದುವೆಯ ಡಿಜೆ ಸದ್ದು, ಹಿರಿಯರಿಗೆ ನಿದ್ದೆ ಬರುತ್ತಿಲ್ಲ.",
+        "language": "kn",
+        "true": "other",
+        "predicted": "streetlight",
+        "predicted_with_keywords": "streetlight"
+      },
+      {
+        "text": "भाजी मंडईच्या मागे कुजलेल्या भाज्या आणि प्लास्टिक पिशव्यांचा डोंगर झाला आहे.",
+        "language": "mr",
+        "true": "garbage",
+        "predicted": "fallen_tree",
+        "predicted_with_keywords": "fallen_tree"
+      },
+      {
+        "text": "थोड्याशा पावसातही भुयारी मार्गात गुडघाभर पाणी साचते.",
+        "language": "mr",
+        "true": "drainage",
+        "predicted": "water_leak",
+        "predicted_with_keywords": "water_leak"
+      },
+      {
+        "text": "पुलाचा पृष्ठभाग फाटू लागला आहे, जड ट्रक जाताना भीती वाटते.",
+        "language": "mr",
+        "true": "road_crack",
+        "predicted": "streetlight",
+        "predicted_with_keywords": "streetlight"
+      },
+      {
+        "text": "पडलेल्या झाडामुळे रुग्णवाहिका आत येऊ शकत नाही.",
+        "language": "mr",
+        "true": "fallen_tree",
+        "predicted": "garbage",
+        "predicted_with_keywords": "garbage"
+      },
+      {
+        "text": "रात्री दोन वाजेपर्यंत लग्नाचा डीजे वाजतो, वृद्धांना झोप येत नाही.",
+        "language": "mr",
+        "true": "other",
+        "predicted": "garbage",
+        "predicted_with_keywords": "garbage"
+      }
+    ],
+    "components": {
+      "logistic_regression": {
+        "accuracy": 0.7222,
+        "macro_f1": 0.7149
+      },
+      "neural_network": {
+        "accuracy": 0.7315,
+        "macro_f1": 0.7159
+      }
+    }
   },
   "sentiment": {
     "feedback_corpus": {
@@ -491,7 +1045,7 @@
       "method": "lexicon",
       "model_version": "demo-lexicon-sentiment-1.0",
       "fallback_reason": null,
-      "seconds": 0.01,
+      "seconds": 0.03,
       "errors": []
     },
     "feedback_challenge": {
@@ -638,14 +1192,14 @@
     }
   },
   "full_training": {
-    "rows": 864,
-    "seconds": 0.4,
-    "cache": "C:\\Users\\jaswa\\Downloads\\civic project\\backend\\ml_models\\nlp\\text_clf_demo.joblib"
+    "rows": 1944,
+    "seconds": 7.8,
+    "cache": "C:\\Users\\91955\\Desktop\\civic-sence\\CIVIC-AI-2\\backend\\ml_models\\nlp\\text_clf_demo.joblib"
   },
   "environment": {
-    "python": "3.13.3",
+    "python": "3.11.5",
     "scikit_learn": "1.8.0",
-    "numpy": "2.4.3"
+    "numpy": "2.4.6"
   },
-  "seconds_total": 1.1
+  "seconds_total": 16.46
 }

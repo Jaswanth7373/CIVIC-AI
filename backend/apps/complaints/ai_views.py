@@ -272,19 +272,23 @@ class PublicDemoView(APIView):
 
     @staticmethod
     def _severity_hint(result, categories, config):
-        """``ai.severity.assess_severity`` on the photo / text evidence; location risk is not assessed (its
+        """``ai.severity.predict_severity`` on the photo / text evidence; location risk is not assessed (its
         weight is redistributed by the engine) and no nearby complaints are looked up."""
         slug = (result["fusion"] or {}).get("category")
         profile = next((item for item in categories if item.get("slug") == slug), None)
         with unavailable_guard("Severity engine"):
-            from ai.severity import assess_severity
+            from ai.severity import predict_severity
 
-            severity = assess_severity(
+            severity = predict_severity(
                 category=slug, category_profile=profile, vision=result["vision"], text=result["text"],
                 location_risk=None, nearby_count=0, frequency_count=0, duplicate_count=0,
                 config=config.get("severity"),
             )
-        return {"level": severity["severity"], "score": severity["score"], "reason": severity["reason"]}
+        return {"level": severity["severity"], "score": severity["score"], "reason": severity["reason"],
+                "confidence": severity.get("confidence"), "technique": severity.get("technique"),
+                "model_version": severity.get("model_version"),
+                "contributing_factors": severity.get("contributing_factors") or [],
+                "needs_review": bool(severity.get("needs_review"))}
 
 
 class PriorityView(AIEndpoint):

@@ -83,7 +83,7 @@ const OBJECTIVES = [
 ]
 
 const AI_MODULES = [
-  { icon: Camera, name: 'Vision', technique: 'YOLOv8, CLIP or OpenCV heuristics' },
+  { icon: Camera, name: 'Vision', technique: 'YOLO26, CLIP or OpenCV heuristics' },
   { icon: MessageSquareText, name: 'NLP', technique: 'TF-IDF or MiniLM, Hinglish normalisation' },
   { icon: Combine, name: 'Multimodal fusion', technique: 'Confidence-weighted late fusion' },
   { icon: TriangleAlert, name: 'Severity', technique: 'Seven weighted factors' },
@@ -112,7 +112,7 @@ const STACK = [
   },
   {
     layer: 'AI and ML',
-    items: 'PyTorch, Ultralytics YOLOv8, OpenCV, scikit-learn, Sentence-Transformers, Hugging Face Transformers, ImageHash, pandas, NumPy',
+    items: 'PyTorch, Ultralytics YOLO26, OpenCV, scikit-learn, Sentence-Transformers, Hugging Face Transformers, ImageHash, pandas, NumPy',
     note: 'A framework-independent engine package with a demo mode that needs no trained weights.',
   },
   {

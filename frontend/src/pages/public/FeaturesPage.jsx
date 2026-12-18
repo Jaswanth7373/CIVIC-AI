@@ -116,7 +116,7 @@ const AI_CAPABILITIES = [
     icon: Camera,
     featured: true,
     demo: 'OpenCV colour, texture and shape heuristics with boxes from the contours they found. Confidence is capped at 75%.',
-    production: 'A YOLOv8 detector when trained weights are installed, otherwise CLIP zero-shot classification with an approximate region.',
+    production: 'A YOLO26 detector when trained weights are installed, otherwise CLIP zero-shot classification with an approximate region.',
   },
   {
     name: 'Understanding the description',

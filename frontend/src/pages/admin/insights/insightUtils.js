@@ -119,6 +119,7 @@ export const MODEL_STATUS = Object.freeze({
   fallback: { label: 'Fallback in use', tone: 'yellow' },
   weights_missing: { label: 'Weights missing', tone: 'orange' },
   not_installed: { label: 'Not installed', tone: 'neutral' },
+  disabled: { label: 'Disabled', tone: 'neutral' },
   error: { label: 'Error', tone: 'red' },
 })
 

@@ -8,7 +8,7 @@ Orchestrates the AI analysis of ONE complaint, in this order, timing and reporti
     text_analysis      ai.nlp.analyze_text      (skipped for an empty description)
     multimodal_fusion  ai.multimodal.fuse_predictions (citizen category + nearby categories as priors)
     location_risk      ai.geospatial.assess_location_risk
-    severity           ai.severity.assess_severity
+    severity           ai.severity.predict_severity (ML when deployable, else the rule engine)
 
 The pipeline is framework independent: the Django service layer passes plain dicts (categories,
 risk zones, nearby complaints, ``AIConfiguration.to_engine_config()``) and persists the result.
@@ -31,7 +31,7 @@ from .exceptions import AIEngineError
 from .geospatial import assess_location_risk
 from .multimodal import FUSION_VERSION, fuse_predictions
 from .priority.priority_rules import public_impact_from_text
-from .severity import SEVERITY_ENGINE_VERSION, assess_severity
+from .severity import predict_severity
 
 logger = logging.getLogger("ai.pipeline")
 
@@ -289,10 +289,10 @@ def run_analysis(*, text, latitude, longitude, image=None, filename=None, addres
     category = fusion["category"]
     frequency_count = sum(1 for n in nearby if n.get("category") == category)
     try:
-        severity = assess_severity(category=category, category_profile=_category_profile(categories, category),
+        severity = predict_severity(category=category, category_profile=_category_profile(categories, category),
                                    vision=vision, text=text_result, location_risk=severity_location,
-                                   nearby_count=len(nearby), frequency_count=frequency_count, duplicate_count=0,
-                                   config=config.get("severity"))
+                                     nearby_count=len(nearby), frequency_count=frequency_count, duplicate_count=0,
+                                     config=config.get("severity"))
     except Exception as exc:
         steps.add("severity", "failed", started, f"Severity assessment failed ({_error_text(exc)}).")
         raise AnalysisError(f"Severity assessment failed: {_error_text(exc)}", steps.items) from exc
@@ -321,7 +321,7 @@ def run_analysis(*, text, latitude, longitude, image=None, filename=None, addres
             "vision": vision.get("model_version") if vision else None,
             "text": text_result.get("model_version") if text_result else None,
             "fusion": FUSION_VERSION,
-            "severity": SEVERITY_ENGINE_VERSION,
+            "severity": severity.get("model_version"),
         },
         "steps": steps.items,
         "processing_time_ms": int(round((time.perf_counter() - total_started) * 1000)),

@@ -91,8 +91,8 @@ alerts.
 
 | Package | Purpose | Entry point | Demo technique | Production technique |
 |---|---|---|---|---|
-| `ai.vision` | Classify the photo, locate the defect | `analyze_image()` | OpenCV colour, texture and shape heuristics | YOLOv8 detector if installed and trained, else CLIP zero-shot |
-| `ai.nlp` | Classify the text, keywords, impact, sentiment, embeddings | `analyze_text()`, `analyze_sentiment()`, `get_text_embedder()` | TF-IDF + logistic regression, lexicons | Sentence-Transformer embeddings + logistic regression, RoBERTa sentiment |
+| `ai.vision` | Classify the photo, locate the defect | `analyze_image()` | OpenCV colour, texture and shape heuristics | YOLO26 detector if installed and trained, else CLIP zero-shot |
+| `ai.nlp` | Classify the text, keywords, impact, sentiment, embeddings | `analyze_text()`, `analyze_sentiment()`, `get_text_embedder()` | TF-IDF + logistic regression / neural network ensemble, lexicons | Sentence-Transformer embeddings + logistic regression, RoBERTa sentiment |
 | `ai.multimodal` | One category decision from image + text + priors | `fuse_predictions()` | Confidence-weighted late fusion (same in both modes) | Same |
 | `ai.severity` | Low / medium / high / critical severity with a reason | `assess_severity()` | Weighted factor model (same in both modes) | Same |
 | `ai.priority` | 0-100 priority with breakdown and explanation | `PriorityEngine.calculate()` | Weighted rules (same in both modes) | Same |
@@ -114,7 +114,7 @@ the same in both modes, so their numbers do not change when trained models are s
 
 - **Demo mode** needs no trained deep-learning weights. It uses deterministic, explainable techniques (OpenCV,
   scikit-learn TF-IDF, lexicons, perceptual hashing). The whole platform works end to end on a laptop.
-- **Production mode** loads trained or pretrained models: YOLOv8 weights (`ultralytics`), Sentence-Transformers
+- **Production mode** loads trained or pretrained models: YOLO26 weights (`ultralytics`), Sentence-Transformers
   `all-MiniLM-L6-v2`, the Hugging Face sentiment model and CLIP. They need `requirements-ml.txt` (PyTorch) and a
   one-time download into `backend/ml_models/hf_cache/`; on this machine the cached files take about 580 MB (CLIP),
   90 MB (MiniLM) and 960 MB (RoBERTa sentiment).
@@ -126,7 +126,7 @@ The live demo database behind the presentation runs in demo mode: all 160 stored
 
 1. **Demo results are always labelled.** Every result of a demo technique (vision, text, embeddings, keywords,
    sentiment, verification) carries `is_demo: true`, `mode: "demo"` and a `model_version` that starts with `demo-`
-   (for example `demo-opencv-heuristic-1.0`, `demo-tfidf-logreg-1.0`, `demo-lexicon-sentiment-1.0`). Explanations
+   (for example `demo-opencv-heuristic-1.0`, `demo-tfidf-nn-1.2`, `demo-lexicon-sentiment-1.0`). Explanations
    start with or contain "Demo AI Mode", and the fusion explanation and the stored `AIPrediction.explanation` end
    with the fixed disclaimer from `ai/config.py`:
    *"Demo AI Mode: results come from transparent heuristic / lightweight models, not from trained deep-learning
@@ -160,10 +160,10 @@ production models show `available` instead of `active`):
 
 | Model | Status in demo mode | Status in production mode |
 |---|---|---|
-| YOLOv8 civic issue detector | `not_installed` (no `ultralytics`, no weights) | `not_installed` |
+| YOLO26 civic issue detector | `not_installed` (no `ultralytics`, no weights) | `not_installed` |
 | CLIP zero-shot classifier (`clip-ViT-B-32`) | `available` (weights cached) | `active` |
 | Demo OpenCV heuristics | `active` | `available` (standby) |
-| Text classifier | `active`, `demo-tfidf-logreg-1.0` | `active`, `st-all-MiniLM-L6-v2-logreg-1.0` |
+| Text classifier | `active`, `demo-tfidf-nn-1.2` | `active`, `st-all-MiniLM-L6-v2-logreg-1.0` |
 | Text embedder | `active`, `demo-tfidf-embedder-1.0` | `active`, `sentence-transformers/all-MiniLM-L6-v2` |
 | Sentiment | `active`, `demo-lexicon-sentiment-1.0` | `active`, `cardiffnlp/twitter-roberta-base-sentiment-latest` |
 | Keyword extractor | `active`, `demo-tfidf-keywords-1.0` | `active`, KeyBERT-style ranking with MiniLM |
@@ -181,7 +181,7 @@ So in production mode on this machine the vision module uses CLIP, because YOLO 
 |---|---|---|
 | `MODEL_MODE` | `demo` | `demo` or `production` |
 | `MODEL_PATH` | `backend/ml_models` | Root folder for model files and caches |
-| `YOLO_WEIGHTS` | `MODEL_PATH/yolo/civicai_yolov8.pt` | Trained YOLOv8 weights |
+| `YOLO_WEIGHTS` | `MODEL_PATH/yolo/civicai_yolo26.pt` | Trained YOLO26 weights |
 | `TEXT_EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Sentence embedder (classifier, duplicates, keywords) |
 | `SENTIMENT_MODEL` | `cardiffnlp/twitter-roberta-base-sentiment-latest` | Production sentiment model |
 | `CLIP_MODEL` | `clip-ViT-B-32` | Shared CLIP image/text encoder |
@@ -239,7 +239,7 @@ labels.
    tiles (so a sharp photo of a plain wall is not called blurry); below `20.0` the photo counts as blurry.
    Brightness is the mean luminance; below `0.25` the photo counts as dark.
 3. **Resize** to at most 640 px on the longest side (`ANALYSIS_MAX_SIDE`).
-4. **Model**: demo heuristics, or in production YOLOv8, then CLIP, then the demo heuristics with
+4. **Model**: demo heuristics, or in production YOLO26, then CLIP, then the demo heuristics with
    `fallback_reason`.
 5. **Post-processing**: label-to-category mapping, confidence caps, boxes, visual severity, explanation.
 
@@ -270,7 +270,7 @@ of 0.2 multiplies the odds by e). The top probability is then capped at 0.75 and
 other classes in proportion to their probabilities. With a filename hint the distribution is blended with a one-hot
 vote, `p' = 0.5 × p + 0.5 × onehot(hint)`, and capped at 0.90.
 
-### Production technique 1: YOLOv8
+### Production technique 1: YOLO26
 
 Used when the `ultralytics` package is installed **and** the weights file `YOLO_WEIGHTS` exists. Detection settings:
 confidence 0.25, NMS IoU 0.45, input size 640, at most 50 detections. Detector class names are mapped to CivicAI
@@ -295,6 +295,30 @@ The photo is letterboxed to 224 × 224 (so nothing is cropped away), embedded, a
 `probabilities = softmax(100 × cosine)`. CLIP does not localise, so the box is an approximate salient region:
 spectral-residual saliency (Hou and Zhang, 2007), an Otsu threshold and the largest blob. Such boxes carry
 `approximate: true` and the web app draws them dashed.
+
+### Scene context (both modes): YOLO26n
+
+`ai/vision/scene.py` adds a second, independent view of every photo: a pretrained **YOLO26n** detector (Ultralytics,
+COCO's 80 classes, 5 MB) finds what is *exposed* to the issue. COCO classes are grouped into `people` (person),
+`vehicles` (bicycle, car, motorcycle, bus, truck, train), `animals` (dog, cat, cow, horse, sheep, bird) and
+`street_furniture` (traffic light, fire hydrant, stop sign, parking meter, bench); other classes are ignored.
+Detections use confidence ≥ 0.35 and NMS IoU 0.5 at 640 px.
+
+```text
+exposure = 1 - exp(-(1.0 × people + 0.6 × vehicles + 0.4 × animals) / 2)        (0..1)
+```
+
+`analyze_image` returns it as `scene` (`status`, `objects` with normalised boxes, `counts`, `exposure`, `summary`,
+`model_version: yolo26n-coco`) and appends the summary to the explanation ("YOLO26 sees 2 people and 1 vehicle near
+the issue."). The civic category decision is unchanged. The severity engine uses the exposure in the public-safety
+factor (section 7), where it can only raise the value.
+
+`YOLO_SCENE=auto` (default) runs the detector when `ultralytics` is installed and `ml_models/yolo/yolo26n.pt` exists
+(`python scripts/download_yolo.py` fetches it once); the server never downloads during a request. `on` also allows the
+download, and `off` disables it (the test suites set `off`). Any other outcome is reported as `status`
+`unavailable` / `error` with a `reason`, and image analysis carries on. Measured on the development laptop's CPU, a
+photo takes about 0.15–0.4 s once loaded; the first call includes importing PyTorch (about 10 s, moved to start-up by
+`warmup_ai`).
 
 ### Post-processing
 
@@ -336,8 +360,8 @@ loading), `data/` (corpora and their generator).
   "primary_impact": "Public Safety", "safety_score": 0.8, "urgency_score": 0.4,
   "severity_hint": "high", "severity_hint_score": 0.65,
   "location_mentions": ["school entrance"], "language": "en",
-  "model_version": "demo-tfidf-logreg-1.0", "mode": "demo", "is_demo": true,
-  "explanation": "Demo AI Mode: TF-IDF + logistic regression classified the text as Pothole (96%); keywords: pothole, traffic, school; potential impact: Public Safety."
+  "model_version": "demo-tfidf-nn-1.2", "mode": "demo", "is_demo": true,
+  "explanation": "Demo AI Mode: TF-IDF + logistic regression / neural network ensemble classified the text as Pothole (98%) (logistic regression: Pothole 96%, neural network: Pothole 100%); keywords: pothole, traffic, school; potential impact: Public Safety."
 }
 ```
 
@@ -368,18 +392,37 @@ Example: *"Bhaiya yahan road mein itna bada gadda hai ki auto palat sakta hai"* 
 
 ### Text classifier
 
-| | Demo | Production |
+Production uses the first available of: (1) a **fine-tuned multilingual DistilBERT**
+(`ai/nlp/transformer_classifier.py`, weights in `ml_models/nlp/text_transformer/`), (2) the Sentence-Transformer
+head below, (3) the demo TF-IDF model, which is always kept as the fallback. `TEXT_CLASSIFIER_BACKEND`
+(`auto` / `transformer` / `sentence-transformer`) can force a choice; the model-info status says which one is
+active and why another was skipped. See [Transformer classifiers and multilingual complaints](#transformer-classifiers-and-multilingual-complaints).
+
+| | Demo | Production (Sentence-Transformer head) |
 |---|---|---|
 | Features | TF-IDF word 1-2 grams on the normalised lemmas + TF-IDF character 3-5 grams (`char_wb`, `min_df=2`) on the surface words; sublinear tf, L2 norm | `all-MiniLM-L6-v2` sentence embeddings (384 dimensions, L2-normalised) of the synonym-normalised text (English function words kept) |
-| Classifier | `LogisticRegression(C=8.0, class_weight="balanced", max_iter=5000)` | `LogisticRegression(C=10.0, class_weight="balanced", max_iter=5000)` |
-| Version string | `demo-tfidf-logreg-1.0` | `st-all-MiniLM-L6-v2-logreg-1.0` |
+| Classifier | Soft vote (50 / 50) of `LogisticRegression(C=8.0, class_weight="balanced", max_iter=5000)` and a TF-IDF neural network: `TruncatedSVD(200)` (LSA, ~77 % of the TF-IDF variance) → L2 normalise → `MLPClassifier(hidden_layer_sizes=(256, 128), relu, adam, alpha=1e-3, max_iter=300, random_state=0)` | `LogisticRegression(C=10.0, class_weight="balanced", max_iter=5000)` |
+| Version string | `demo-tfidf-nn-1.2` | `st-all-MiniLM-L6-v2-logreg-1.0` |
 | Cache file | `ml_models/nlp/text_clf_demo.joblib` | `ml_models/nlp/text_clf_st.joblib` |
 
-Both are trained on `ai/nlp/data/complaint_corpus.csv`. The cache stores a fingerprint of the classifier version,
+Both are trained on `ai/nlp/data/complaint_corpus.csv` + `multilingual_corpus.csv` (1,944 rows). The cache stores a fingerprint of the classifier version,
 the mode, the corpus SHA-256, the preprocessing code and vocabularies, the scikit-learn version, `C` and the embedding
-model; if any of them changes, the model retrains automatically (under a second in demo mode). In demo mode the
-explanation can name the word n-grams that pushed the decision (`evidence_terms`, coefficient × TF-IDF weight). A
-result below 0.45 confidence adds "Low confidence: manual review is advisable."
+model (and, in demo mode, the neural-network hyper-parameters); if any of them changes, the model retrains
+automatically (about 5 s in demo mode). In demo mode the explanation can name the word n-grams that pushed the
+decision (`evidence_terms`, coefficient × TF-IDF weight, from the logistic-regression voter), and
+`component_probabilities` reports the top classes of each voter, so the explanation reads "… (logistic regression:
+Pothole 96%, neural network: Pothole 100%)". On the 90 hand-written challenge complaints the ensemble scores 92.2 %,
+the logistic regression alone 91.1 % and the neural network alone 92.2 % (`report_demo.json`,
+`challenge.components`). (These figures
+predate the multilingual corpus; current numbers are in [TEXT_MODEL_COMPARISON.md](TEXT_MODEL_COMPARISON.md).)
+
+**Human review.** Every result carries `alternatives` (the next three categories with their confidence),
+`important_terms`, `prediction_time_ms`, `needs_human_review`, `review_status` (`auto_classified` /
+`needs_human_review`) and `review_reasons`. A text is sent to review when its confidence is below
+`TEXT_REVIEW_CONFIDENCE` (0.45) or the top two categories are less than `TEXT_REVIEW_MARGIN` (0.10) apart; the
+`category` field is still filled for API compatibility but is only a suggestion, and the explanation ends with
+"Needs human review: …". For a complaint without a photo this sets `AIPrediction.needs_review` and therefore
+`Complaint.needs_manual_review`; with a photo the multimodal fusion's own review rule decides.
 
 **Keyword blending (both modes).** The active categories' database `keywords` are matched on lemmas (so
 "stray dogs" matches "stray dog"; overlapping matches count once, longest first):
@@ -396,6 +439,72 @@ keywords. This is why a new category works immediately without retraining. Measu
 default categories plus a new "Stray Dogs" category (keywords "stray dogs", "dog bite", "dogs chasing"), the text
 *"A pack of stray dogs near the school gate is chasing children every evening."* is classified as `stray_dogs` at
 81 %; without that category the same text is `other` at 95 %.
+
+### Transformer classifiers and multilingual complaints
+
+**Languages.** The preprocessor identifies English, Hinglish, romanised Telugu and native-script Hindi, Marathi,
+Telugu, Tamil, Kannada (plus Bengali, Gujarati, Punjabi, Odia and Malayalam by script; Devanagari is split into
+Hindi and Marathi by marker words and the letter ळ). Native civic words are normalised to English keywords
+("गड्ढा", "குழி", "ಗುಂಡಿ" → pothole), so keyword blending, the impact rules and the severity hint work on them too.
+Training data: `complaint_corpus.csv` (864 rows) + `multilingual_corpus.csv` (1,080 rows, 24 per class and
+language, generated by `ai/nlp/data/build_multilingual.py`). Evaluation only: `multilingual_challenge.csv`, 108
+hand-written native-script complaints (3 per class in Hindi and Telugu, 2 in Tamil, Kannada and Marathi).
+
+**Categories.** The nine shared classes (pothole, garbage, drainage, streetlight, water_leak, open_manhole,
+road_crack, fallen_tree, other). Waterlogging is deliberately part of `drainage` ("Drainage / Waterlogging"):
+the class list is shared with the vision model, the database categories and department routing, so it was not
+split. An administrator can still add a separate category with keywords (keyword blending, above).
+
+**Models.** `distilbert/distilbert-base-multilingual-cased` (6 layers, 135 M parameters, 104 languages) is the
+lightweight Transformer baseline and the deployed production model; `google/muril-base-cased` (MuRIL, a
+BERT-base pretrained on 17 Indian languages including transliterated text, 237 M parameters) is the BERT-based
+model it is compared with. The whole network is fine-tuned with a classification head. Input:
+`clean text [SEP] canonical text`, so the model sees the citizen's own script and the English-normalised form.
+
+**Training** (`scripts/finetune_text_transformer.py`): label encoding to ids, 70 / 15 / 15 train / validation /
+test split stratified by class × language (`ai.nlp.corpus.stratified_split`, seed 42), class-weighted
+cross-entropy, AdamW (lr 5e-5, weight decay 0.01), linear warm-up (10 %) and decay, batch 16, gradient clipping
+1.0, up to 6 epochs with early stopping (patience 2) on validation macro-F1, best epoch's weights restored and
+saved (`ml_models/nlp/checkpoints/<name>/`). `--lr-grid 3e-5,5e-5` searches learning rates on validation.
+**Explanations**: `evidence_terms` are found by word occlusion: each content word is removed in turn, and the
+words whose removal lowers the predicted probability most are reported.
+
+**Comparison** (`scripts/compare_text_models.py`): existing TF-IDF + logistic regression, TF-IDF + Linear SVM
+(Platt-calibrated), the TF-IDF ensemble and both Transformers, all on the same split (C tuned on validation) and
+scored on the test split and both challenge sets, with accuracy, macro precision / recall, macro and weighted F1,
+per-class scores, confusion matrices and an exact McNemar test. Results:
+[TEXT_MODEL_COMPARISON.md](TEXT_MODEL_COMPARISON.md) (generated) and `ml_models/nlp/report_comparison.json`.
+
+**Install and train** (from `backend/`):
+
+```powershell
+venv\Scripts\pip install -r requirements-ml.txt            # torch, transformers, sentence-transformers
+venv\Scripts\python scripts\train_text_classifier.py --mode demo          # TF-IDF fallback + report_demo.json
+venv\Scripts\python scripts\finetune_text_transformer.py --name distilbert --deploy
+venv\Scripts\python scripts\finetune_text_transformer.py --name muril --base-model google/muril-base-cased
+venv\Scripts\python scripts\compare_text_models.py                        # report + TEXT_MODEL_COMPARISON.md
+# then MODEL_MODE=production in .env; the model is loaded once per process and reused
+```
+
+On a 6-core CPU an epoch takes roughly 10 minutes for DistilBERT and about twice that for MuRIL; a GPU is used
+with `AI_DEVICE=cuda`. The weights are not committed (`.gitignore`), like the YOLO weights.
+
+### Text mining across complaints
+
+`ai/nlp/text_mining.py` (`mine_complaints`) reads a whole collection, served by `GET /api/analytics/text-mining/`
+(admins; `days`, optional `topics` 2-12 and the common filters):
+
+1. The same preprocessing as the classifier, so Hinglish / Telugu words and spellings merge ("ped gir gaya" →
+   tree fall); generic complaint words ("please", "problem", "near") are dropped.
+2. TF-IDF over unigrams + bigrams (sublinear tf; `min_df=2` from 20 documents, `max_df=0.9`).
+3. **NMF topic modelling** (`X ≈ W H`, NNDSVDa, fixed seed): k = round(√(n / 2)) clamped to 2..8. Each topic lists
+   its top terms, size, dominant AI category with its purity, and its two most representative complaints.
+4. Top terms (summed TF-IDF), distinctive terms per category (mean TF-IDF inside minus outside), and **emerging
+   terms**: document share in the recent half of the window ÷ share in the earlier half (+1 smoothing), at least
+   1.5× and in at least 2 recent complaints.
+
+On the 864-complaint training corpus, the topics recover the civic categories without seeing a label (fallen tree
+90 % pure, open manhole 88 %, streetlight 85 %), in about 0.2 s.
 
 ### Text embeddings
 
@@ -574,7 +683,7 @@ score = round(100 × Σ w_i × v_i)       v_i in 0..1, Σ w_i = 1 after redistri
 |---|---|---|
 | Visual severity | 0.25 | `vision.visual_severity` (section 4) |
 | Issue type | 0.20 | category `base_severity / 100` |
-| Public safety | 0.20 | `0.55 × category public_safety_weight + 0.45 × text safety_score` (category alone without text) |
+| Public safety | 0.20 | `0.55 × category public_safety_weight + 0.45 × text safety_score` (category alone without text); with a YOLO26 scene result `s ← s + 0.4 × exposure × (1 − s)` (can only raise it) |
 | Location risk | 0.10 | `location_risk.score` (section 10) |
 | Potential impact | 0.10 | `0.60 × impact strength + 0.25 × severity_hint_score + 0.15 × urgency_score`; impact strength = `min(1, strongest impact + 0.1 × Σ other impact scores)` |
 | Nearby complaints | 0.08 | `1 - exp(-nearby / 6)` (any category; 6 nearby → 0.63) |
@@ -624,6 +733,53 @@ Begumpet", address "Begumpet Main Road", no nearby complaints):
 
 In the submission pipeline the severity is computed with `duplicate_count = 0`; duplicates found afterwards raise the
 priority (section 8), not the severity.
+
+### ML-assisted severity (`ai/severity/predictor.py`)
+
+The pipeline and the demo endpoint call `predict_severity`, which always runs the rule engine above and returns
+its contract keys unchanged (the priority engine reads `score` as before). It adds `technique`, `model_version`,
+`confidence` (`confidence_kind` `probability` for ML, `rule_margin` - distance to the nearest level threshold -
+for the rules), `probabilities`, `contributing_factors`, `needs_review` / `review_status` / `review_reasons`,
+`rule_based` (the rule engine's level and score) and `fallback_reason`.
+
+| `SEVERITY_MODEL` | Who decides |
+|---|---|
+| `auto` (default) | The trained model only when its artefact is `deployable`: at least 150 human-labelled training rows (admin severity overrides), at least 30 human-labelled test rows and a macro-F1 on those rows no lower than the rule engine's. Otherwise the rules, with `fallback_reason` saying why. |
+| `rules` | The rule engine only. |
+| `ml` | Any trained model (experimental; `model_note` says it is not validated on human labels). |
+
+The hazard floor (open manholes at least High) also applies to the ML level. Review is requested when the ML
+confidence is below `SEVERITY_REVIEW_CONFIDENCE` (0.5), when ML and rules differ by two or more levels, or when
+neither a photo nor a description was analysed; that sets `AIPrediction.needs_review` and so
+`Complaint.needs_manual_review`. With the rule engine alone `needs_review` stays False, so the workflow is unchanged.
+
+**Features** (`ai/severity/features.py`, 39 values in 6 groups): visual damage (detector confidence, visual
+severity, number of boxes, box area, OpenCV damaged-pixel ratio and box fill from `ai/vision/damage_mask.py`,
+photo quality), safety risk (category safety weight, text safety score, public-safety keyword count,
+critical-hazard cues, YOLO26 scene exposure), infrastructure impact (base severity, impact strength and types,
+text severity cues, urgency, description length, reported duration), nearby sensitive location (location risk,
+risk zone, high traffic, sensitive places / vulnerable people named), repeated complaints (nearby, same-category,
+duplicates), and the category one-hot. The damaged-pixel values are **shares of the image**: they depend on camera
+distance and angle and are never presented as a physical area.
+
+**Models** (`ai/severity/ml_model.py`): logistic regression (interpretable baseline), ordinal logistic regression
+(Frank & Hall cumulative decomposition) and XGBoost. **Explanations**: exact TreeSHAP values from XGBoost's own
+`pred_contribs` (the values the `shap` package's TreeExplainer computes, without that dependency) and
+coefficient x standardised value for the linear models; per feature and per group.
+
+**Labelled data** (`ai/severity/dataset.py`, each row tagged with its `origin`): `human_override` (admin
+severity overrides exported by `manage.py export_severity_labels`, numeric features only - the only origin that can
+make a model deployable), `photo_annotation` (the 134 real photos' manual minor / standard / severe annotation
+mapped to low / medium / high) and `template_corpus` (the synthetic corpora's generator-derived severity). Results
+and their limits: [SEVERITY_MODEL.md](SEVERITY_MODEL.md) (generated). The current artefact was trained without any
+human override, so it is **not deployable** and `auto` keeps the rules.
+
+```powershell
+venv\Scripts\pip install -r requirements-ml.txt                 # xgboost
+venv\Scripts\python manage.py export_severity_labels             # admin overrides -> ml_models/severity/human_labels.csv
+venv\Scripts\python scripts\build_severity_dataset.py           # + real photos + template corpus
+venv\Scripts\python scripts\train_severity_model.py             # model, report_severity.json, docs/SEVERITY_MODEL.md
+```
 
 ## 8. Priority (`ai/priority`)
 
@@ -1008,7 +1164,7 @@ The service layer stores every analysis as a new `AIPrediction` row (earlier row
 category with their confidences, severity with its score, reason and factors, detected objects and boxes, keywords,
 impacts, the three probability distributions, the modality weights, the location risk, the explanation,
 `needs_review`, `model_mode`, `is_demo`, `model_version` (for example
-`vision=demo-opencv-heuristic-1.0; text=demo-tfidf-logreg-1.0`), the processing time and a compact copy of the raw
+`vision=demo-opencv-heuristic-1.0; text=demo-tfidf-nn-1.2`), the processing time and a compact copy of the raw
 engine output.
 
 The Django service turns these six engine steps into the 14 steps the citizen sees after pressing "Analyze &
@@ -1144,7 +1300,7 @@ From `backend/ml_models/nlp/report_demo.json` and `report_production.json` (both
 | | Demo (TF-IDF + LR) | Production (MiniLM + LR) |
 |---|---|---|
 | Template hold-out, stratified 80/20, 173 rows (in-distribution) | 100 % accuracy, macro-F1 1.000 | 98.84 % (171/173), macro-F1 0.989 |
-| **Hand-written challenge set, 90 rows** | **91.1 %** (82/90; CI 83.4-95.4), macro-F1 0.911 | **92.2 %** (83/90; CI 84.8-96.2), macro-F1 0.924 |
+| **Hand-written challenge set, 90 rows** | **92.2 %** (83/90; CI 84.8-96.2), macro-F1 0.922 (logistic regression alone 91.1 %, neural network alone 92.2 %) | **92.2 %** (83/90; CI 84.8-96.2), macro-F1 0.924 |
 | Challenge set with default category keyword blending | 92.2 %, macro-F1 0.921 | 93.3 %, macro-F1 0.935 |
 
 The template hold-out mostly measures how well the templates are covered, so the challenge set is the number to
@@ -1339,7 +1495,7 @@ fusion priors (0.12 and 0.08) and reliability factors, the duplicate reporting f
 
 ## 15. Training and retraining models
 
-### Train YOLOv8 on a public dataset
+### Train YOLO26 on a public dataset
 
 YOLO has not been trained in this repository; there are no weights and `ultralytics` is not installed. To add it:
 
@@ -1355,13 +1511,13 @@ YOLO has not been trained in this repository; there are no weights and `ultralyt
 4. **Put the files** in `backend/ml_models/datasets/civicai/images/{train,val}` and
    `backend/ml_models/datasets/civicai/labels/{train,val}` (the default `path` of `dataset.yaml`; git-ignored).
 5. **Check the dataset:** `venv/Scripts/python.exe scripts/train_yolo.py --check-only` (validates every label line).
-6. **Train** (transfer learning from COCO-pretrained YOLOv8n):
+6. **Train** (transfer learning from COCO-pretrained YOLO26n):
    `venv/Scripts/python.exe scripts/train_yolo.py --data ai/vision/dataset.yaml --epochs 100` (options:
-   `--model yolov8s.pt`, `--imgsz 640`, `--batch 16`, `--device 0` for a GPU, `--patience 30`, `--export onnx`).
-7. The script copies the best checkpoint to `backend/ml_models/yolo/civicai_yolov8.pt` (`YOLO_WEIGHTS`), writes a
+   `--model yolo26s.pt`, `--imgsz 640`, `--batch 16`, `--device 0` for a GPU, `--patience 30`, `--export onnx`).
+7. The script copies the best checkpoint to `backend/ml_models/yolo/civicai_yolo26.pt` (`YOLO_WEIGHTS`), writes a
    JSON summary next to it with validation precision, recall, mAP@0.5 and mAP@0.5:0.95, and prints them.
 8. **Switch it on:** set `MODEL_MODE=production` in `backend/.env` and restart the API. The model information page
-   should show the YOLOv8 detector as `active`; `venv/Scripts/python.exe manage.py warmup_ai` loads and checks every
+   should show the YOLO26 detector as `active`; `venv/Scripts/python.exe manage.py warmup_ai` loads and checks every
    model in advance.
 
 `--prepare-samples` exports the synthetic sample photos to YOLO format (216 training and 54 validation images,

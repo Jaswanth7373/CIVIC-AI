@@ -24,6 +24,10 @@ backend/ml_models/**/*.pt
 backend/ml_models/**/*.pth
 backend/ml_models/**/*.onnx
 backend/ml_models/**/*.joblib
+backend/ml_models/**/*.safetensors
+backend/ml_models/**/*.bin
+backend/ml_models/nlp/checkpoints/
+backend/ml_models/nlp/text_transformer/
 backend/ml_models/hf_cache/
 backend/ml_models/yolo/runs/
 backend/ml_models/datasets/

@@ -6,6 +6,7 @@
 torch>=2.3
 torchvision>=0.18
 ultralytics>=8.3            # YOLO object detection (civic issue detector)
-transformers>=4.44          # Hugging Face sentiment model
+transformers>=4.44          # fine-tuned DistilBERT / MuRIL text classifier + Hugging Face sentiment model
 sentence-transformers>=3.0  # Text embeddings (all-MiniLM-L6-v2) + CLIP image embeddings
 pyyaml>=6.0                 # dataset YAML for scripts/train_yolo.py
+xgboost>=2.1               # ML-assisted severity model (scripts/train_severity_model.py); rules work without it

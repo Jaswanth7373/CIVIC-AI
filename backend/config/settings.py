@@ -195,6 +195,8 @@ AUTH_PASSWORD_VALIDATORS = [
 if TESTING:
     # Fast hashing for the test-suite only.
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    # Keep the suite fast and offline: no YOLO26 scene detection unless a test switches it on.
+    os.environ.setdefault("YOLO_SCENE", "off")
 
 # ---------------------------------------------------------------------------
 # Internationalisation

@@ -31,11 +31,14 @@ flowchart TB
 A complaint moves through the statuses `submitted → analyzed → assigned → accepted → in_progress → resolved →
 verified → closed`, and can also be `rejected` or `reopened`.
 
-> **Demo AI Mode.** Out of the box the AI engine runs with `MODEL_MODE=demo`: transparent OpenCV heuristics,
-> TF-IDF + logistic regression and a sentiment lexicon instead of trained deep-learning weights. Every result says
-> so (`is_demo: true` in the API, a "Demo AI Mode" badge in the web app). `MODEL_MODE=production` switches to
-> pretrained models (CLIP, Sentence-Transformers, RoBERTa). A YOLOv8 detector is supported and has a training
-> script, but no trained weights are included. See [AI modes](#ai-modes).
+> **Demo AI Mode.** Out of the box the AI engine runs with `MODEL_MODE=demo`: transparent OpenCV heuristics for the
+> issue type, a TF-IDF text model (logistic regression soft-voted with a small LSA + neural network that trains in
+> seconds on the bundled corpus) and a sentiment lexicon, instead of large downloaded deep-learning models. Every
+> result says so (`is_demo: true` in the API, a "Demo AI Mode" badge in the web app). `MODEL_MODE=production`
+> switches to pretrained models (CLIP, Sentence-Transformers, RoBERTa). In both modes a pretrained **YOLO26n** (COCO)
+> scene detector counts the people, vehicles and animals around the issue when `ultralytics` and its 5 MB weights are
+> installed (`scripts/download_yolo.py`). A YOLO26 civic-issue detector is supported and has a training script, but no
+> trained civic weights are included. See [AI modes](#ai-modes).
 
 ## Contents
 
@@ -118,8 +121,8 @@ theme at 1440 px, unless the caption says otherwise.
 
 | Capability | Code | Demo mode (default) | Production mode |
 |---|---|---|---|
-| Image analysis: 9 classes with boxes | `backend/ai/vision/` | OpenCV colour, texture and shape heuristics; confidence capped at 0.75 | YOLOv8 when trained weights exist, otherwise CLIP ViT-B/32 zero-shot with an approximate region |
-| Text analysis: category, keywords, impacts, severity cues; Hinglish and Telugu words normalised | `backend/ai/nlp/` | TF-IDF + logistic regression | all-MiniLM-L6-v2 sentence embeddings + logistic regression |
+| Image analysis: 9 classes with boxes | `backend/ai/vision/` | OpenCV colour, texture and shape heuristics; confidence capped at 0.75 | YOLO26 when trained weights exist, otherwise CLIP ViT-B/32 zero-shot with an approximate region |
+| Text analysis: category, keywords, impacts, severity cues; Hinglish and Telugu words normalised | `backend/ai/nlp/` | TF-IDF + logistic regression / neural network ensemble | all-MiniLM-L6-v2 sentence embeddings + logistic regression |
 | Multimodal fusion | `backend/ai/multimodal/` | Confidence-weighted late fusion (image 0.55, text 0.45, plus weak priors); disagreement is flagged for review | Same |
 | Severity 0-100 with a written reason | `backend/ai/severity/` | Seven weighted factors: visual 25 %, issue type 20 %, public safety 20 %, location 10 %, impact 10 %, nearby complaints 8 %, frequency 7 % | Same |
 | Priority 0-100 with an explanation | `backend/ai/priority/` | Severity 40 + public impact 25 + location risk 15 + frequency 10 + duplicates 10 (weights editable); low up to 25, medium 26-50, high 51-75, critical 76+ | Same |
@@ -143,7 +146,7 @@ settings. [docs/AI_ENGINE.md](docs/AI_ENGINE.md) explains each component in dept
 | Backend | Python 3.13.3, Django 5.2.18, Django REST Framework 3.18.3, Simple JWT 5.5.1 (rotation and blacklist), django-filter 26.2, django-cors-headers 4.9.0, WhiteNoise 6.12.0, gunicorn (Linux deployments) |
 | Database | Supabase PostgreSQL 17 through psycopg2-binary 2.9 (via `DATABASE_URL`); MySQL 8.0.42 through mysqlclient 2.3.0 (Windows) or PyMySQL 1.2.3 (elsewhere), dj-database-url 3.1.2; SQLite as a local fallback |
 | AI and data | NumPy 2.4.3, pandas 3.0.1, SciPy 1.17.1, scikit-learn 1.8.0, OpenCV (opencv-python-headless 5.0.0.93), ImageHash 4.3.2, Pillow 12.1.1 |
-| Production AI (`requirements-ml.txt`) | PyTorch 2.14.0, Transformers 5.17.0, Sentence-Transformers 6.1.0; Ultralytics (YOLOv8) is listed but not installed on the development machine |
+| Production AI (`requirements-ml.txt`) | PyTorch 2.14.0, Transformers 5.17.0, Sentence-Transformers 6.1.0; Ultralytics (YOLO26) is listed but not installed on the development machine |
 | Reports and jobs | ReportLab 5.0.1 (PDF), Celery 5.6.3 + redis 8.1.0 (optional; a built-in scheduler is the default) |
 | Frontend | React 19.3.1, React Router 7.18.4, Vite 7.3.7, Tailwind CSS 4.3.3, Axios 1.20.0, Framer Motion 12.43.0, Recharts 3.10.1, Leaflet 1.9.4, React-Leaflet 5.0.0, leaflet.markercluster 1.5.3, Lucide React 1.59.0, date-fns 4.4.0, ESLint 9.39.5 |
 | Maps | OpenStreetMap tiles; Nominatim geocoding through the backend |
@@ -343,8 +346,10 @@ The development server's login page has a "Demo accounts" panel that fills these
 | | Demo mode (`MODEL_MODE=demo`, default) | Production mode (`MODEL_MODE=production`) |
 |---|---|---|
 | Needs | `requirements.txt` only | also `requirements-ml.txt` and about 1.6 GB of downloaded models |
-| Photos | OpenCV heuristics | YOLOv8 if `ml_models/yolo/civicai_yolov8.pt` exists, otherwise CLIP ViT-B/32 zero-shot |
-| Text | TF-IDF + logistic regression | all-MiniLM-L6-v2 embeddings + logistic regression |
+| Photos | OpenCV heuristics | YOLO26 if `ml_models/yolo/civicai_yolo26.pt` exists, otherwise CLIP ViT-B/32 zero-shot |
+| Text | TF-IDF + logistic regression / neural network ensemble | all-MiniLM-L6-v2 embeddings + logistic regression |
+| Scene context (both modes) | YOLO26n (COCO) people / vehicles / animals → public-safety exposure, when `ultralytics` + `ml_models/yolo/yolo26n.pt` exist (`YOLO_SCENE=auto`) | same |
+| Text mining (both modes) | TF-IDF + NMF topics, distinctive and emerging terms (`GET /api/analytics/text-mining/`) | same |
 | Sentiment | Lexicon | cardiffnlp/twitter-roberta-base-sentiment-latest |
 | Duplicates, verification | Hashes, histograms, OpenCV metrics | adds sentence and CLIP embeddings |
 | Labelling | `is_demo: true`, demo model versions, "Demo AI Mode" badge | real model versions; any fallback to a demo technique is reported as `fallback_reason` |
@@ -365,7 +370,8 @@ has the measurement).
 **Training the text classifier.** `scripts/train_text_classifier.py --mode demo` (or `--mode production`) trains
 on `ai/nlp/data/complaint_corpus.csv` (864 synthetic, template-generated complaints), saves the model cache used at
 run time and writes `ml_models/nlp/report_<mode>.json`. The honest figure is the accuracy on 90 hand-written
-challenge complaints that were never used for training: **91.1 %** in demo mode and **92.2 %** in production mode.
+challenge complaints that were never used for training: **92.2 %** in demo mode (the logistic regression alone
+scores 91.1 %, the TF-IDF neural network alone 92.2 %) and **92.2 %** in production mode.
 The 100 % / 98.8 % on the template hold-out only shows that the model learned the templates.
 
 **Training YOLO.** No YOLO weights are shipped, so production mode currently classifies photos with CLIP zero-shot
@@ -379,7 +385,7 @@ venv\Scripts\python.exe scripts\train_yolo.py --check-only        # validate the
 venv\Scripts\python.exe scripts\train_yolo.py --data ai/vision/dataset.yaml --epochs 100
 ```
 
-The best checkpoint is copied to `ml_models/yolo/civicai_yolov8.pt`, where production mode picks it up.
+The best checkpoint is copied to `ml_models/yolo/civicai_yolo26.pt`, where production mode picks it up.
 `--prepare-samples` trains on the synthetic sample photos to test the pipeline only; such a model says nothing about
 real street photos and should not be presented as one.
 

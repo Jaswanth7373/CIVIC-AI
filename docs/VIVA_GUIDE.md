@@ -104,7 +104,7 @@ flowchart TD
     UP --> SAVE["Save complaint (status submitted)"]
     SAVE --> PRE["Preprocess: normalise text, decode photo,<br/>find complaints within 500 m / 30 days"]
     PRE --> IMG["Image model<br/>demo: OpenCV heuristics<br/>production: CLIP (or YOLO)"]
-    PRE --> TXT["Text classifier<br/>demo: TF-IDF + logistic regression<br/>production: MiniLM + logistic regression"]
+    PRE --> TXT["Text classifier<br/>demo: TF-IDF + logistic regression / neural network<br/>production: MiniLM + logistic regression"]
     IMG --> FUS["Late fusion: confidence-weighted,<br/>weak priors, review flag"]
     TXT --> FUS
     FUS --> LOC["Location risk: risk zones,<br/>place words, complaint density"]
@@ -151,7 +151,7 @@ manhole's public-safety weight. Frequency 0.55 = 1 - e^(-0.4 x 2) for two same-c
 | Demo data quality figures | SLA compliance 83.3 %, average resolution 38.3 h, average rating 3.91, satisfaction 70.4 % | `/api/analytics/overview/` |
 | Tests | 707 backend tests (224 of them for the AI engine without Django), 112 Playwright browser tests | `manage.py test`; [TESTING.md](TESTING.md) |
 | API | 117 endpoints, each with a permission level | [API_ENDPOINTS.md](API_ENDPOINTS.md), checked by `apps/core/test_api_contract.py` |
-| Text classifier | 91.1 % (demo, TF-IDF) and 92.2 % (production, MiniLM) on 90 hand-written challenge complaints; 100 % / 98.8 % on the synthetic template hold-out | `backend/ml_models/nlp/report_demo.json`, `report_production.json` |
+| Text classifier | 92.2 % (demo, TF-IDF + neural network; 91.1 % for logistic regression alone) and 92.2 % (production, MiniLM) on 90 hand-written challenge complaints; 100 % / 98.8 % on the synthetic template hold-out | `backend/ml_models/nlp/report_demo.json`, `report_production.json` |
 | Sentiment | 86.7 % (demo lexicon) and 96.7 % (RoBERTa) on 60 held-out feedback texts | Same reports |
 | Vision | 98.9 % demo heuristics on 90 generated sample photos (no file-name hints); CLIP zero-shot 61.1 % on the same photos. On 134 real street photos: demo heuristics 22.4 %, CLIP 64.2 % | `backend/sample_data/vision_eval.json`, `vision_eval_real.json`; [AI_ENGINE.md](AI_ENGINE.md), section 13 |
 | Verification (demo, 90 synthetic scenes) | repaired: 86 likely resolved, 3 partially, 1 not resolved; unchanged: 90 of 90 not resolved; different place: 90 of 90 need manual review | Sweep script in [AI_ENGINE.md](AI_ENGINE.md), re-run for this guide |
@@ -224,7 +224,7 @@ confirmed by `HoughCircles` (open manhole), a network of thin dark lines found w
 horizontal trunk (fallen tree), a dark scene with a pole and no lit lamp (streetlight), a large smooth water-coloured
 region (drainage), and thin bright jets near a pipe (water leak). A softmax turns the scores into probabilities, the
 confidence is capped at 75 %, and the boxes come from the contours that produced the decision. Production mode uses a
-YOLOv8 detector when trained weights exist (none are shipped) and otherwise CLIP ViT-B/32 zero-shot classification:
+YOLO26 detector when trained weights exist (none are shipped) and otherwise CLIP ViT-B/32 zero-shot classification:
 the photo's embedding is compared with the mean embedding of several text prompts per class ("prompt ensembling"),
 and admin categories get prompts from their name, vision labels and description.
 
@@ -235,7 +235,7 @@ with a logistic-regression head. Preprocessing maps common Hinglish and romanise
 pothole, kachra and chetta to garbage, nala to drain, bijli to electricity, chettu to tree). Keywords of
 admin-created categories are blended into the probabilities, so a new category works without retraining. Training
 data is 864 synthetic, template-generated complaints, so the honest accuracy is on 90 hand-written challenge
-complaints never used for training: 91.1 % (demo) and 92.2 % (production).
+complaints never used for training: 92.2 % (demo) and 92.2 % (production).
 
 **9. Why late fusion instead of early fusion?**
 Early fusion (one model on joint image + text features) needs a large dataset of paired photos and descriptions with
@@ -378,7 +378,7 @@ see [DEPLOYMENT.md](DEPLOYMENT.md)).
 **25. Your accuracy figures are very high. Are they real?**
 They are real measurements, but on synthetic data, and I separate them. The text classifier scores 100 % on its
 template hold-out only because test and training sentences come from the same templates; the number I stand behind is
-91.1 % on 90 hand-written complaints it never saw. The vision heuristics reach 98.9 % on 90 photos drawn by the
+92.2 % on 90 hand-written complaints it never saw. The vision heuristics reach 98.9 % on 90 photos drawn by the
 project's own generator, which shows that the pipeline works, not that it would work on real streets; CLIP, a general
 model, gets 61.1 % on those drawings. On 134 real street photos the picture is different: the demo heuristics fall to
 22.4 % (barely above chance), CLIP reaches 64.2 %. Because a confident but wrong demo heuristic used to outvote a
@@ -488,7 +488,7 @@ pandas in the configured time zone gives the same answer on MySQL and SQLite. Co
 ### Reflection
 
 **36. What would you improve with more time?**
-1. Real data: a labelled pilot dataset, a YOLOv8 detector trained on real photos (the script and dataset notes for
+1. Real data: a labelled pilot dataset, a YOLO26 detector trained on real photos (the script and dataset notes for
    RDD2022, Roboflow pothole sets and TACO are ready), and a text model trained on real complaints including Telugu
    and Devanagari script.
 2. Calibrate the priority weights against officers' decisions and validate them in a field trial.

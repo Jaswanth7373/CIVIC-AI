@@ -441,7 +441,7 @@ export default function HowItWorksPage() {
               <p>The vision engine uses the best model it has, in this order:</p>
               <ol className="list-decimal space-y-2 pl-5">
                 <li>
-                  <strong>YOLOv8</strong> (Ultralytics), when trained weights are installed: real object detection, each box
+                  <strong>YOLO26</strong> (Ultralytics), when trained weights are installed: real object detection, each box
                   mapped to a civic category.
                 </li>
                 <li>

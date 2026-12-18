@@ -62,6 +62,10 @@ UNKNOWN_CATEGORY_PROFILE = {"base_severity": 40, "public_safety_weight": 0.40}
 
 # Public safety = 55 % category safety weight + 45 % text safety score (when text is available).
 CATEGORY_SAFETY_SHARE = 0.55
+# YOLO26 scene exposure (people / vehicles / animals around the issue, ai.vision.scene) closes this share of the
+# gap between the public-safety value and 1: safety + SCENE_SAFETY_BOOST * exposure * (1 - safety). It can only
+# raise public safety; without a scene result the factor is unchanged.
+SCENE_SAFETY_BOOST = 0.4
 
 # Potential impact = 60 % impact strength + 25 % text severity cues + 15 % urgency cues.
 IMPACT_BLEND = {"impacts": 0.60, "severity_hint": 0.25, "urgency": 0.15}

@@ -1282,3 +1282,33 @@ class QueryCountTests(AnalyticsDataMixin, APITestCase):
                     with CaptureQueriesContext(connection) as queries:
                         self.get_json(name, user)
                     self.assertLess(len(queries), 40, [q["sql"][:120] for q in queries.captured_queries])
+
+
+class TextMiningApiTests(AnalyticsDataMixin, APITestCase):
+    """``GET /api/analytics/text-mining/``: TF-IDF + NMF topics over the complaint descriptions (admins only)."""
+
+    def test_admin_gets_topics_and_terms(self):
+        data = self.get_json("text-mining", self.admin, {"days": 730})
+        self.assertEqual(data["technique"], "TF-IDF + NMF topic modelling")
+        self.assertEqual(data["status"], "ok")
+        self.assertGreaterEqual(data["documents"], 5)
+        self.assertTrue(data["topics"])
+        for topic in data["topics"]:
+            self.assertEqual(set(topic), {"id", "label", "terms", "documents", "share", "dominant_category",
+                                          "category_purity", "examples"})
+        self.assertTrue(all(row["documents"] >= 1 for row in data["top_terms"]))
+        self.assertEqual(data["window"]["end"], self.today.isoformat())
+
+    def test_topic_count_and_filters(self):
+        data = self.get_json("text-mining", self.admin, {"days": 730, "topics": 2})
+        self.assertEqual(data["topic_count"], 2)
+        pothole = self.get_json("text-mining", self.admin, {"days": 730, "category": "pothole"})
+        self.assertLessEqual(pothole["documents"], data["documents"])
+        self.assertEqual(pothole["filters"]["category"], "pothole")
+
+    def test_validation_and_permissions(self):
+        self.assertEqual(self.get("text-mining", self.admin, {"topics": 1}).status_code, 400)
+        self.assertEqual(self.get("text-mining", self.admin, {"days": 0}).status_code, 400)
+        self.assertEqual(self.get("text-mining", self.citizens["c1"]).status_code, 403)
+        self.assertEqual(self.get("text-mining", self.officers["roads1"]).status_code, 403)
+        self.assertEqual(self.get("text-mining").status_code, 401)

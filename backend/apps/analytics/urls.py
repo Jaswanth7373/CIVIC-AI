@@ -19,6 +19,7 @@ urlpatterns = [
     path("sentiment/", views.SentimentView.as_view(), name="sentiment"),
     path("officers/", views.OfficerAnalyticsView.as_view(), name="officers"),
     path("ai/", views.AIAnalyticsView.as_view(), name="ai"),
+    path("text-mining/", views.TextMiningView.as_view(), name="text-mining"),
     path("public/", views.PublicStatsView.as_view(), name="public"),
     path("reports/", views.ReportsView.as_view(), name="reports"),
     path("run-checks/", views.RunChecksView.as_view(), name="run-checks"),

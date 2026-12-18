@@ -7,7 +7,7 @@ returning raw label probabilities + pixel detections, plus metadata (``key``, ``
 =====================  ==================================================================================
 DemoHeuristicModel     MODEL_MODE=demo (and last-resort fallback). Deterministic OpenCV colour / texture /
                        shape features (:mod:`ai.vision.heuristics`) -> softmax. Needs only OpenCV.
-YOLOModel              Production technique 1: a YOLOv8 detector trained with ``scripts/train_yolo.py``.
+YOLOModel              Production technique 1: a YOLO26 detector trained with ``scripts/train_yolo.py``.
                        Needs the ``ultralytics`` package AND the weights file ``YOLO_WEIGHTS``.
 CLIPZeroShotModel      Production technique 2: OpenAI CLIP (via sentence-transformers) compares the image
                        embedding with text-prompt embeddings of every class - classification without any
@@ -39,6 +39,7 @@ from . import config as vcfg
 from . import postprocessing as post
 from .heuristics import extract_features
 from .preprocessing import bgr_to_pil, letterbox
+from .scene import describe as scene_describe
 
 logger = logging.getLogger("ai.vision.model")
 
@@ -97,7 +98,7 @@ class DemoHeuristicModel:
 
 
 # ======================================================================================================
-# Production technique 1 - YOLOv8
+# Production technique 1 - YOLO26
 # ======================================================================================================
 def _to_numpy(value) -> np.ndarray:
     for attr in ("detach", "cpu"):
@@ -107,7 +108,7 @@ def _to_numpy(value) -> np.ndarray:
 
 
 class YOLOModel:
-    """Ultralytics YOLOv8 detector loaded from ``YOLO_WEIGHTS``.
+    """Ultralytics YOLO26 detector loaded from ``YOLO_WEIGHTS``.
 
     The detector returns boxes with class names and confidences (after its own NMS). Class names are mapped
     to CivicAI categories (synonyms + admin ``vision_labels``); image-level probabilities come from the
@@ -115,8 +116,8 @@ class YOLOModel:
     """
 
     key = "yolo"
-    display_name = "YOLOv8 detector"
-    technique = "YOLOv8 object detector"
+    display_name = "YOLO26 detector"
+    technique = "YOLO26 object detector"
     is_demo = False
     approximate_boxes = False
 
@@ -128,7 +129,7 @@ class YOLOModel:
         names = self.model.names
         self.names = dict(names) if isinstance(names, dict) else dict(enumerate(names))
         self.vocabulary = tuple(post.normalize_label(n) for n in self.names.values())
-        self.version = f"yolov8:{self.weights.name}"
+        self.version = f"yolo:{self.weights.name}"
         self.framework = _package_label("ultralytics", "Ultralytics")
         self._lock = threading.Lock()   # one Ultralytics model instance must not predict in parallel threads
 
@@ -302,7 +303,7 @@ def _yolo_unavailable_reason():
 
 
 def load_yolo_model() -> YOLOModel:
-    """Load (once) the YOLOv8 detector or raise :class:`ModelUnavailableError` with a readable reason."""
+    """Load (once) the YOLO26 detector or raise :class:`ModelUnavailableError` with a readable reason."""
     reason = _yolo_unavailable_reason() or _recent_failure("yolo")
     if reason:
         raise ModelUnavailableError(reason)
@@ -393,7 +394,7 @@ def get_vision_model(mode: str | None = None):
     """Return ``(model, fallback_reason)`` for ``mode`` (default: the current ``MODEL_MODE``).
 
     demo        -> the OpenCV heuristics, ``fallback_reason=None``.
-    production  -> YOLOv8 if ``ultralytics`` and the weights exist, else CLIP zero-shot, else the demo
+    production  -> YOLO26 if ``ultralytics`` and the weights exist, else CLIP zero-shot, else the demo
                    heuristics with ``fallback_reason`` explaining what was missing.
     """
     mode = mode or ai_config.get_model_mode()
@@ -484,7 +485,7 @@ def describe_models() -> list[dict]:
         demo_status, demo_detail = "fallback", "No production vision model is usable, so the demo technique is used."
 
     return [
-        {"name": "YOLOv8 civic issue detector", "task": "Civic issue object detection",
+        {"name": "YOLO26 civic issue detector", "task": "Civic issue object detection",
          "framework": _package_label("ultralytics", "Ultralytics"), "version": Path(ai_config.YOLO_WEIGHTS).name,
          "status": yolo_status, "is_demo": False, "detail": yolo_detail},
         {"name": "CLIP zero-shot classifier", "task": "Civic issue image classification (zero-shot)",
@@ -492,4 +493,5 @@ def describe_models() -> list[dict]:
          "version": ai_config.CLIP_MODEL, "status": clip_state, "is_demo": False, "detail": clip_detail},
         {"name": "Demo OpenCV heuristics", "task": TASK, "framework": f"OpenCV {cv2.__version__}",
          "version": vcfg.DEMO_MODEL_VERSION, "status": demo_status, "is_demo": True, "detail": demo_detail},
+        {**scene_describe(), "name": "YOLO26 scene detector"},
     ]

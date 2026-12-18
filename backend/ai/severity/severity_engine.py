@@ -38,6 +38,7 @@ from .severity_config import (
     IMPACT_BLEND,
     IMPACT_BREADTH_BONUS,
     NEARBY_SATURATION,
+    SCENE_SAFETY_BOOST,
     UNKNOWN_CATEGORY_PROFILE,
     SeverityConfig,
 )
@@ -143,6 +144,14 @@ def _photo_reliability(vision, category):
     return reliability, notes
 
 
+def _scene_exposure(vision):
+    """Exposure (0..1) from a successful YOLO26 scene result in the vision output, else 0."""
+    if not isinstance(vision, dict) or not isinstance(vision.get("scene"), dict):
+        return 0.0
+    scene = vision["scene"]
+    return _clamp01(scene.get("exposure")) if scene.get("status") == "ok" else 0.0
+
+
 def _measure_factors(category, profile, vision, text, location_risk, nearby, frequency, duplicates):
     """Factor values (0..1), availability, reliability multipliers and human details."""
     factors = {}
@@ -169,7 +178,11 @@ def _measure_factors(category, profile, vision, text, location_risk, nearby, fre
     else:
         safety = category_safety
         detail = f"Category safety weight {category_safety:.2f} (no text safety score)"
-    factors["public_safety"] = (safety, True, 1.0, detail)
+    exposure = _scene_exposure(vision)
+    if exposure:
+        safety += SCENE_SAFETY_BOOST * exposure * (1.0 - safety)
+        detail += f", YOLO26 scene exposure {exposure:.2f} ({vision['scene'].get('summary') or 'objects nearby'})"
+    factors["public_safety"] = (min(1.0, safety), True, 1.0, detail)
 
     if isinstance(location_risk, dict) and location_risk.get("score") is not None:
         level = location_risk.get("level")

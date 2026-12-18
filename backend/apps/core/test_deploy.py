@@ -69,8 +69,9 @@ class DeploymentFilesTests(SimpleTestCase):
         documented = {line.split("=", 1)[0].lstrip("# ").strip() for line in example.splitlines()
                       if "=" in line and not line.startswith("# ---") and line.split("=", 1)[0].lstrip("# ").isupper()}
         local_only = {"DATABASE_NAME", "DATABASE_USER", "DATABASE_PASSWORD", "DATABASE_HOST", "DATABASE_PORT",
-                      "YOLO_WEIGHTS", "TEXT_EMBEDDING_MODEL", "SENTIMENT_MODEL", "CLIP_MODEL", "AI_DEVICE",
-                      "DB_ENGINE"}
+                      "YOLO_WEIGHTS", "YOLO_SCENE", "YOLO_SCENE_WEIGHTS", "TEXT_EMBEDDING_MODEL", "SENTIMENT_MODEL",
+                      "CLIP_MODEL", "AI_DEVICE", "DB_ENGINE", "TEXT_CLASSIFIER_BACKEND",
+                      "TEXT_TRANSFORMER_BASE_MODEL", "TEXT_TRANSFORMER_DIR"}
         self.assertEqual(sorted(documented - local_only - set(env)), [])  # every .env.example setting is deployed
 
     def test_build_script_runs_the_documented_steps_in_order(self):

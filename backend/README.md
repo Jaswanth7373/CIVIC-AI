@@ -86,7 +86,9 @@ Never commit `.env`.
 | `SQLITE_NAME` | `civicai.sqlite3` | SQLite file (relative to `backend/` or absolute) |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | `60`, `7` | Token lifetimes |
 | `MODEL_MODE`, `MODEL_PATH` | `demo`, `./ml_models` | AI engine mode (section 4) and model folder |
-| `YOLO_WEIGHTS`, `TEXT_EMBEDDING_MODEL`, `SENTIMENT_MODEL`, `CLIP_MODEL`, `HF_CACHE_DIR`, `AI_DEVICE` | `ml_models/yolo/civicai_yolov8.pt`, `sentence-transformers/all-MiniLM-L6-v2`, `cardiffnlp/twitter-roberta-base-sentiment-latest`, `clip-ViT-B-32`, `ml_models/hf_cache`, `cpu` | Production models |
+| `YOLO_WEIGHTS`, `TEXT_EMBEDDING_MODEL`, `SENTIMENT_MODEL`, `CLIP_MODEL`, `HF_CACHE_DIR`, `AI_DEVICE` | `ml_models/yolo/civicai_yolo26.pt`, `sentence-transformers/all-MiniLM-L6-v2`, `cardiffnlp/twitter-roberta-base-sentiment-latest`, `clip-ViT-B-32`, `ml_models/hf_cache`, `cpu` | Production models |
+| `TEXT_CLASSIFIER_BACKEND`, `TEXT_TRANSFORMER_BASE_MODEL`, `TEXT_TRANSFORMER_DIR` | `auto`, `distilbert/distilbert-base-multilingual-cased`, `ml_models/nlp/text_transformer` | Production text classifier: fine-tuned multilingual DistilBERT when trained (`scripts/finetune_text_transformer.py --deploy`), else the Sentence-Transformer head; TF-IDF is the fallback (docs/AI_ENGINE.md section 5) |
+| `TEXT_REVIEW_CONFIDENCE`, `TEXT_REVIEW_MARGIN` | `0.45`, `0.10` | Below this text confidence / top-two margin a classification is returned as `needs_human_review` |
 | `MAX_IMAGE_UPLOAD_MB` (8), `MAX_IMAGE_DIMENSION` (8000), `MAX_IMAGE_PIXELS` (25 000 000), `MAX_FULL_DECODE_PIXELS` (12 000 000), `MAX_STORED_IMAGE_SIDE` (2560), `MAX_REQUEST_BODY_MB` (20) | as shown | Upload limits (section 6) |
 | `MEDIA_DIR` | `media` | Upload folder (relative to `backend/` or absolute, e.g. a persistent disk) |
 | `SERVE_MEDIA` | `False` | `True`: Django serves `/media/` when `DEBUG=False` (single instance without object storage) |
@@ -150,9 +152,9 @@ venv/Scripts/python.exe manage.py warmup_ai --strict              # download / l
 
 | Component | Demo mode | Production mode |
 |---|---|---|
-| Text classification | TF-IDF + logistic regression | all-MiniLM-L6-v2 sentence embeddings + logistic regression |
+| Text classification | TF-IDF + logistic regression / neural network ensemble | all-MiniLM-L6-v2 sentence embeddings + logistic regression |
 | Sentiment | lexicon with negation / intensifiers | cardiffnlp twitter-roberta-base-sentiment-latest |
-| Image classification | OpenCV colour / texture / shape heuristics | YOLOv8 detector if `ml_models/yolo/civicai_yolov8.pt` exists, else CLIP ViT-B/32 zero-shot |
+| Image classification | OpenCV colour / texture / shape heuristics | YOLO26 detector if `ml_models/yolo/civicai_yolo26.pt` exists, else CLIP ViT-B/32 zero-shot |
 | Duplicates | pHash / dHash / aHash + TF-IDF text similarity + GPS distance | + sentence embeddings and CLIP image embeddings |
 | Verification | SSIM, histogram and region change, ORB alignment, issue re-detection | + CLIP scene similarity |
 
@@ -166,7 +168,7 @@ has the full tables.
 
 * Text classifier: trained on `ai/nlp/data/complaint_corpus.csv` - 864 *synthetic*, template-generated complaints
   (`ai/nlp/data/build_corpus.py`). The honest number is the accuracy on 90 *hand-written* challenge complaints
-  never used for training: **91.1 %** (demo) and **92.2 %** (production). The in-distribution template hold-out
+  never used for training: **92.2 %** (demo) and **92.2 %** (production). The in-distribution template hold-out
   (100 % / 98.8 %) only shows that the model learned the templates. `scripts/train_text_classifier.py` writes both to
   `ml_models/nlp/report_<mode>.json`, and `/api/ai/model-info/` shows them.
 * Vision: on the 90 generated sample photos (`scripts/evaluate_vision.py`, no file-name hints) the demo heuristics
@@ -175,7 +177,7 @@ has the full tables.
   `sample_data/real_images` (`--images sample_data/real_images`): demo heuristics **22.4 %**, CLIP **64.2 %**; the demo
   fusion therefore counts the heuristic half.
 
-**YOLO is not shipped.** `ai/vision/model.py` supports a YOLOv8 civic-issue detector, `scripts/train_yolo.py` trains
+**YOLO is not shipped.** `ai/vision/model.py` supports a YOLO26 civic-issue detector, `scripts/train_yolo.py` trains
 one and `ai/vision/dataset.yaml` describes the 9 classes, but no trained weights are included and the default
 virtual environment does not have `ultralytics`. A detector trained only on the synthetic sample photos
 (`train_yolo.py --prepare-samples`) would test the pipeline but say nothing about real photos, so it is not

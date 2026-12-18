@@ -288,6 +288,13 @@ class SentimentQuerySerializer(TrendQuerySerializer):
     period = serializers.ChoiceField(choices=PERIODS, required=False, default="week")
 
 
+class TextMiningQuerySerializer(AnalyticsQuerySerializer):
+    """``text-mining/``: ``days`` window (1-730, default 90) and an optional number of ``topics`` (2-12)."""
+
+    days = serializers.IntegerField(required=False, min_value=1, max_value=730, default=90)
+    topics = serializers.IntegerField(required=False, min_value=2, max_value=12)
+
+
 class HotspotQuerySerializer(AnalyticsQuerySerializer):
     """``hotspots/``: DBSCAN parameters override AIConfiguration within sane bounds."""
 

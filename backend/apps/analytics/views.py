@@ -33,6 +33,7 @@ from .serializers import (
     HotspotQuerySerializer,
     ReportQuerySerializer,
     SentimentQuerySerializer,
+    TextMiningQuerySerializer,
     TrendQuerySerializer,
     validated_query,
 )
@@ -128,6 +129,17 @@ class SentimentView(AdminAnalyticsView):
         return _json(services.sentiment_analytics(
             query.filters, request=request, period=data["period"], days=data["days"]
         ))
+
+
+class TextMiningView(AdminAnalyticsView):
+    """``GET text-mining/`` - TF-IDF + NMF topics, top, distinctive and emerging terms of complaint text."""
+
+    query_serializer_class = TextMiningQuerySerializer
+
+    def get(self, request):
+        query = self.query(request)
+        data = query.validated_data
+        return _json(services.text_mining(query.filters, days=data["days"], topics=data.get("topics")))
 
 
 class AIAnalyticsView(AdminAnalyticsView):

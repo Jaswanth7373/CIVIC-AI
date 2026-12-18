@@ -176,8 +176,8 @@ Files: `config.py`, `preprocessing.py`, `model.py`, `inference.py`, `postprocess
   plus repaired "after" images `backend/sample_data/images/after/<slug>_<n>_after.jpg` (same scene, defect
   repaired) and "unchanged" after images for negative tests. Demo heuristics must classify the generated
   images correctly at ≥80% top-1 (write `scripts/evaluate_vision.py` that prints a confusion matrix).
-  `scripts/train_yolo.py` + `ai/vision/dataset.yaml` document & run real YOLOv8 training (ultralytics) on a
-  YOLO-format dataset (e.g. Roboflow pothole / TACO garbage), exporting to `ml_models/yolo/civicai_yolov8.pt`.
+  `scripts/train_yolo.py` + `ai/vision/dataset.yaml` document & run real YOLO26 training (ultralytics) on a
+  YOLO-format dataset (e.g. Roboflow pothole / TACO garbage), exporting to `ml_models/yolo/civicai_yolo26.pt`.
 
 ### 2.2 NLP — `ai/nlp/` (owner A2)
 Files: `text_preprocessor.py`, `classifier.py`, `embedding.py`, `sentiment.py`, `keyword_extractor.py`,

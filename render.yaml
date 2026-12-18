@@ -55,6 +55,14 @@ services:
         value: demo
       - key: MODEL_PATH
         value: ./ml_models
+      - key: TEXT_REVIEW_CONFIDENCE
+        value: "0.45"
+      - key: TEXT_REVIEW_MARGIN
+        value: "0.10"
+      - key: SEVERITY_MODEL
+        value: auto
+      - key: SEVERITY_REVIEW_CONFIDENCE
+        value: "0.5"
       # --- Uploads ---
       - key: MAX_IMAGE_UPLOAD_MB
         value: "8"

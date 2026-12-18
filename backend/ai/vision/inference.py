@@ -6,9 +6,11 @@ Pipeline for one photo:
    raises :class:`ai.exceptions.ImageProcessingError`.
 2. ``image_quality`` - size, sharpness (variance of the Laplacian), brightness.
 3. ``resize_for_model`` - at most 640 px on the longest side.
-4. ``get_vision_model`` - demo heuristics, or in production YOLOv8 -> CLIP -> demo with ``fallback_reason``.
+4. ``get_vision_model`` - demo heuristics, or in production YOLO26 -> CLIP -> demo with ``fallback_reason``.
    A production model that crashes during prediction also falls back (production never crashes).
-5. Post-processing - label -> category mapping (incl. admin ``vision_labels``), demo confidence caps and the
+5. ``detect_scene`` - a pretrained YOLO26n (COCO) detector finds the people, vehicles and animals exposed to the
+   issue (:mod:`ai.vision.scene`; independent of the civic model, off / unavailable is reported, never fatal).
+6. Post-processing - label -> category mapping (incl. admin ``vision_labels``), demo confidence caps and the
    optional, always-disclosed filename hint, boxes (clip / NMS / normalise), visual severity, explanation.
 """
 from __future__ import annotations
@@ -19,9 +21,11 @@ import time
 from ai.config import get_model_mode
 
 from . import config as vcfg
+from .damage_mask import estimate_damage_mask
 from . import postprocessing as post
 from .model import get_demo_model, get_vision_model, mark_inference_failure
 from .preprocessing import image_quality, load_image, resize_for_model, to_gray
+from .scene import detect_scene
 
 logger = logging.getLogger("ai.vision.inference")
 
@@ -47,7 +51,8 @@ def analyze_image(image, *, filename_hint=None, categories=None):
           "model_version": "demo-opencv-heuristic-1.0", "mode": "demo", "is_demo": True,
           "fallback_reason": None, "explanation": "...", "processing_time_ms": 41,
         }
-        Additional keys: ``model_name`` (demo / yolo / clip), ``filename_hint_used`` and ``model_scores``
+        Additional keys: ``scene`` (YOLO26 scene context, see :func:`ai.vision.scene.detect_scene`),
+        ``model_name`` (demo / yolo / clip), ``filename_hint_used`` and ``model_scores``
         (the raw per-class scores of the technique, for transparency). Each detected object also carries
         ``detector_label``, ``approximate`` (True for CLIP's salient-region boxes) and ``contrast``.
     Raises:
@@ -81,15 +86,19 @@ def analyze_image(image, *, filename_hint=None, categories=None):
             if post.top_class(probs)[0] != image_only[0]:   # the hint changed the decision: say so
                 visual = (*image_only, _evidence(raw, image_only[0], categories))
     category, confidence = post.top_class(probs)
+    scene = detect_scene(work)
 
     objects = _build_objects(raw["detections"], probs, category, categories, work, model.approximate_boxes)
     severity = post.visual_severity([o for o in objects if o["label"] == category], confidence)
+    damage_mask = estimate_damage_mask(work, [o for o in objects if o["label"] == category])
     explanation = post.build_explanation(
         technique=model.technique, category=category, confidence=confidence, probs=probs,
         evidence=_evidence(raw, category, categories), categories=categories, hint=hint, visual=visual,
         fallback_reason=fallback_reason, quality=quality, approximate=model.approximate_boxes,
         n_objects=len(objects),
     )
+    if scene["status"] == "ok":
+        explanation = f"{explanation} {scene['summary']}".strip()
     return {
         "category": category,
         "confidence": round(confidence, 4),
@@ -97,6 +106,7 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         "detected_objects": objects,
         "bounding_boxes": [obj["box"] for obj in objects],
         "visual_severity": severity,
+        "damage_mask": damage_mask,
         "quality": quality,
         "model_version": model.version,
         "mode": get_model_mode(),
@@ -107,6 +117,7 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         "model_name": model.key,
         "filename_hint_used": hint is not None,
         "model_scores": raw["scores"],
+        "scene": scene,
     }
 
 

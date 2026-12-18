@@ -71,8 +71,11 @@ idi ivi avi mee maa mana memu meeru vaallu vallu andi garu inka emi emiti enduku
 akkada appudu ippudu eppudu mariyu leka ante antha anni konni chesthunnaru chestunnam unnam
 untundi vundi vunnadi chesindi cheyyandi cheyadam cheyyadam ayyindi ayyayi avutunnayi
 vastundi vastunnayi potundi pothundi chestunnaru pedutunnaru pettaru unnaru wajah evaru evvaru
-है हैं के का की को से पर में भी और यह वह था थी हो रहा रही गया गयी हुआ
-ఉంది ఉన్నాయి మీద లో కి ని కూడా
+है हैं के का की को से पर में भी और यह वह था थी हो रहा रही गया गयी हुआ ने रहे गए गई हुई तो ही
+आहे आहेत आणि व असून झाले झाला झाली होत
+ఉంది ఉన్నాయి మీద లో కి ని కూడా మరియు ఒక ఈ ఆ
+உள்ளது உள்ளன மற்றும் ஒரு இந்த அந்த
+ಇದೆ ಇವೆ ಮತ್ತು ಒಂದು ಈ ಆ
 """.split())
 
 STOPWORDS = ENGLISH_STOPWORDS | INDIC_STOPWORDS
@@ -97,14 +100,33 @@ bagundi baaledu bagaledu tondaraga thondaraga ventane malli
 """.split())
 TELUGU_WEAK_MARKERS = frozenset("lo ga ni nu ki".split())
 
+# Native-script Devanagari markers separating Marathi from Hindi (both use the same script).
+MARATHI_MARKERS = frozenset("""
+आहे आहेत नाही नाहीत झाले झाला झाली आणि असून होत येत जात असतो असते असतात करा करावी आमच्या लवकर पण
+""".split())
+HINDI_NATIVE_MARKERS = frozenset("""
+है हैं नहीं और में के की का को से रहा रही रहे गया गई गए हुआ हुई था थी ने
+""".split())
+
 LANGUAGE_NAMES = {
     "en": "English",
     "hi-en": "Hinglish (romanised Hindi + English)",
     "te-en": "romanised Telugu + English",
     "hi": "Hindi (Devanagari)",
+    "mr": "Marathi (Devanagari)",
     "te": "Telugu (Telugu script)",
+    "ta": "Tamil (Tamil script)",
+    "kn": "Kannada (Kannada script)",
+    "bn": "Bengali (Bengali script)",
+    "gu": "Gujarati (Gujarati script)",
+    "pa": "Punjabi (Gurmukhi)",
+    "or": "Odia (Odia script)",
+    "ml": "Malayalam (Malayalam script)",
     "und": "undetermined",
 }
+# Languages with labelled training data for the text classifier (the others are classified
+# zero-shot by the multilingual transformer, or through shared loanwords by the demo model).
+TRAINED_LANGUAGES = ("en", "hi-en", "te-en", "hi", "mr", "te", "ta", "kn")
 
 # ---------------------------------------------------------------------------------------------
 # Synonyms
@@ -382,6 +404,57 @@ WORD_SYNONYMS = _invert({
     "nothing done": ["kuchnahi"],
     "working": ["wrking", "wrkng", "workin"],
 })
+
+# Native-script civic vocabulary (Hindi, Marathi, Telugu, Tamil, Kannada) -> canonical English word,
+# including the common inflected forms citizens write ("रस्त्यावर", "சாலையில்", "ರಸ್ತೆಯಲ್ಲಿ"). Words
+# that contain a zero-width non-joiner are listed without it (the preprocessor removes it). These give
+# native complaints the English keywords that category keyword blending and the impact rules use.
+_NATIVE_SYNONYMS = _invert({
+    "pothole": ["गड्ढों", "खड्डा", "खड्डे", "खड्ड्यात", "खड्ड्यामुळे", "खड्ड्यांनी", "గుంతలో", "గోతి",
+                "குழி", "குழிகள்", "குழியில்", "குழியால்", "பள்ளம்", "பள்ளங்கள்", "ಗುಂಡಿ", "ಗುಂಡಿಗಳು",
+                "ಗುಂಡಿಯಲ್ಲಿ", "ಹೊಂಡ"],
+    "road": ["सड़कों", "रस्ता", "रस्त्यावर", "रस्त्याला", "రహదారి", "சாலை", "சாலையில்", "ರಸ್ತೆ",
+             "ರಸ್ತೆಯಲ್ಲಿ", "ರಸ್ತೆಗೆ"],
+    "garbage": ["कूड़े", "कचऱ्याचा", "చెత్తను", "குப்பை", "குப்பையை", "ಕಸ", "ಕಸದ", "ಕಸವನ್ನು"],
+    "drain": ["गटर", "गटार", "गटाराचे", "வடிகால்", "கால்வாய்", "ಚರಂಡಿ", "ಒಳಚರಂಡಿ", "డ్రైనేజీ"],
+    "sewage": ["सीवर", "सांडपाणी", "சாக்கடை", "கழிவுநீர்", "ಕೊಳಚೆ", "మురుగు"],
+    "streetlight": ["पथदिवा", "पथदिवे"],
+    "light": ["लाइट", "बत्तियाँ", "दिवा", "दिवे", "விளக்கு", "விளக்குகள்", "ದೀಪ", "ದೀಪಗಳು", "ಲೈಟ್",
+              "దీపం", "దీపాలు", "లైట్లు"],
+    "pole": ["खंभे", "खांब", "கம்பம்", "ಕಂಬ", "ಕಂಬದ"],
+    "electricity": ["वीज", "विजेचा", "विजेची", "विजेच्या", "மின்", "ವಿದ್ಯುತ್"],
+    "wire": ["तार", "கம்பி", "கம்பிகள்", "ತಂತಿ", "ತಂತಿಗಳ", "వైరు", "తీగల"],
+    "water": ["पाणी", "தண்ணீர்", "நீர்", "ನೀರು", "నీటి"],
+    "pipe": ["पाइप", "पाइपलाइन", "पाईप", "पाईपलाईन", "जलवाहिनी", "குழாய்", "பைப்லைன்", "ಪೈಪ್",
+             "ಪೈಪ್ಲೈನ್", "పైపు", "పైప్లైన్"],
+    "tap": ["नल", "नळ", "ನಲ್ಲಿ", "కుళాయి"],
+    "manhole": ["मैनहोल", "मॅनहोल", "మ్యాన్హోల్", "மேன்ஹோல்", "ಮ್ಯಾನ್ಹೋಲ್"],
+    "cover": ["ढक्कन", "झाकण", "మూత", "மூடி", "ಮುಚ್ಚಳ"],
+    "crack": ["दरार", "दरारें", "तडे", "तडा", "भेगा", "விரிசல்", "விரிசல்கள்", "ಬಿರುಕು", "ಬಿರುಕುಗಳು",
+              "పగుళ్లు", "పగులు"],
+    "tree": ["झाड", "மரம்", "ಮರ"],
+    "branch": ["डाल", "डाली", "टहनियाँ", "फांदी", "फांद्या", "கிளை", "ಕೊಂಬೆ", "ಕೊಂಬೆಗಳು", "కొమ్మ",
+               "కొమ్మలు"],
+    "dog": ["कुत्री", "நாய்கள்", "ನಾಯಿಗಳು"],
+    "monkey": ["बंदरों", "माकडांची", "కోతుల", "குரங்கு", "ಕೋತಿಗಳ"],
+    "school": ["शाळा", "பள்ளி", "ಶಾಲೆ", "ಶಾಲೆಯ", "పాఠశాల"],
+    "hospital": ["रुग्णालय", "மருத்துவமனை", "ಆಸ್ಪತ್ರೆ", "ಆಸ್ಪತ್ರೆಯ"],
+    "child": ["बच्चा", "मुले", "मूल", "मुलांना", "குழந்தை", "குழந்தைகள்", "ಮಕ್ಕಳು", "ಮಕ್ಕಳ", "ಮಗು",
+              "పిల్లలను"],
+    "market": ["बाज़ार", "சந்தை", "ಮಾರುಕಟ್ಟೆ", "మార్కెట్"],
+    "temple": ["मंदिर", "கோயில்", "ದೇವಸ್ಥಾನ", "గుడి"],
+    "mosquito": ["डास", "கொசுக்கள்", "ಸೊಳ್ಳೆಗಳು"],
+    "smell": ["दुर्गंध", "दुर्गंधी", "துர்நாற்றம்", "ದುರ್ವಾಸನೆ", "దుర్వాసన"],
+    "dark": ["अंधेरा", "अंधार", "இருட்டாக", "చీకటిగా"],
+    "noise": ["शोर", "சத்தம்", "ಶಬ್ದ", "శబ్దం"],
+    "toilet": ["शौचालय", "கழிப்பறை", "ಶೌಚಾಲಯ", "టాయిలెట్"],
+    "footpath": ["फुटपाथ", "நடைபாதை", "ಫುಟ್ಪಾತ್", "ఫుట్పాత్"],
+    "not": ["नाही", "ಇಲ್ಲ", "இல்லை"],
+})
+for _variant, _canonical in _NATIVE_SYNONYMS.items():
+    if WORD_SYNONYMS.get(_variant, _canonical) != _canonical:
+        raise ValueError(f"Synonym '{_variant}' maps to both '{WORD_SYNONYMS[_variant]}' and '{_canonical}'")
+    WORD_SYNONYMS[_variant] = _canonical
 
 # Telugu context overrides: words that mean something else in Hindi.
 #   badi: "big" (Hindi, feminine) vs "school" (Telugu);  pani: "water" (Hindi) vs "work" (Telugu)

@@ -26,6 +26,7 @@ const STATUS = {
   fallback: { tone: 'yellow', label: 'Fallback in use' },
   weights_missing: { tone: 'orange', label: 'Weights missing' },
   not_installed: { tone: 'neutral', label: 'Not installed' },
+  disabled: { tone: 'neutral', label: 'Disabled' },
   error: { tone: 'red', label: 'Error' },
 }
 

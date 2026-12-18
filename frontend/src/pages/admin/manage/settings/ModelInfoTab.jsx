@@ -57,7 +57,7 @@ const PRODUCTION_STEPS = [
     body: (
       <>
         Train the civic-issue detector with <Code>python scripts/train_yolo.py</Code>, which exports{' '}
-        <Code>ml_models/yolo/civicai_yolov8.pt</Code> (or point <Code>YOLO_WEIGHTS</Code> at your weights). Without it the image
+        <Code>ml_models/yolo/civicai_yolo26.pt</Code> (or point <Code>YOLO_WEIGHTS</Code> at your weights). Without it the image
         model falls back to CLIP zero-shot classification.
       </>
     ),

@@ -1521,3 +1521,30 @@ def scan_city_hotspots(*, days=HOTSPOT_SCAN_DAYS):
             if raise_hotspot_alert(cluster, eps_m=config.hotspot_eps_m, now=now) is not None:
                 summary["alerts_created"] += 1
     return summary
+
+
+# ---------------------------------------------------------------------------------------------
+# Text mining (TF-IDF + NMF topics over complaint descriptions)
+# ---------------------------------------------------------------------------------------------
+TEXT_MINING_MAX_DOCUMENTS = 2000
+
+
+def text_mining(filters, *, days=90, topics=None):
+    """Topics, top / distinctive / emerging terms of the complaint descriptions (``text-mining/``).
+
+    The window is the explicit date filters, else the last ``days`` days; at most the
+    ``TEXT_MINING_MAX_DOCUMENTS`` most recent complaints are mined (``ai.nlp.text_mining``).
+    Emerging terms compare the recent half of the window with the earlier half.
+    """
+    from ai.nlp.text_mining import mine_complaints
+
+    start, end = resolve_window(filters, days)
+    lower, upper = _window_bounds(start, end)
+    complaints = (Complaint.objects.filter(filters.complaint_q(dates=False), created_at__gte=lower, created_at__lt=upper)
+                  .order_by("-created_at").values("complaint_number", "description", "created_at", "category__slug")
+                  [:TEXT_MINING_MAX_DOCUMENTS])
+    documents = [{"text": row["description"], "category": row["category__slug"], "created_at": row["created_at"],
+                  "reference": row["complaint_number"]} for row in complaints]
+    result = mine_complaints(documents, n_topics=topics, split_at=lower + (upper - lower) / 2)
+    return {**result, "window": {"start": start.isoformat(), "end": end.isoformat()},
+            "filters": filters.as_dict()}

@@ -347,8 +347,10 @@ class ServiceTestCase(FixtureMixin, TestCase):
                         {"type": "traffic", "label": "Traffic", "score": 0.7, "evidence": ["traffic"]}],
             "primary_impact": "Public Safety", "safety_score": 0.8, "urgency_score": 0.6, "severity_hint": "high",
             "severity_hint_score": 0.72, "location_mentions": ["school entrance"], "clean_text": lowered,
-            "language": "en", "model_version": "demo-tfidf-logreg-1.0", "mode": "demo", "is_demo": True,
+            "language": "en", "model_version": "demo-tfidf-nn-1.2", "mode": "demo", "is_demo": True,
             "explanation": "Demo TF-IDF classifier.", "processing_time_ms": 12,
+            "needs_human_review": self.scenario.get("text_review", False),
+            "review_status": "needs_human_review" if self.scenario.get("text_review") else "auto_classified",
         }
         fusion = {
             "category": category, "confidence": np.float64(self.scenario["confidence"]),
@@ -383,7 +385,7 @@ class ServiceTestCase(FixtureMixin, TestCase):
                                                 "label": "Visual severity"}}},
             "nearby_count": len(nearby), "frequency_count": sum(1 for item in nearby if item["category"] == category),
             "public_impact": np.float64(0.9), "mode": "demo", "is_demo": True,
-            "model_versions": {"vision": vision["model_version"] if vision else None, "text": "demo-tfidf-logreg-1.0"},
+            "model_versions": {"vision": vision["model_version"] if vision else None, "text": "demo-tfidf-nn-1.2"},
             "steps": steps, "processing_time_ms": 60,
         }
 
@@ -993,7 +995,7 @@ class SubmissionTests(ServiceTestCase):
         self.assertEqual((prediction.image_confidence, prediction.multimodal_confidence), (0.88, 0.93))
         self.assertEqual(prediction.bounding_boxes, [[0.2, 0.3, 0.6, 0.7]])
         self.assertEqual(set(prediction.probabilities), {"image", "text", "fused"})
-        self.assertEqual(prediction.model_version, "vision=demo-opencv-heuristic-1.0; text=demo-tfidf-logreg-1.0")
+        self.assertEqual(prediction.model_version, "vision=demo-opencv-heuristic-1.0; text=demo-tfidf-nn-1.2")
         self.assertEqual((prediction.model_mode, prediction.is_demo, prediction.processing_time_ms), ("demo", True, 60))
         self.assertIn("Demo AI Mode", prediction.explanation)
         self.assertEqual(prediction.location_risk["score"], 0.8)
@@ -1037,7 +1039,7 @@ class SubmissionTests(ServiceTestCase):
         self.assertTrue(kwargs["text"].startswith("Huge crater. Large pothole"))
         self.assertEqual(complaint.images.count(), 0)
         self.assertEqual(AIPrediction.objects.get(complaint=complaint).model_version,
-                         "vision=none; text=demo-tfidf-logreg-1.0")
+                         "vision=none; text=demo-tfidf-nn-1.2")
 
     def test_unknown_ai_category_falls_back_to_other(self):
         self.scenario["category"] = "graffiti"
@@ -1051,6 +1053,43 @@ class SubmissionTests(ServiceTestCase):
         complaint, analysis = self.submit()
         self.assertTrue(Complaint.objects.get(pk=complaint.pk).needs_manual_review)
         self.assertTrue(analysis["summary"]["needs_review"])
+
+    def test_export_severity_labels_uses_admin_overrides_only(self):
+        import csv
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        from .services import overrides
+
+        relabelled, _ = self.submit()
+        untouched, _ = self.submit(description="Garbage dump near the market not cleared.")
+        overrides.override_ai(relabelled, actor=self.admin, severity="critical", reason="School bus route")
+        overrides.override_ai(untouched, actor=self.admin, priority_score=80, reason="priority only")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "labels.csv"
+            out = StringIO()
+            call_command("export_severity_labels", output=str(path), stdout=out)
+            rows = list(csv.DictReader(path.open(encoding="utf-8")))
+            content = path.read_text(encoding="utf-8")
+        self.assertIn("Exported 1 human severity labels", out.getvalue())
+        self.assertEqual([(r["id"], r["origin"], r["label"]) for r in rows],
+                         [(f"complaint-{relabelled.pk}", "human_override", "critical")])
+        self.assertEqual(rows[0]["has_photo"], "1.0")
+        self.assertNotIn("school entrance", content.lower())   # no description text is exported
+
+    def test_uncertain_text_only_complaint_needs_human_review(self):
+        self.scenario["text_review"] = True
+        complaint, _ = self.submit(image=False)
+        self.assertTrue(Complaint.objects.get(pk=complaint.pk).needs_manual_review)
+        self.assertTrue(AIPrediction.objects.get(complaint=complaint).needs_review)
+
+    def test_text_review_flag_defers_to_fusion_when_a_photo_is_present(self):
+        self.scenario["text_review"] = True
+        complaint, _ = self.submit()
+        self.assertFalse(AIPrediction.objects.get(complaint=complaint).needs_review)
 
     def test_critical_complaint_alerts_admins(self):
         self.scenario.update(severity="critical", severity_score=100, location_risk=1.0)

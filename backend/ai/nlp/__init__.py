@@ -5,10 +5,13 @@ Public API (CONTRACT - keep these names/signatures):
     describe_models() -> list[dict]
     warm_up() -> list[dict]          (optional: preload the current mode's models)
 Sub-modules:
-    text_preprocessor  - Unicode cleanup, tokenisation, language id, Hinglish/Telugu synonym
-                         normalisation, spelling correction, light lemmatisation, stopwords
-    classifier         - TF-IDF + logistic regression (demo) / Sentence-Transformer + logistic
-                         regression (production), blended with DB category keywords
+    text_preprocessor  - Unicode cleanup, tokenisation (every Indic script), language id (English, Hinglish,
+                         romanised Telugu, Hindi, Marathi, Telugu, Tamil, Kannada, ...), synonym
+                         normalisation to English keywords, spelling correction, light lemmatisation, stopwords
+    classifier         - TF-IDF + logistic regression / neural network ensemble (demo) / fine-tuned multilingual
+                         DistilBERT, else Sentence-Transformer + logistic regression (production), blended with
+                         DB category keywords
+    transformer_classifier - fine-tuning + inference + word-occlusion evidence of the DistilBERT classifier
     embedding          - get_text_embedder(): TF-IDF (demo) / all-MiniLM-L6-v2 (production)
     keyword_extractor  - extract_keywords(): TF-IDF + domain boost (demo) / KeyBERT-style MMR
     impact             - impacts, urgency, sensitive locations, severity hint (rule-based)
@@ -18,8 +21,10 @@ Helpers:
     corpus             - loading + fingerprinting of the bundled corpora in data/
     backends           - lazy, failure-tolerant loading of sentence-transformers / transformers
     data/build_corpus  - reproducible generator of the corpora (python -m ai.nlp.data.build_corpus)
-Training / evaluation: scripts/train_text_classifier.py --mode demo|production
+Training / evaluation: scripts/train_text_classifier.py --mode demo|production,
+                       scripts/finetune_text_transformer.py (fine-tuned multilingual DistilBERT)
 """
+import os
 import time
 
 from ..config import get_model_mode
@@ -33,7 +38,31 @@ from .text_preprocessor import preprocess
 
 __all__ = ["analyze_text", "describe_models", "preprocess", "warm_up"]
 
-LOW_CONFIDENCE = 0.45
+LOW_CONFIDENCE = 0.45   # default of TEXT_REVIEW_CONFIDENCE
+REVIEW_MARGIN = 0.10    # default of TEXT_REVIEW_MARGIN
+
+
+def _env_float(key, default):
+    try:
+        return float(os.environ.get(key) or default)
+    except ValueError:
+        return default
+
+
+def review_reasons(result, *, has_text=True):
+    """Why a text classification needs a human decision (empty list = can be auto-classified)."""
+    threshold = _env_float("TEXT_REVIEW_CONFIDENCE", LOW_CONFIDENCE)
+    margin_min = _env_float("TEXT_REVIEW_MARGIN", REVIEW_MARGIN)
+    reasons = []
+    if not has_text:
+        reasons.append("the description contains no classifiable words")
+    if result["confidence"] < threshold:
+        reasons.append(f"confidence {result['confidence']:.0%} is below the {threshold:.0%} review threshold")
+    alternatives = result.get("alternatives") or []
+    if alternatives and result["confidence"] - alternatives[0]["confidence"] < margin_min:
+        reasons.append(f"the top two categories ({result['category']}, {alternatives[0]['category']}) are less "
+                       f"than {margin_min:.0%} apart")
+    return reasons
 
 
 def _explanation(result, cls, replacements):
@@ -47,6 +76,12 @@ def _explanation(result, cls, replacements):
     if cls["keyword_decided"] and matched:
         sentence += f" after matching category keywords ({', '.join(matched[:3])})"
     keywords = result["keywords"][:3]
+    votes = cls.get("component_probabilities") or {}
+    if votes:
+        named = {"logistic_regression": "logistic regression", "neural_network": "neural network"}
+        sentence += " (" + ", ".join(
+            f"{named.get(name, name)}: {_classifier.category_label(next(iter(top)), result['_categories'])} "
+            f"{next(iter(top.values())):.0%}" for name, top in votes.items() if top) + ")"
     sentence += f"; keywords: {', '.join(keywords)}" if keywords else "; no distinctive keywords"
     impact = result["primary_impact"]
     sentence += f"; potential impact: {impact}." if impact else "; no specific impact detected."
@@ -54,8 +89,8 @@ def _explanation(result, cls, replacements):
     if result["language"] not in ("en", "und") and replacements:
         examples = ", ".join(f"{a} → {b}" for a, b in replacements[:3])
         parts.append(f"{LANGUAGE_NAMES.get(result['language'], result['language'])} words were normalised ({examples}).")
-    if result["confidence"] < LOW_CONFIDENCE:
-        parts.append("Low confidence: manual review is advisable.")
+    if result.get("needs_human_review"):
+        parts.append("Needs human review: " + "; ".join(result["review_reasons"]) + ".")
     return " ".join(parts)
 
 
@@ -77,16 +112,31 @@ def analyze_text(text, *, categories=None):
           "location_mentions": ["school entrance"],
           "clean_text": "large pothole near school entrance causing traffic problems",
           "language": "en",
-          "model_version": "demo-tfidf-logreg-1.0", "mode": "demo", "is_demo": True,
+          "model_version": "demo-tfidf-nn-1.2", "mode": "demo", "is_demo": True,
           "explanation": "...", "processing_time_ms": 12,
         }
-    Extra keys: ``fallback_reason``, ``technique``, ``model_probabilities`` (before keyword
-    blending), ``keyword_matches``, ``evidence_terms`` (n-grams that drove the demo model),
-    ``normalized_text``, ``replacements`` and ``signals`` (urgency / magnitude details).
+    Extra keys: ``language_name`` (e.g. "Tamil (Tamil script)"), ``fallback_reason``, ``technique``,
+    ``model_probabilities`` (before keyword blending), ``keyword_matches``, ``evidence_terms`` (n-grams that
+    drove the demo model / words whose occlusion moved the transformer most), ``component_probabilities``
+    (top classes of each demo voter: logistic regression, neural network), ``normalized_text``,
+    ``replacements``, ``signals`` (urgency / magnitude details) and the review fields:
+
+        "alternatives": [{"category": "road_crack", "label": "Road Crack / Damage", "confidence": 0.07}, ...],
+        "important_terms": ["pothole", "school", "traffic"],
+        "prediction_time_ms": 4,
+        "needs_human_review": False, "review_status": "auto_classified" | "needs_human_review",
+        "review_reasons": [],
+
+    A low-confidence text (confidence below ``TEXT_REVIEW_CONFIDENCE``, default 0.45, or a top-two margin
+    below ``TEXT_REVIEW_MARGIN``, default 0.10) gets ``review_status="needs_human_review"``: ``category``
+    still carries the most likely class (API compatibility) but must be treated as a suggestion. In the
+    complaint pipeline the multimodal fusion applies the same rule and sets ``needs_manual_review``.
     """
     started = time.perf_counter()
     prep = preprocess(text)
+    classified_at = time.perf_counter()
     cls = _classifier.classify(prep, categories=categories)
+    prediction_ms = (time.perf_counter() - classified_at) * 1000
     keywords = _keywords.extract_from_prep(prep, top_k=6)
     impact = assess_impact(prep, category=cls["category"], categories=categories)
     result = {
@@ -103,6 +153,7 @@ def analyze_text(text, *, categories=None):
         "location_mentions": impact["location_mentions"],
         "clean_text": " ".join(prep["tokens"]),
         "language": prep["language"],
+        "language_name": LANGUAGE_NAMES.get(prep["language"], prep["language"]),
         "model_version": cls["model_version"],
         "mode": get_model_mode(),
         "is_demo": cls["is_demo"],
@@ -113,11 +164,22 @@ def analyze_text(text, *, categories=None):
         "model_probabilities": cls["model_probabilities"],
         "keyword_matches": cls["keyword_matches"],
         "evidence_terms": cls["evidence_terms"],
+        "component_probabilities": cls.get("component_probabilities") or {},
         "normalized_text": prep["normalized"],
         "replacements": prep["replacements"],
         "signals": impact["signals"],
         "_categories": categories,
     }
+    ranked = list(cls["probabilities"].items())
+    result["alternatives"] = [
+        {"category": slug, "label": _classifier.category_label(slug, categories), "confidence": p}
+        for slug, p in ranked[1:4]]
+    result["important_terms"] = list(dict.fromkeys(list(cls["evidence_terms"]) + list(keywords)))[:6]
+    result["prediction_time_ms"] = round(prediction_ms, 1)
+    reasons = review_reasons(result, has_text=bool(prep["tokens"]))
+    result["needs_human_review"] = bool(reasons)
+    result["review_status"] = "needs_human_review" if reasons else "auto_classified"
+    result["review_reasons"] = reasons
     result["explanation"] = _explanation(result, cls, prep["replacements"])
     result.pop("_categories")
     result["processing_time_ms"] = int(round((time.perf_counter() - started) * 1000))

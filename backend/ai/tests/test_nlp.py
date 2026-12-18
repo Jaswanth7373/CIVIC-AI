@@ -101,7 +101,7 @@ class AnalyzeTextTests(unittest.TestCase):
         self.assertTrue(CONTRACT_KEYS <= set(result), CONTRACT_KEYS - set(result))
         self.assertEqual(result["mode"], "demo")
         self.assertTrue(result["is_demo"])
-        self.assertEqual(result["model_version"], "demo-tfidf-logreg-1.0")
+        self.assertEqual(result["model_version"], "demo-tfidf-nn-1.2")
         self.assertIsInstance(result["processing_time_ms"], int)
         self.assertAlmostEqual(sum(result["probabilities"].values()), 1.0, places=3)
         self.assertEqual(set(CIVIC_CLASSES), set(result["probabilities"]))
@@ -116,7 +116,7 @@ class AnalyzeTextTests(unittest.TestCase):
         self.assertIn("school entrance", result["location_mentions"])
         self.assertEqual(result["clean_text"], "large pothole near school entrance causing traffic problems")
         self.assertTrue(result["explanation"].startswith(
-            "Demo AI Mode: TF-IDF + logistic regression classified the text as Pothole ("))
+            "Demo AI Mode: TF-IDF + logistic regression / neural network ensemble classified the text as Pothole ("))
         self.assertIn("potential impact: Public Safety", result["explanation"])
         self.assertGreater(result["confidence"], 0.6)
 
@@ -167,8 +167,9 @@ class AnalyzeTextTests(unittest.TestCase):
     def test_determinism(self):
         first = analyze_text(SPEC_EXAMPLE, categories=[STRAY])
         second = analyze_text(SPEC_EXAMPLE, categories=[STRAY])
-        first.pop("processing_time_ms")
-        second.pop("processing_time_ms")
+        for timing in ("processing_time_ms", "prediction_time_ms"):
+            first.pop(timing)
+            second.pop(timing)
         self.assertEqual(first, second)
 
 
@@ -437,3 +438,42 @@ class ProductionModeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NeuralTextModelTests(unittest.TestCase):
+    """The demo classifier is a soft vote of TF-IDF logistic regression and a TF-IDF (LSA) neural network."""
+
+    def test_deployed_demo_model_is_the_tfidf_neural_ensemble(self):
+        model, _ = classifier.get_classifier()
+        self.assertIsInstance(model.model, classifier.TfidfNeuralEnsemble)
+        mlp = model.model.neural.named_steps["mlp"]
+        self.assertEqual(tuple(mlp.hidden_layer_sizes), classifier.NEURAL_HIDDEN_LAYERS)
+        self.assertEqual(model.model.neural.named_steps["lsa"].n_components, classifier.NEURAL_LSA_COMPONENTS)
+        self.assertEqual(list(mlp.classes_), model.classes)
+
+    def test_soft_vote_combines_both_voters(self):
+        model, _ = classifier.get_classifier()
+        docs = [classifier.features(preprocess(SPEC_EXAMPLE))]
+        p_logreg, p_neural = model.model.component_proba(docs)
+        w = classifier.NEURAL_WEIGHT
+        np.testing.assert_allclose(model.model.predict_proba(docs), (1 - w) * p_logreg + w * p_neural)
+        self.assertAlmostEqual(float(p_neural.sum()), 1.0, places=5)
+
+    def test_analyze_text_reports_each_voter(self):
+        result = analyze_text(SPEC_EXAMPLE)
+        votes = result["component_probabilities"]
+        self.assertEqual(set(votes), {"logistic_regression", "neural_network"})
+        self.assertEqual(next(iter(votes["neural_network"])), "pothole")
+        self.assertIn("neural network: Pothole", result["explanation"])
+        self.assertEqual(analyze_text("")["component_probabilities"], {})
+
+    def test_neural_network_generalises_to_hand_written_complaints(self):
+        from ai.nlp.corpus import load_challenge
+
+        model, _ = classifier.get_classifier()
+        rows = load_challenge()
+        docs = [classifier.features(preprocess(r["text"])) for r in rows]
+        _, p_neural = model.model.component_proba(docs)
+        predicted = [model.classes[i] for i in p_neural.argmax(axis=1)]
+        accuracy = sum(p == r["label"] for p, r in zip(predicted, rows)) / len(rows)
+        self.assertGreaterEqual(accuracy, 0.85)   # measured 0.91-0.92; unseen phrasing, not the templates

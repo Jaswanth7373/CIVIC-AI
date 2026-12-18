@@ -221,7 +221,7 @@ and Not found.
 | # | Requirement | Status | Where | Tests / evidence |
 |---|---|---|---|---|
 | 12.1 | AI-based civic image analysis | Implemented | `ai/vision/`: demo OpenCV heuristics (`heuristics.py`); production CLIP ViT-B/32 zero-shot with approximate regions (`model.py`) | `ai/tests/test_vision.py` (26 tests); `sample_data/vision_eval.json`: 98.9 % top-1 on the 90 generated sample photos (demo, no file-name hints) |
-| 12.2 | YOLO where appropriate | Partially | `ai/vision/model.py` loads a YOLOv8 detector lazily when `ultralytics` is installed and `ml_models/yolo/civicai_yolov8.pt` exists; `scripts/train_yolo.py` and `ai/vision/dataset.yaml` train one. No weights are shipped and `ultralytics` is not installed, so the model registry reports YOLO as "Not installed" and production vision is CLIP zero-shot | `ai/tests/test_vision.py::ModeTests::test_yolo_path_maps_detector_labels`, `test_yolo_crash_during_inference_falls_back` (mocked detector) |
+| 12.2 | YOLO where appropriate | Partially | `ai/vision/model.py` loads a YOLO26 detector lazily when `ultralytics` is installed and `ml_models/yolo/civicai_yolo26.pt` exists; `scripts/train_yolo.py` and `ai/vision/dataset.yaml` train one. No weights are shipped and `ultralytics` is not installed, so the model registry reports YOLO as "Not installed" and production vision is CLIP zero-shot | `ai/tests/test_vision.py::ModeTests::test_yolo_path_maps_detector_labels`, `test_yolo_crash_during_inference_falls_back` (mocked detector) |
 | 12.3 | Classes pothole, garbage, drainage, streetlight, water_leak, open_manhole, road_crack, fallen_tree, other | Implemented | `ai/config.py` (`CIVIC_CLASSES`), `ai/vision/config.py` | `ai/tests/test_vision.py::CategoryMappingTests` |
 | 12.4 | Returns `{category, confidence, detected_objects, bounding_boxes}` | Implemented | `ai/vision/inference.py::analyze_image` (plus probabilities, visual severity, quality, model version, mode, explanation) | `ai/tests/test_vision.py::VisionContractTests::test_result_follows_the_contract` |
 | 12.5 | `backend/ai/vision/` with model.py, inference.py, preprocessing.py, postprocessing.py, config.py | Implemented | All five present (plus `heuristics.py`, `dataset.yaml`) | |
@@ -241,7 +241,7 @@ and Not found.
 |---|---|---|---|---|
 | 14.1 | "Large pothole near the school entrance causing traffic problems." gives Pothole, High, Public Safety, keywords pothole, school, traffic | Implemented | `ai/nlp/` | `ai/tests/test_nlp.py::AnalyzeTextTests::test_spec_example`, `KeywordTests::test_spec_keywords`. Output in demo mode: pothole 96 %, severity hint high, primary impact Public Safety, keywords pothole, traffic, school, entrance |
 | 14.2 | `backend/ai/nlp/` with text_preprocessor.py, classifier.py, embedding.py, sentiment.py, keyword_extractor.py | Implemented | All present (plus `impact.py`, `lexicons.py`, `sentiment_lexicon.py`, `backends.py`, the corpora in `data/`) | |
-| 14.3 | Sentence Transformers, Hugging Face Transformers, NLP preprocessing | Implemented | Production: all-MiniLM-L6-v2 embeddings + logistic regression, `cardiffnlp/twitter-roberta-base-sentiment-latest`; demo: TF-IDF + logistic regression; preprocessing with Hinglish / Telugu synonym normalisation | `ai/tests/test_nlp.py::TextPreprocessorTests`, `ProductionModeTests`; `ml_models/nlp/report_demo.json`, `report_production.json`: 91.1 % / 92.2 % on 90 hand-written challenge complaints |
+| 14.3 | Sentence Transformers, Hugging Face Transformers, NLP preprocessing | Implemented | Production: all-MiniLM-L6-v2 embeddings + logistic regression, `cardiffnlp/twitter-roberta-base-sentiment-latest`; demo: TF-IDF + logistic regression / neural network ensemble; preprocessing with Hinglish / Telugu synonym normalisation | `ai/tests/test_nlp.py::TextPreprocessorTests`, `ProductionModeTests`; `ml_models/nlp/report_demo.json`, `report_production.json`: 92.2 % / 92.2 % on 90 hand-written challenge complaints |
 
 ## 15. Multimodal AI
 
@@ -461,7 +461,7 @@ list (117 endpoints) is [API_ENDPOINTS.md](API_ENDPOINTS.md).
 
 ## Known gaps and partial items
 
-1. **No trained YOLO detector (rows 3.5, 12.2).** The YOLOv8 path is written, tested with a mocked detector and has a
+1. **No trained YOLO detector (rows 3.5, 12.2).** The YOLO26 path is written, tested with a mocked detector and has a
    training script, but no weights trained on real civic photos are shipped and `ultralytics` is not in the default
    environment. Production mode therefore uses CLIP zero-shot classification (61.1 % top-1 on the 90 generated sample
    photos, see [AI_ENGINE.md](AI_ENGINE.md), section 13), and demo mode uses OpenCV heuristics. Training a detector
@@ -478,7 +478,7 @@ Further limitations that do not break a requirement but matter for the defence:
 
 - **Evaluation data is synthetic.** The 864-row text corpus is template-generated and the 90 sample photos are
   procedurally drawn, so the high demo scores on them say little about real complaints. The honest numbers are the
-  hand-written challenge sets (text 91.1 % demo / 92.2 % production; feedback sentiment 86.7 % / 96.7 %); see
+  hand-written challenge sets (text 92.2 % demo / 92.2 % production; feedback sentiment 86.7 % / 96.7 %); see
   [AI_ENGINE.md](AI_ENGINE.md), section 13.
 - **The demo data is generated by the real pipeline from synthetic texts and real photos** (134 credited real street
   photos; about a tenth of the reports keep generated before/after scenes for the AI verification), so analytics such

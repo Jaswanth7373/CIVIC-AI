@@ -6,7 +6,7 @@ and :mod:`ai.vision.inference`.
 
 Three techniques share this configuration:
 
-* **YOLOv8** (production, needs ``ultralytics`` + trained weights) - detector class names are mapped onto
+* **YOLO26** (production, needs ``ultralytics`` + trained weights) - detector class names are mapped onto
   CivicAI classes through :data:`LABEL_SYNONYMS` (and admin categories' ``vision_labels``).
 * **CLIP zero-shot** (production fallback, needs ``sentence-transformers``) - every class is described by
   several natural-language prompts (:data:`CLIP_PROMPTS`); the image embedding is compared with them.

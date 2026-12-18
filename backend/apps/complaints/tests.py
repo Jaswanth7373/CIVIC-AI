@@ -1359,7 +1359,7 @@ VISION_RESULT = {
     "explanation": "Dark elliptical region on textured grey ground.", "processing_time_ms": 12,
 }
 TEXT_RESULT = {"category": "pothole", "confidence": 0.9, "probabilities": {"pothole": 0.9}, "keywords": ["pothole"],
-               "is_demo": True, "mode": "demo", "model_version": "demo-tfidf-logreg-1.0"}
+               "is_demo": True, "mode": "demo", "model_version": "demo-tfidf-nn-1.2"}
 FUSION_RESULT = {"category": "pothole", "confidence": 0.93, "probabilities": {"pothole": 0.93},
                  "agreement": "agree", "needs_review": False, "explanation": "Both modalities agree."}
 

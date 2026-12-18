@@ -101,7 +101,8 @@ class PublicDemoEndpointTests(APITestCase):
         self.assertIn("Demo AI Mode", data["disclaimer"])
         self.assertIn("nothing is stored", data["disclaimer"])
         hint = data["severity_hint"]
-        self.assertEqual(set(hint), {"level", "score", "reason"})
+        self.assertTrue({"level", "score", "reason"} <= set(hint))   # original keys kept
+        self.assertTrue({"confidence", "technique", "model_version", "contributing_factors", "needs_review"} <= set(hint))
         self.assertIn(hint["level"], ("low", "medium", "high", "critical"))
         self.assertTrue(0 <= hint["score"] <= 100)
         self.assertTrue(hint["reason"])

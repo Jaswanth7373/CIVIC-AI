@@ -256,3 +256,15 @@ def region_change(change: np.ndarray, boxes=None, mask=None):
     union = [max(0.0, min(b[0] for b in boxes)), max(0.0, min(b[1] for b in boxes)),
              min(1.0, max(b[2] for b in boxes)), min(1.0, max(b[3] for b in boxes))]
     return float(np.clip(value, 0.0, 1.0)), [round(v, 4) for v in union], source
+
+
+def ssim_skimage(a: np.ndarray, b: np.ndarray, mask=None) -> float:
+    """Mean SSIM over ``mask`` using scikit-image's reference implementation (Gaussian window, sigma 1.5, the
+    settings of Wang et al. 2004); falls back to :func:`ssim` when scikit-image is not installed."""
+    try:
+        from skimage.metrics import structural_similarity
+    except ImportError:
+        return ssim(a, b, mask)
+    _, full = structural_similarity(_gray(a), _gray(b), data_range=255.0, gaussian_weights=True, sigma=SSIM_SIGMA,
+                                    use_sample_covariance=False, full=True)
+    return float(np.mean(_select(full, mask)))

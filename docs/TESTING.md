@@ -320,10 +320,10 @@ sentiment analyser on `feedback_corpus.csv` (178 texts) and the held-out `feedba
 writes everything to `ml_models/nlp/report_<mode>.json`. Running it replaces the model cache, so it was not re-run
 for this page; the numbers come from the report files generated on 17 October 2026.
 
-| Measure | Demo mode (TF-IDF + logistic regression) | Production mode (all-MiniLM-L6-v2 + logistic regression) |
+| Measure | Demo mode (TF-IDF + logistic regression / neural network ensemble) | Production mode (all-MiniLM-L6-v2 + logistic regression) |
 |---|---|---|
 | Template hold-out, 173 complaints: accuracy / macro-F1 | 100 % / 1.000 | 98.8 % / 0.989 |
-| Hand-written challenge set, 90 complaints: accuracy / macro-F1 | **91.1 %** / 0.911 | **92.2 %** / 0.924 |
+| Hand-written challenge set, 90 complaints: accuracy / macro-F1 | **92.2 %** / 0.922 | **92.2 %** / 0.924 |
 | Challenge set with the default category keywords blended in | 92.2 % | 93.3 % |
 | Sentiment, feedback corpus (178 texts) | 100 % (lexicon) | 96.1 % (RoBERTa) |
 | Sentiment, held-out feedback challenge (60 texts) | 86.7 % (lexicon) | 96.7 % (RoBERTa) |
@@ -360,7 +360,7 @@ elsewhere.
 The demo heuristics were designed around these generated photos, so their 98.9 % is expected and says nothing
 about real photos. Including the 90 "unchanged" after-photos (the same scenes with the defect still present) gives
 98.9 % on 180 photos. CLIP was not trained on these classes; it mostly confuses drainage with water leaks and open
-manholes, and fallen trees with water leaks. A YOLOv8 detector trained on a real labelled dataset would be the next
+manholes, and fallen trees with water leaks. A YOLO26 detector trained on a real labelled dataset would be the next
 step (see `scripts/train_yolo.py`); none is included, so no YOLO numbers exist.
 
 #### Vision on the real sample photos

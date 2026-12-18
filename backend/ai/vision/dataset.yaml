@@ -1,4 +1,4 @@
-# CivicAI - YOLOv8 dataset definition (Ultralytics YOLO format)
+# CivicAI - YOLO26 dataset definition (Ultralytics YOLO format)
 #
 # Train with:   venv/Scripts/python.exe scripts/train_yolo.py --data ai/vision/dataset.yaml
 #

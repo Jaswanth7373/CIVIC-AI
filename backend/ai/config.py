@@ -6,8 +6,9 @@ MODEL_MODE
                 TF-IDF + scikit-learn, lexicon sentiment, perceptual hashing).
                 Every result is flagged ``is_demo=True`` and the UI shows
                 "Demo AI Mode". Demo predictions are never presented as trained-model output.
-    production  Loads trained / pretrained models: YOLO weights (ultralytics),
-                Sentence-Transformers embeddings, Hugging Face sentiment, CLIP.
+    production  Loads trained / pretrained models: YOLO26 weights (ultralytics),
+                fine-tuned multilingual DistilBERT text classifier, Sentence-Transformers
+                embeddings, Hugging Face sentiment, CLIP.
                 If a model cannot be loaded, the module falls back to the demo
                 technique and reports ``fallback_reason`` - never silently.
 """
@@ -48,8 +49,22 @@ def _resolve(path_value, default: Path) -> Path:
 
 
 MODEL_PATH = _resolve(_env("MODEL_PATH"), BACKEND_ROOT / "ml_models")
-YOLO_WEIGHTS = _resolve(_env("YOLO_WEIGHTS"), MODEL_PATH / "yolo" / "civicai_yolov8.pt")
+YOLO_WEIGHTS = _resolve(_env("YOLO_WEIGHTS"), MODEL_PATH / "yolo" / "civicai_yolo26.pt")
+_LEGACY_YOLO_WEIGHTS = MODEL_PATH / "yolo" / "civicai_yolov8.pt"   # trained before the YOLO26 upgrade
+if not _env("YOLO_WEIGHTS") and not YOLO_WEIGHTS.exists() and _LEGACY_YOLO_WEIGHTS.exists():
+    YOLO_WEIGHTS = _LEGACY_YOLO_WEIGHTS
 TEXT_EMBEDDING_MODEL = _env("TEXT_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+# Production text classifier: fine-tuned multilingual DistilBERT (scripts/finetune_text_transformer.py).
+TEXT_TRANSFORMER_BASE_MODEL = _env("TEXT_TRANSFORMER_BASE_MODEL", "distilbert/distilbert-base-multilingual-cased")
+TEXT_TRANSFORMER_DIR = _env("TEXT_TRANSFORMER_DIR")   # default: MODEL_PATH/nlp/text_transformer
+
+
+def get_text_classifier_backend() -> str:
+    """Production text classifier: "auto" (fine-tuned transformer if trained, else Sentence-Transformer
+    head), "transformer" or "sentence-transformer". Read on every call so tests can switch it."""
+    value = str(_env("TEXT_CLASSIFIER_BACKEND", "auto")).strip().lower()
+    return value if value in ("auto", "transformer", "sentence-transformer") else "auto"
+
 SENTIMENT_MODEL = _env("SENTIMENT_MODEL", "cardiffnlp/twitter-roberta-base-sentiment-latest")
 CLIP_MODEL = _env("CLIP_MODEL", "clip-ViT-B-32")
 HF_CACHE_DIR = _resolve(_env("HF_CACHE_DIR"), MODEL_PATH / "hf_cache")

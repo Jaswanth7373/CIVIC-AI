@@ -1,4 +1,4 @@
-"""Train the CivicAI YOLOv8 civic-issue detector and install it for ``MODEL_MODE=production``.
+"""Train the CivicAI YOLO26 civic-issue detector and install it for ``MODEL_MODE=production``.
 
 Usage (from ``backend/``)::
 
@@ -13,10 +13,10 @@ What it does
    fix it if not. ``--check-only`` and ``--prepare-samples`` work without it.
 2. Resolves the dataset YAML (a relative ``path`` is taken relative to the YAML file) and validates every
    label file: 5 numbers per line, class id in range, coordinates normalised to 0..1.
-3. Fine-tunes a COCO-pretrained YOLOv8 model (``--model yolov8n.pt`` is downloaded automatically). This is
+3. Fine-tunes a COCO-pretrained YOLO26 model (``--model yolo26n.pt`` is downloaded automatically). This is
    *transfer learning*: the backbone already recognises edges, textures and shapes, so a few hundred
    labelled photos per class are enough to learn the civic classes.
-4. Copies the best checkpoint (highest validation mAP@0.5:0.95) to ``ml_models/yolo/civicai_yolov8.pt``
+4. Copies the best checkpoint (highest validation mAP@0.5:0.95) to ``ml_models/yolo/civicai_yolo26.pt``
    (= ``YOLO_WEIGHTS``), where ``ai.vision`` picks it up automatically in production mode, and writes a
    small JSON summary next to it.
 5. Prints validation precision, recall, mAP@0.5 and mAP@0.5:0.95, and optionally exports the model
@@ -65,7 +65,7 @@ RUNS_DIR = MODEL_PATH / "yolo" / "runs"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 
 ULTRALYTICS_HELP = """\
-The 'ultralytics' package (YOLOv8) is not installed in this Python environment.
+The 'ultralytics' package (YOLO26) is not installed in this Python environment.
 
 Install the deep-learning requirements and run the script again:
     venv/Scripts/python.exe -m pip install -r requirements-ml.txt
@@ -281,18 +281,18 @@ def train(args, data: dict, yolo_cls) -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Train the CivicAI YOLOv8 civic-issue detector.")
+    parser = argparse.ArgumentParser(description="Train the CivicAI YOLO26 civic-issue detector.")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA, help="dataset YAML (default ai/vision/dataset.yaml)")
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--imgsz", type=int, default=640, help="training image size (square, letterboxed)")
-    parser.add_argument("--model", default="yolov8n.pt",
-                        help="starting checkpoint: yolov8n/s/m/l/x.pt (COCO-pretrained, downloaded automatically)")
+    parser.add_argument("--model", default="yolo26n.pt",
+                        help="starting checkpoint: yolo26n/s/m/l/x.pt (COCO-pretrained, downloaded automatically)")
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--device", default=None, help="'cpu', '0' for the first GPU ... (default: AI_DEVICE)")
     parser.add_argument("--patience", type=int, default=30, help="early-stopping patience in epochs")
     parser.add_argument("--workers", type=int, default=2, help="data-loader worker processes")
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--name", default="civicai_yolov8", help="run name under ml_models/yolo/runs/")
+    parser.add_argument("--name", default="civicai_yolo26", help="run name under ml_models/yolo/runs/")
     parser.add_argument("--export", default=None, help="also export the trained model, e.g. onnx or torchscript")
     parser.add_argument("--check-only", action="store_true", help="validate the dataset and exit (no training)")
     parser.add_argument("--prepare-samples", action="store_true",
