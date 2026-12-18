@@ -211,3 +211,99 @@ class IntegrityUnitTests(ComplaintAPITestCase):
         self.assertEqual([f["code"] for f in integrity.analysis_flags(analysis)], ["irrelevant_upload"])
         analysis["text"] = {"category": "pothole", "confidence": 0.9}
         self.assertEqual(integrity.analysis_flags(analysis), [])
+
+
+class LearningLoopTests(ComplaintAPITestCase):
+    """Admin overrides and triage decisions become labels; the admin metrics endpoint measures accuracy."""
+
+    def submit_held(self, seed):
+        held = {"decision": "triage", "reasons": ["confidence below threshold"]}
+        with mock.patch("apps.complaints.services.pipeline.routing_gate", return_value=held):
+            response = self.as_user(self.citizen).post(reverse("complaint-list"), {
+                "description": "Overflowing garbage bins next to the bus stop, smells terrible.",
+                "latitude": "17.4123456", "longitude": "78.4481234", "address": "Road No. 12",
+                "area": "Banjara Hills", "city": "Hyderabad", "pincode": "500034", "image": upload(seed=seed),
+            }, format="multipart")
+        self.assertEqual(response.status_code, 201, response.data)
+        return Complaint.objects.get(pk=response.data["id"])
+
+    def test_triage_queue_filter_and_release_by_override(self):
+        complaint = self.submit_held(21)
+        queue = self.as_user(self.admin).get(reverse("complaint-list"), {"routing": "triage"})
+        self.assertIn(complaint.pk, [row["id"] for row in queue.data["results"]])
+        predicted = complaint.latest_prediction.final_category_slug
+        response = self.as_user(self.admin).post(reverse("complaint-override-ai", args=[complaint.pk]),
+                                                 {"category": "pothole", "reason": "Photo shows a pothole"})
+        self.assertEqual(response.status_code, 200, response.data)
+        complaint.refresh_from_db()
+        self.assertEqual(complaint.routing_decision, "manual")
+        feedback = AIFeedback.objects.get(complaint=complaint)
+        self.assertEqual((feedback.source, feedback.predicted_category, feedback.corrected_category),
+                         ("triage", predicted, "pothole"))
+        self.assertIsNotNone(complaint.assigned_officer)   # released from the queue -> normal auto-assignment
+
+    def test_metrics_endpoint_precision_recall_confusion(self):
+        from .services.feedback import record_feedback
+
+        complaint = self.submit_held(22)
+        for predicted, corrected in [("pothole", "pothole"), ("pothole", "pothole"), ("pothole", "garbage"),
+                                     ("garbage", "garbage")]:
+            record_feedback(complaint, source="admin", predicted=predicted, corrected=corrected, actor=self.admin)
+        url = reverse("analytics:ai-feedback")
+        self.assertEqual(self.as_user(self.citizen).get(url).status_code, 403)
+        data = self.as_user(self.admin).get(url, {"source": "admin"}).data
+        self.assertEqual(data["total"], 4)
+        self.assertEqual(data["accuracy"], 0.75)
+        rows = {r["category"]: r for r in data["per_category"]}
+        self.assertAlmostEqual(rows["pothole"]["precision"], 2 / 3, places=3)
+        self.assertEqual(rows["pothole"]["recall"], 1.0)
+        self.assertEqual(rows["garbage"]["precision"], 1.0)
+        self.assertEqual(rows["garbage"]["recall"], 0.5)
+        self.assertEqual(data["confusion_matrix"], {"labels": ["garbage", "pothole"], "rows": [[1, 1], [0, 2]]})
+        self.assertEqual(self.as_user(self.admin).get(url, {"source": "nope"}).status_code, 400)
+
+    def test_export_script_writes_jsonl(self):
+        import json
+        import sys
+        import tempfile
+
+        from .services.feedback import record_feedback
+
+        record_feedback(self.submit_held(23), source="admin", predicted="garbage", corrected="pothole")
+        sys.path.insert(0, str(BACKEND / "scripts"))
+        try:
+            import export_ai_feedback
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "fb.jsonl"
+            with mock.patch("builtins.print"):
+                self.assertEqual(export_ai_feedback.main(["--out", str(out), "--corrections-only"]), 0)
+            lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(r["predicted"], r["label"], r["source"]) for r in lines], [("garbage", "pothole", "admin")])
+        self.assertTrue(lines[0]["image"])
+
+
+class TrustThrottleTests(ComplaintAPITestCase):
+    def test_daily_limit_scales_with_trust(self):
+        from apps.core.throttles import ComplaintSubmissionDailyThrottle, trust_scaled_limit
+
+        self.assertEqual(trust_scaled_limit(40, self.citizen, 3), 40)
+        CitizenProfile.objects.update_or_create(user=self.citizen, defaults={"trust_score": 0.5})
+        self.assertEqual(trust_scaled_limit(40, self.citizen, 3), 20)
+        CitizenProfile.objects.filter(user=self.citizen).update(trust_score=0.0)
+        self.assertEqual(trust_scaled_limit(40, self.citizen, 3), 3)
+        self.assertEqual(trust_scaled_limit(40, self.admin, 3), 40)
+
+        from django.core.cache import cache
+        from django.test import override_settings
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        cache.clear()
+        request = APIRequestFactory().post("/api/complaints/")
+        request.user = self.citizen
+        force_authenticate(request, self.citizen)
+        with override_settings(TESTING=False):
+            results = [ComplaintSubmissionDailyThrottle().allow_request(request, None) for _ in range(4)]
+        cache.clear()
+        self.assertEqual(results, [True, True, True, False])

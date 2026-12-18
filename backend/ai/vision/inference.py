@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import time
 
+from ai import config as ai_config
 from ai.config import get_model_mode
 
 from . import config as vcfg
@@ -81,6 +82,7 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         model = get_demo_model()
         raw = model.predict(work, categories=categories)
 
+    shadow = _shadow(model, work, categories)
     probs = post.label_probs_to_class_probs(raw["label_probs"], categories, model.vocabulary)
     hint = visual = None
     if model.is_demo:
@@ -163,7 +165,33 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         "calibration": calibration,
         "enhanced": bool(enhanced),
         "tta": bool(raw.get("tta", False)),
+        "shadow": _shadow_report(shadow, category, confidence),
     }
+
+
+def _shadow(model, work, categories):
+    """Legacy whole-image prediction run silently next to the region model (VISION_SHADOW=on). Never raises."""
+    if not vcfg.shadow_enabled() or model.is_demo or not getattr(model, "regional", False):
+        return None
+    try:
+        began = time.perf_counter()
+        raw = model.predict_whole(work, categories=categories)
+        probs = post.label_probs_to_class_probs(raw["label_probs"], categories, model.vocabulary)
+        category, confidence = post.top_class(probs)
+        return {"model_version": f"clip-zero-shot:{ai_config.CLIP_MODEL}", "category": category,
+                "confidence": round(confidence, 4), "ms": int(round((time.perf_counter() - began) * 1000))}
+    except Exception:   # a shadow comparison must never affect the live answer
+        logger.exception("Shadow vision prediction failed")
+        return None
+
+
+def _shadow_report(shadow, category, confidence):
+    if shadow is None:
+        return None
+    if shadow["category"] != category:
+        logger.info("vision shadow disagreement: live=%s (%.2f) shadow=%s (%.2f)", category, confidence,
+                    shadow["category"], shadow["confidence"])
+    return {**shadow, "agrees": shadow["category"] == category}
 
 
 def _evidence(raw: dict, slug: str, categories=None) -> str:

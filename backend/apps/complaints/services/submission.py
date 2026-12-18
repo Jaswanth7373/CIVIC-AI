@@ -265,17 +265,14 @@ def _after_analysis(complaint, citizen, cleaned, analysis):
     run_side_effect("Trust score update", apply_trust, citizen, flags)
     suggested = cleaned.get("ai_suggested_category")
     chosen = cleaned.get("category")
-    if suggested and chosen is not None and chosen.slug != suggested:
-        from ..models import AIFeedback
+    if suggested and chosen is not None:
+        # A confirmation is a label too: precision needs the agreements, not only the corrections.
+        from .feedback import record_feedback
 
-        prediction = complaint.latest_prediction
-        run_side_effect(
-            "Citizen correction feedback", AIFeedback.objects.create, complaint=complaint,
-            image=complaint.primary_image, source=AIFeedback.Source.CITIZEN, predicted_category=suggested,
-            corrected_category=chosen.slug, model_version=prediction.model_version if prediction else "",
-            predicted_confidence=prediction.multimodal_confidence if prediction else None, actor=citizen,
-            note="Citizen changed the AI-suggested category before submitting.",
-        )
+        note = ("Citizen changed the AI-suggested category before submitting." if chosen.slug != suggested
+                else "Citizen confirmed the AI-suggested category.")
+        run_side_effect("Citizen feedback", record_feedback, complaint, source="citizen", predicted=suggested,
+                        corrected=chosen.slug, actor=citizen, note=note)
 
 
 def _create_linked(parent, citizen, cleaned, categories, request):

@@ -86,6 +86,9 @@ class ComplaintFilter(filters.FilterSet):
     is_overdue = filters.BooleanFilter(method="filter_is_overdue")
     has_duplicates = filters.BooleanFilter(method="filter_has_duplicates")
     needs_review = filters.BooleanFilter(field_name="needs_manual_review")
+    routing = filters.ChoiceFilter(field_name="routing_decision", choices=Complaint.Routing.choices[1:],
+                                   help_text="auto / triage / manual - routing=triage is the admin triage queue")
+    is_emergency = filters.BooleanFilter(field_name="is_emergency")
     unassigned = filters.BooleanFilter(method="filter_unassigned",
                                        help_text="Open complaints that no officer is assigned to")
 

@@ -23,6 +23,14 @@ def _flag(name: str, default: str) -> bool:
     return str(os.environ.get(name, default)).strip().lower() in ("1", "true", "yes", "on")
 
 
+def shadow_enabled() -> bool:
+    """VISION_SHADOW (default off): with the region model live, also run the legacy whole-image CLIP technique
+    on the same photo and record both answers (``result["shadow"]``) so the new model can be compared on real
+    traffic before / after a switch. Costs one extra CLIP image embedding (~0.2 s on CPU); never changes the
+    decision."""
+    return _flag("VISION_SHADOW", "off")
+
+
 def regions_enabled() -> bool:
     """VISION_REGIONS (default on): CLIP analyses the full photo plus overlapping tiles with defect-vs-intact
     prompts (:mod:`ai.vision.regions`). ``off`` = the legacy single whole-image CLIP embedding."""

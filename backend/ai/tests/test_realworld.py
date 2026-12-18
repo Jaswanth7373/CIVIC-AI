@@ -121,6 +121,23 @@ class RegionAnalyzerTests(unittest.TestCase):
         self.assertEqual(len(det["bbox"]), 4)
         self.assertTrue(r["is_emergency"])
         self.assertIn("112", r["safety_message"])
+        self.assertIsNone(r["shadow"])   # off by default
+
+    def test_shadow_mode_records_the_legacy_answer_without_changing_the_decision(self):
+        fresh_state()
+        encoder = FakeRegionEncoder(red_label="fallen_pole", green_label="intact_pole")
+        with mock.patch.dict(os.environ, {"MODEL_MODE": "production", "VISION_REGIONS": "on", "VISION_TTA": "off",
+                                          "VISION_SHADOW": "on", "VISION_CALIBRATION_FILE": "does-not-exist.json"}), \
+                mock.patch.object(vision_model, "load_yolo_model",
+                                  side_effect=vision_model.ModelUnavailableError("YOLO: test")), \
+                mock.patch.object(vision_model, "load_clip_encoder", return_value=encoder):
+            r = analyze_image(scene(red=(100, 200, 560, 470)))
+        fresh_state()
+        self.assertEqual(r["primary_category"], "streetlight")
+        shadow = r["shadow"]
+        self.assertTrue(shadow["model_version"].startswith("clip-zero-shot:"))
+        self.assertIn("category", shadow)
+        self.assertEqual(shadow["agrees"], shadow["category"] == r["category"])
 
 
 class StructuredOutputTests(unittest.TestCase):

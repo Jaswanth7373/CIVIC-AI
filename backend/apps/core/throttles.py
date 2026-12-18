@@ -51,6 +51,24 @@ class ComplaintSubmissionBurstThrottle(TestSuiteExemptMixin, UserRateThrottle):
 
 
 class ComplaintSubmissionDailyThrottle(TestSuiteExemptMixin, UserRateThrottle):
-    """New complaints per citizen per day (rate ``complaint_daily``, default 40/day)."""
+    """New complaints per citizen per day (rate ``complaint_daily``, default 40/day), scaled by the citizen's
+    trust score: a reporter whose photos were reused or irrelevant gets proportionally fewer submissions
+    (never fewer than :attr:`MIN_DAILY`), and the limit grows back as clean reports restore the score."""
 
     scope = "complaint_daily"
+    MIN_DAILY = 3
+
+    def allow_request(self, request, view):
+        if self.num_requests is not None:
+            self.num_requests = trust_scaled_limit(self.num_requests, request.user, self.MIN_DAILY)
+        return super().allow_request(request, view)
+
+
+def trust_scaled_limit(limit, user, minimum):
+    """``limit`` scaled by the citizen's trust score (1.0 = full limit)."""
+    if getattr(user, "role", None) != "citizen":
+        return limit
+    from apps.complaints.services.integrity import trust_of
+
+    trust = max(0.0, min(1.0, trust_of(user)))
+    return min(limit, max(minimum, int(round(limit * trust))))

@@ -117,11 +117,25 @@ def override_ai(complaint, *, actor, category=None, severity=None, priority_scor
                 changes["severity_score"] = [complaint.severity_score, score]
             complaint.severity, complaint.severity_score = level, score
 
+        from ..models import Complaint
+
+        was_triage = complaint.routing_decision == Complaint.Routing.TRIAGE
+        if category is not None:
+            # Learning loop: the administrator's category is the label for the AI's prediction.
+            from .feedback import record_feedback
+
+            prediction = complaint.latest_prediction
+            predicted = prediction.final_category_slug if prediction else ""
+            record_feedback(complaint, source="triage" if was_triage else "admin", predicted=predicted,
+                            corrected=complaint.category.slug, actor=actor, note=reason)
+        if was_triage:
+            complaint.routing_decision = Complaint.Routing.MANUAL
+            changes["routing"] = [Complaint.Routing.TRIAGE.value, Complaint.Routing.MANUAL.value]
         complaint.is_ai_overridden = True
         complaint.needs_manual_review = verification_review_pending(complaint)
         complaint.sla_due_at = complaint.compute_sla_due()
         save_fields(complaint, "category", "title", "department", "severity", "severity_score", "is_ai_overridden",
-                    "needs_manual_review", "sla_due_at")
+                    "needs_manual_review", "sla_due_at", "routing_decision")
 
         old_priority = complaint.priority_score
         old_level = complaint.priority_level
@@ -142,6 +156,8 @@ def override_ai(complaint, *, actor, category=None, severity=None, priority_scor
             changes={**changes, "reason": reason}, request=request,
         )
 
+    if was_triage:
+        _assign_after_triage(complaint)
     if department_changed:
         notifications.notify_citizen(
             complaint, notification_type="department_assigned", title="Department updated",
@@ -150,6 +166,25 @@ def override_ai(complaint, *, actor, category=None, severity=None, priority_scor
     if complaint.priority_level == Level.CRITICAL and old_level != Level.CRITICAL and complaint.is_open:
         notifications.notify_critical(complaint)
     return complaint
+
+
+def _assign_after_triage(complaint):
+    """A complaint released from the triage queue gets the automatic officer assignment it was held back from."""
+    from apps.core.models import AIConfiguration
+
+    from ..models import Complaint
+
+    if complaint.assigned_officer_id or not complaint.department_id or not AIConfiguration.load().auto_assign_officer:
+        return
+    if complaint.status not in (Complaint.Status.ANALYZED, Complaint.Status.REOPENED):
+        return
+    from apps.assignments.services import auto_assign
+
+    def assign():
+        with transaction.atomic():
+            return auto_assign(complaint)
+
+    run_side_effect("Officer assignment after triage", assign)
 
 
 def _severity_override(complaint, severity, severity_score, thresholds):

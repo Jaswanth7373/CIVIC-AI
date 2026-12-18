@@ -149,6 +149,37 @@ class AIAnalyticsView(AdminAnalyticsView):
         return _json(services.ai_performance(self.query(request).filters, request=request))
 
 
+class AIFeedbackMetricsView(APIView):
+    """GET ``ai/feedback/`` - the learning loop's measured accuracy: per-category precision / recall / F1 and a
+    confusion matrix of human labels (citizen confirmations / corrections, admin overrides, triage decisions)
+    against the AI's predictions. Optional ``source``, ``model_version`` and ``days`` query parameters."""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        from datetime import timedelta
+
+        from django.utils import timezone
+        from rest_framework.exceptions import ValidationError
+
+        from apps.complaints.models import AIFeedback
+        from apps.complaints.services.feedback import feedback_metrics, feedback_queryset
+
+        source = request.query_params.get("source") or None
+        if source and source not in AIFeedback.Source.values:
+            raise ValidationError({"source": [f"Use one of: {', '.join(AIFeedback.Source.values)}."]})
+        days = request.query_params.get("days")
+        since = None
+        if days:
+            try:
+                since = timezone.now() - timedelta(days=max(1, min(int(days), 3650)))
+            except ValueError:
+                raise ValidationError({"days": ["A whole number of days."]}) from None
+        rows = feedback_queryset(source=source, model_version=request.query_params.get("model_version") or None,
+                                 since=since)
+        return _json(feedback_metrics(rows))
+
+
 class HotspotsView(APIView):
     """GET ``hotspots/`` - DBSCAN hotspot clusters, map points and recent alerts (officers / admins)."""
 
