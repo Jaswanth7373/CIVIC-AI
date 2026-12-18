@@ -63,19 +63,21 @@ def _flag(code, detail, severity="warning"):
 
 def photo_flags(*, citizen, latitude, longitude, incident_at, photos, exclude_complaint_id=None):
     """Flags from the photos' perceptual hashes and EXIF facts. ``photos`` = [{"phash", "exif_facts"}]."""
-    from ..models import ComplaintImage
+    from ..models import Complaint, ComplaintImage
 
     flags = []
     hashes = [p.get("phash") for p in photos if p.get("phash")]
     if hashes:
-        recent = (ComplaintImage.objects.exclude(phash="").select_related("complaint__location")
-                  .order_by("-id")[:REUSE_SCAN_LIMIT])
-        for image in recent:
-            if exclude_complaint_id and image.complaint_id == exclude_complaint_id:
+        # Only (complaint id, hash) pairs are read: loading 5000 full rows with their complaint and location
+        # cost ~0.4 s per submission; the complaint is fetched for the (single) match only.
+        recent = (ComplaintImage.objects.exclude(phash="").order_by("-id")
+                  .values_list("complaint_id", "phash")[:REUSE_SCAN_LIMIT])
+        for complaint_id, phash in recent:
+            if exclude_complaint_id and complaint_id == exclude_complaint_id:
                 continue
-            if not any(hamming(h, image.phash) <= PHASH_MAX_DISTANCE for h in hashes):
+            if not any(hamming(h, phash) <= PHASH_MAX_DISTANCE for h in hashes):
                 continue
-            other = image.complaint
+            other = Complaint.objects.select_related("location").get(pk=complaint_id)
             if other.citizen_id == citizen.pk:
                 flags.append(_flag("reused_own_photo", f"the same photo was used in {other.complaint_number}"))
             else:
