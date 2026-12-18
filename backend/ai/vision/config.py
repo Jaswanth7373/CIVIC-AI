@@ -13,7 +13,31 @@ Three techniques share this configuration:
 * **Demo OpenCV heuristics** (demo mode / last-resort fallback) - hand-crafted colour / texture / shape
   features; their confidences are deliberately capped (:data:`DEMO_CONFIDENCE_CAP`).
 """
+import os
+
 from ai.config import CIVIC_CLASSES
+
+
+def _flag(name: str, default: str) -> bool:
+    """Boolean environment switch read on every call (tests and admins can flip it without a restart)."""
+    return str(os.environ.get(name, default)).strip().lower() in ("1", "true", "yes", "on")
+
+
+def regions_enabled() -> bool:
+    """VISION_REGIONS (default on): CLIP analyses the full photo plus overlapping tiles with defect-vs-intact
+    prompts (:mod:`ai.vision.regions`). ``off`` = the legacy single whole-image CLIP embedding."""
+    return _flag("VISION_REGIONS", "on")
+
+
+def tta_enabled() -> bool:
+    """VISION_TTA (default on): test-time augmentation - the mirrored full photo is averaged in."""
+    return _flag("VISION_TTA", "on")
+
+
+def filename_hints_enabled() -> bool:
+    """VISION_FILENAME_HINTS (default off): let keywords in an upload's file name influence the demo technique.
+    Off for real uploads: a citizen's file name is not evidence. Only for offline demos / evaluations."""
+    return _flag("VISION_FILENAME_HINTS", "off")
 
 # --------------------------------------------------------------------------------------------------------
 # Classes

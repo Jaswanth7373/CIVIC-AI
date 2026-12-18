@@ -142,8 +142,21 @@ class VisionContractTests(unittest.TestCase):
 
 
 class FilenameHintTests(unittest.TestCase):
+    """Filename hints are OFF for real uploads; these tests opt in (VISION_FILENAME_HINTS=on, demo/eval only)."""
+
     def setUp(self):
         fresh_state()
+        patcher = mock.patch.dict(os.environ, {"VISION_FILENAME_HINTS": "on"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_hint_is_ignored_by_default_for_real_uploads(self):
+        with mock.patch.dict(os.environ, {"VISION_FILENAME_HINTS": "off"}):
+            plain = analyze_image(sample("garbage"))
+            hinted = analyze_image(sample("garbage"), filename_hint="my_pothole_photo.jpg")
+        self.assertFalse(hinted["filename_hint_used"])
+        self.assertEqual(hinted["category"], plain["category"])
+        self.assertEqual(hinted["confidence"], plain["confidence"])
 
     def test_matching_hint_raises_confidence_and_is_disclosed(self):
         plain = analyze_image(sample("pothole"))

@@ -1,0 +1,253 @@
+{
+  "description": "Real-world golden cases for CivicAI vision (see scripts/build_golden_set.py). Photos from Wikimedia Commons, re-encoded without metadata; licences below.",
+  "cases": [
+    {
+      "file": "pothole_with_pole_bihar.jpg",
+      "scenario": 1,
+      "description": "Huge pothole on a road with big potholes; an intact pole stands at the right.",
+      "text": "Huge potholes on the main road, a big crater full of water, vehicles are getting stuck.",
+      "expect": {
+        "fused_category": "pothole",
+        "image_not_category": "streetlight",
+        "no_defect_label": [
+          "fallen_pole",
+          "hanging_wire",
+          "damaged_transformer",
+          "broken_light"
+        ],
+        "is_emergency": false
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "Roads in Bihar have potholes.jpg",
+        "author": "Savant dev",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Roads_in_Bihar_have_potholes.jpg"
+      }
+    },
+    {
+      "file": "pothole_with_pole_kolkata.jpg",
+      "scenario": 1,
+      "description": "Potholed road with people, signs and a pole in the frame.",
+      "text": "Many potholes on the road outside the airport.",
+      "expect": {
+        "image_category": "pothole",
+        "fused_category": "pothole",
+        "image_not_category": "streetlight",
+        "is_emergency": false
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "Potholed road outside Kolkata Airport.jpg",
+        "author": "Slyronit",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Potholed_road_outside_Kolkata_Airport.jpg"
+      }
+    },
+    {
+      "file": "fallen_pole_wires_florida.jpg",
+      "scenario": 2,
+      "description": "Power pole fallen across a road with its wires.",
+      "text": "Electric pole has fallen on the road and the wires are lying across it.",
+      "expect": {
+        "image_category": "streetlight",
+        "fused_category": "streetlight",
+        "is_emergency": true
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "Wilma-florida-fallen-power-pole.jpg",
+        "author": "No machine-readable author provided. Dtobias assumed (based on copyright claims).",
+        "license": "CC BY 2.5",
+        "license_url": "https://creativecommons.org/licenses/by/2.5",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Wilma-florida-fallen-power-pole.jpg"
+      }
+    },
+    {
+      "file": "collapsed_power_pole.jpg",
+      "scenario": 2,
+      "description": "Collapsed power pole lying on a slope.",
+      "text": "",
+      "expect": {
+        "image_category": "streetlight",
+        "is_emergency": true
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "Collapsed power pole.jpg",
+        "author": "HighVoltage 5576",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Collapsed_power_pole.jpg"
+      }
+    },
+    {
+      "file": "fallen_pole_field.jpg",
+      "scenario": 2,
+      "description": "Fallen wooden pole lying in grass.",
+      "text": "",
+      "expect": {
+        "image_category": "streetlight",
+        "is_emergency": true
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "Fallen telegraph pole - geograph.org.uk - 5407224.jpg",
+        "author": "Jonathan Wilkins",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Fallen_telegraph_pole_-_geograph.org.uk_-_5407224.jpg"
+      }
+    },
+    {
+      "file": "downed_pole_townsville.jpg",
+      "scenario": 2,
+      "description": "Downed power pole and lines on a street.",
+      "text": "Power pole and live wires down on our street after the storm.",
+      "expect": {
+        "fused_category": "streetlight",
+        "is_emergency": true
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "Downed power pole and lines on Hugh Street in Townsville.jpg",
+        "author": "Rob and Stephanie Levy from Townsville, Australia",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Downed_power_pole_and_lines_on_Hugh_Street_in_Townsville.jpg"
+      }
+    },
+    {
+      "file": "burnt_transformer.jpg",
+      "scenario": 2,
+      "description": "Burnt transformer lying on the ground after a fire.",
+      "text": "",
+      "expect": {
+        "image_category": "streetlight",
+        "is_emergency": true
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "Transformer down burnt district Breezy Sandy jeh.jpg",
+        "author": "Jim.henderson",
+        "license": "CC0",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Transformer_down_burnt_district_Breezy_Sandy_jeh.jpg"
+      }
+    },
+    {
+      "file": "intact_poles_littleton.jpg",
+      "scenario": "negative",
+      "description": "Intact poles and power lines in a field - no defect.",
+      "text": "",
+      "expect": {
+        "image_category": "other",
+        "image_not_category": "streetlight",
+        "is_emergency": false,
+        "scene_object_any": [
+          "intact_pole",
+          "overhead_cables"
+        ]
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "Power lines at Littleton Down - geograph.org.uk - 424047.jpg",
+        "author": "Doug Lee",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Power_lines_at_Littleton_Down_-_geograph.org.uk_-_424047.jpg"
+      }
+    },
+    {
+      "file": "intact_poles_atticall.jpg",
+      "scenario": "negative",
+      "description": "Intact 11 kV line on poles - no defect.",
+      "text": "",
+      "expect": {
+        "image_category": "other",
+        "image_not_category": "streetlight",
+        "is_emergency": false
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "11kV power lines at Atticall - geograph.org.uk - 4636078.jpg",
+        "author": "Eric Jones",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:11kV_power_lines_at_Atticall_-_geograph.org.uk_-_4636078.jpg"
+      }
+    },
+    {
+      "file": "intact_poles_tobercorran.jpg",
+      "scenario": "negative",
+      "description": "Intact 11 kV line along a road - no defect.",
+      "text": "",
+      "expect": {
+        "image_category": "other",
+        "image_not_category": "streetlight",
+        "is_emergency": false
+      },
+      "synthetic": false,
+      "credit": {
+        "title": "11kv power lines east of Tobercorran Road - geograph.org.uk - 3860444.jpg",
+        "author": "Eric Jones",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:11kv_power_lines_east_of_Tobercorran_Road_-_geograph.org.uk_-_3860444.jpg"
+      }
+    },
+    {
+      "file": "pothole_with_transformer.jpg",
+      "scenario": 3,
+      "synthetic": true,
+      "description": "Composite: Kolkata pothole photo with the burnt-transformer photo in the upper right.",
+      "text": "",
+      "expect": {
+        "categories_include": [
+          "pothole",
+          "streetlight"
+        ]
+      },
+      "credit": {
+        "derived_from": [
+          "pothole_with_pole_kolkata.jpg",
+          "burnt_transformer.jpg"
+        ]
+      }
+    },
+    {
+      "file": "pothole_blurred.jpg",
+      "scenario": 4,
+      "synthetic": true,
+      "description": "Kolkata pothole photo degraded (blurry).",
+      "text": "",
+      "expect": {
+        "quality_retake": "blurry",
+        "needs_review": true
+      },
+      "credit": {
+        "derived_from": [
+          "pothole_with_pole_kolkata.jpg"
+        ]
+      }
+    },
+    {
+      "file": "pothole_night.jpg",
+      "scenario": 4,
+      "synthetic": true,
+      "description": "Kolkata pothole photo degraded (too_dark).",
+      "text": "",
+      "expect": {
+        "quality_retake": "too_dark",
+        "needs_review": true
+      },
+      "credit": {
+        "derived_from": [
+          "pothole_with_pole_kolkata.jpg"
+        ]
+      }
+    }
+  ]
+}

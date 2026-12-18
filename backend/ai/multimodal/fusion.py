@@ -38,7 +38,7 @@ from ..config import CIVIC_CLASSES, DEMO_DISCLAIMER
 
 logger = logging.getLogger("ai.multimodal")
 
-FUSION_VERSION = "late-fusion-linear-pool-1.0"
+FUSION_VERSION = "late-fusion-linear-pool-1.1"
 FUSION_METHOD = "Confidence-weighted late fusion (linear opinion pool)"
 DEFAULT_FUSION_CONFIG = {
     "image_weight": 0.55,
@@ -46,7 +46,13 @@ DEFAULT_FUSION_CONFIG = {
     "min_confidence": 0.30,
     "reported_weight": 0.12,  # citizen-selected category prior
     "location_weight": 0.08,  # nearby-complaint category prior (maximum)
+    "auto_route_min_confidence": 0.75,  # confidence gate: route automatically only above this ...
+    "auto_route_min_margin": 0.20,      # ... and this far ahead of the runner-up; otherwise admin triage
 }
+#: Defect-free image conflict: a confident description (>= CONFIDENT_MODALITY) beats an image whose top category
+#: has no defect region behind it (e.g. an intact pole in a pothole photo); the image's say is cut to this.
+NO_DEFECT_IMAGE_FACTOR = 0.25
+IMAGE_DEFECT_MIN_CONFIDENCE = 0.35
 BLURRY_IMAGE_FACTOR = 0.6
 DARK_IMAGE_FACTOR = 0.7
 DARKNESS_EXPECTED_CLASSES = frozenset({"streetlight"})
@@ -74,6 +80,8 @@ class _Evidence:
     reliability: float = 1.0
     is_demo: bool = False
     notes: list = field(default_factory=list)
+    #: categories with a defect region (vision results with ``detections``); None = not reported (legacy)
+    defect_categories: frozenset | None = None
 
 
 def _unit(value, default=None):
@@ -188,7 +196,12 @@ def _evidence(name, result, universe):
                 notes.append("the demo image heuristic is not confident")
             else:
                 notes.append("the demo image heuristic is unreliable on real street photos")
-    return _Evidence(name, category, confidence, distribution, reliability, is_demo, notes)
+    defects = None
+    if name == "image" and isinstance(result.get("detections"), list):
+        defects = frozenset(d.get("category") for d in result["detections"]
+                            if isinstance(d, dict) and d.get("is_defect", True)
+                            and (_unit(d.get("confidence"), 0.0) or 0.0) >= IMAGE_DEFECT_MIN_CONFIDENCE)
+    return _Evidence(name, category, confidence, distribution, reliability, is_demo, notes, defects)
 
 
 def _location_distribution(location_prior, universe):
@@ -198,7 +211,7 @@ def _location_distribution(location_prior, universe):
     return distribution
 
 
-def _modality_weights(image, text, cfg, mass):
+def _modality_weights(image, text, cfg, mass, floor=True):
     """Split the modality mass between image and text (confidence x reliability, trust floor)."""
     if image and text:
         a = cfg["image_weight"] * image.confidence * image.reliability
@@ -207,7 +220,8 @@ def _modality_weights(image, text, cfg, mass):
             share = a / (a + b)
         else:
             share = cfg["image_weight"] / (cfg["image_weight"] + cfg["text_weight"])
-        share = min(1.0 - MIN_MODALITY_SHARE, max(MIN_MODALITY_SHARE, share))
+        if floor:
+            share = min(1.0 - MIN_MODALITY_SHARE, max(MIN_MODALITY_SHARE, share))
         return mass * share, mass * (1.0 - share)
     if image:
         return mass, 0.0
@@ -327,7 +341,14 @@ def fuse_predictions(image_result=None, text_result=None, *, reported_category=N
             evidence_factor = 1.0 - math.exp(-max(0.0, float(location_prior_count)) / LOCATION_PRIOR_SATURATION)
         w_location = cfg["location_weight"] * evidence_factor
     mass = 1.0 - w_reported - w_location
-    w_image, w_text = _modality_weights(image, text, cfg, mass)
+    text_preferred = bool(
+        image and text and image.category != text.category and text.confidence >= CONFIDENT_MODALITY
+        and image.defect_categories is not None and image.category not in image.defect_categories
+    )
+    if text_preferred:
+        image.reliability *= NO_DEFECT_IMAGE_FACTOR
+        image.notes.append("no defect region supports its top category, so the description decides")
+    w_image, w_text = _modality_weights(image, text, cfg, mass, floor=not text_preferred)
 
     fused = {c: 0.0 for c in universe}
     for evidence, weight in ((image, w_image), (text, w_text)):
@@ -368,13 +389,22 @@ def fuse_predictions(image_result=None, text_result=None, *, reported_category=N
     review_reasons = []
     if agreement == "none":
         review_reasons.append("no image or text evidence was available")
-    if agreement == "disagree" and image.confidence > CONFIDENT_MODALITY and text.confidence > CONFIDENT_MODALITY:
+    if (agreement == "disagree" and not text_preferred and image.confidence > CONFIDENT_MODALITY
+            and text.confidence > CONFIDENT_MODALITY):
         review_reasons.append("image and text are both confident but disagree")
     if len(ranked) > 1 and margin < MIN_TOP2_MARGIN:
         review_reasons.append(f"the top two categories are less than {round(MIN_TOP2_MARGIN * 100)} points apart")
     if confidence < cfg["min_confidence"]:
         review_reasons.append(f"fused confidence is below the {_pct(cfg['min_confidence'])} minimum")
 
+    gate_reasons = list(review_reasons)
+    if confidence < cfg["auto_route_min_confidence"]:
+        gate_reasons.append(f"confidence {_pct(confidence)} is below the {_pct(cfg['auto_route_min_confidence'])} "
+                            "auto-routing threshold")
+    if len(ranked) > 1 and margin < cfg["auto_route_min_margin"]:
+        gate_reasons.append(f"the runner-up is within {_pct(cfg['auto_route_min_margin'])}")
+    if image is not None and isinstance(image_result, dict) and image_result.get("quality_gate", {}).get("retake"):
+        gate_reasons.append("the photo should be retaken")
     location_top = min(universe, key=lambda c: (-location[c], order[c])) if location else None
     explanation = _explain(image, text, agreement, top, confidence, label, reported, w_reported, location_top,
                            w_location, review_reasons)
@@ -396,4 +426,9 @@ def fuse_predictions(image_result=None, text_result=None, *, reported_category=N
         "explanation": explanation,
         "method": FUSION_METHOD,
         "version": FUSION_VERSION,
+        "text_preferred": text_preferred,
+        "auto_route": not gate_reasons,
+        "routing_decision": "auto" if not gate_reasons else "triage",
+        "gate_reasons": list(dict.fromkeys(gate_reasons)),
+        "gate": {"min_confidence": cfg["auto_route_min_confidence"], "min_margin": cfg["auto_route_min_margin"]},
     }

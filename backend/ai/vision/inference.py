@@ -26,6 +26,9 @@ from . import postprocessing as post
 from .model import get_demo_model, get_vision_model, mark_inference_failure
 from .preprocessing import image_quality, load_image, resize_for_model, to_gray
 from .scene import detect_scene
+from . import structured as st
+from .calibration import calibrate
+from .quality import assess_quality, enhance_low_light, needs_enhancement, no_issue_visible
 
 logger = logging.getLogger("ai.vision.inference")
 
@@ -61,7 +64,11 @@ def analyze_image(image, *, filename_hint=None, categories=None):
     started = time.perf_counter()
     img = load_image(image)
     quality = image_quality(img)
+    gate = assess_quality(img, quality)
     work = resize_for_model(img)
+    enhanced = needs_enhancement(quality)
+    if enhanced:   # CLAHE low-light enhancement (night / deep shadow); quality metrics stay those of the original
+        work = enhance_low_light(work)
 
     model, fallback_reason = get_vision_model()
     try:
@@ -78,13 +85,17 @@ def analyze_image(image, *, filename_hint=None, categories=None):
     hint = visual = None
     if model.is_demo:
         probs = post.cap_confidence(probs, vcfg.DEMO_CONFIDENCE_CAP)
-        hint_slug, keyword = post.filename_hint_class(filename_hint, categories)
+        # A citizen's file name is not evidence: hints only when explicitly enabled (offline demos / evaluation).
+        hint_slug, keyword = (post.filename_hint_class(filename_hint, categories)
+                              if vcfg.filename_hints_enabled() else (None, None))
         if hint_slug:
             image_only = post.top_class(probs)
             probs = post.apply_filename_hint(probs, hint_slug)
             hint = (hint_slug, keyword)
             if post.top_class(probs)[0] != image_only[0]:   # the hint changed the decision: say so
                 visual = (*image_only, _evidence(raw, image_only[0], categories))
+    raw_confidence = post.top_class(probs)[1]
+    probs, calibration = calibrate(probs, model.version, is_demo=bool(model.is_demo))
     category, confidence = post.top_class(probs)
     scene = detect_scene(work)
 
@@ -99,6 +110,24 @@ def analyze_image(image, *, filename_hint=None, categories=None):
     )
     if scene["status"] == "ok":
         explanation = f"{explanation} {scene['summary']}".strip()
+
+    regional = bool(getattr(model, "regional", False)) and "scene_objects" in raw
+    detections = st.build_detections(raw["detections"], objects, work.shape, regional=regional)
+    if category == vcfg.FALLBACK_CLASS:
+        detections = [d for d in detections if d["confidence"] >= st.SECONDARY_MIN_CONFIDENCE]
+    scene_objects = st.build_scene_objects(raw.get("scene_objects"), scene, work.shape)
+    secondary = st.secondary_categories(detections, category)
+    is_emergency, emergency_reasons, safety = st.emergency_assessment(detections, category, secondary)
+    if category == vcfg.FALLBACK_CLASS and not detections:
+        gate = {**gate, "issues": gate["issues"] + [no_issue_visible()], "ok": False}
+    needs_review, review_reasons, margin = st.review_assessment(probs, confidence, gate, category, detections,
+                                                                is_demo=bool(model.is_demo))
+    if secondary:
+        names = ", ".join(post.class_label(s["category"], categories) for s in secondary)
+        explanation = f"{explanation} Also visible: {names}.".strip()
+    context = sorted({o["name"] for o in scene_objects if o["source"] == "clip"})
+    if context:
+        explanation = f"{explanation} Context only, not counted as issues: {', '.join(context)}.".strip()
     return {
         "category": category,
         "confidence": round(confidence, 4),
@@ -118,6 +147,22 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         "filename_hint_used": hint is not None,
         "model_scores": raw["scores"],
         "scene": scene,
+        # --- structured multi-label result (see ai.vision.structured) ---
+        "detections": detections,
+        "scene_objects": scene_objects,
+        "primary_category": category,
+        "secondary_categories": secondary,
+        "is_emergency": is_emergency,
+        "emergency_reasons": emergency_reasons,
+        "safety_message": safety,
+        "needs_review": needs_review,
+        "review_reasons": review_reasons,
+        "margin": margin,
+        "quality_gate": gate,
+        "raw_confidence": round(raw_confidence, 4),
+        "calibration": calibration,
+        "enhanced": bool(enhanced),
+        "tta": bool(raw.get("tta", False)),
     }
 
 

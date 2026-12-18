@@ -39,6 +39,7 @@ from . import config as vcfg
 from . import postprocessing as post
 from .heuristics import extract_features
 from .preprocessing import bgr_to_pil, letterbox
+from .regions import REGION_MODEL_VERSION, RegionAnalyzer
 from .scene import describe as scene_describe
 
 logger = logging.getLogger("ai.vision.model")
@@ -173,16 +174,34 @@ class CLIPZeroShotModel:
     key = "clip"
     display_name = "CLIP zero-shot classifier"
     is_demo = False
-    approximate_boxes = True
 
     def __init__(self, encoder):
         self.encoder = encoder
-        self.version = f"clip-zero-shot:{ai_config.CLIP_MODEL}"
-        self.technique = f"CLIP zero-shot classification ({ai_config.CLIP_MODEL})"
         self.framework = _package_label("sentence-transformers", "sentence-transformers")
         self.vocabulary = tuple(vcfg.VISION_CLASSES)
         self._text_cache: dict[str, np.ndarray] = {}
         self._lock = threading.Lock()
+        self._regions = None
+
+    @property
+    def regional(self) -> bool:
+        return vcfg.regions_enabled()
+
+    @property
+    def version(self) -> str:
+        if self.regional:
+            return f"{REGION_MODEL_VERSION}:{ai_config.CLIP_MODEL}"
+        return f"clip-zero-shot:{ai_config.CLIP_MODEL}"
+
+    @property
+    def technique(self) -> str:
+        if self.regional:
+            return f"CLIP region analysis ({ai_config.CLIP_MODEL}, full photo + 9 tiles, defect vs intact prompts)"
+        return f"CLIP zero-shot classification ({ai_config.CLIP_MODEL})"
+
+    @property
+    def approximate_boxes(self) -> bool:
+        return True
 
     @staticmethod
     def class_prompts(categories=None) -> dict[str, list[str]]:
@@ -227,6 +246,32 @@ class CLIPZeroShotModel:
         return np.asarray(vector, dtype=np.float32).reshape(-1)
 
     def predict(self, img: np.ndarray, *, categories=None) -> dict:
+        if self.regional:
+            return self.predict_regions(img, categories=categories)
+        return self.predict_whole(img, categories=categories)
+
+    def predict_regions(self, img: np.ndarray, *, categories=None) -> dict:
+        """Region-based multi-label analysis (:mod:`ai.vision.regions`)."""
+        if self._regions is None:
+            self._regions = RegionAnalyzer(self.encoder)
+        custom = self.class_prompts(categories)
+        result = self._regions.analyze(img, categories=categories, custom_prompts=custom,
+                                       tta=vcfg.tta_enabled())
+        detections = [{"label": r["label"], "confidence": r["confidence"], "box": r["box"], "defect": r["defect"],
+                       "centrality": r["centrality"], "crop": r["crop"]} for r in result["regions"]]
+        return {
+            "label_probs": result["label_probs"],
+            "detections": detections,
+            "scores": result["label_scores"],
+            "evidence": result["evidence"],
+            "scene_objects": result["scene_objects"],
+            "context_scores": result["context_scores"],
+            "crops": result["crops"],
+            "tta": result["tta"],
+        }
+
+    def predict_whole(self, img: np.ndarray, *, categories=None) -> dict:
+        """Legacy technique: one letterboxed embedding of the whole photo (kept for shadow comparison)."""
         slugs, text = self.class_embeddings(self.class_prompts(categories))
         similarities = text @ self.encode_image(img)
         probs = post.softmax(dict(zip(slugs, vcfg.CLIP_LOGIT_SCALE * similarities)), 1.0)

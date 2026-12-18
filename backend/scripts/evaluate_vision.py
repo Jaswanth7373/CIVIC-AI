@@ -37,6 +37,7 @@ if str(BACKEND_DIR) not in sys.path:
 from ai.config import CIVIC_CLASSES, get_model_mode  # noqa: E402
 from ai.vision import analyze_image  # noqa: E402
 from ai.vision.postprocessing import box_iou  # noqa: E402
+from ai.vision import calibration as calib  # noqa: E402
 
 IMAGES_DIR = BACKEND_DIR / "sample_data" / "images"
 OUTPUT = BACKEND_DIR / "sample_data" / "vision_eval.json"
@@ -60,6 +61,21 @@ def load_samples(images_dir: Path, include_unchanged: bool) -> list[dict]:
     return [s for s in samples if s["path"].is_file()]
 
 
+def split_samples(samples: list[dict], split: str) -> list[dict]:
+    """Deterministic split: per class, sorted by file name, even positions = "dev" (tuning / calibration),
+    odd positions = "test" (reporting only). "all" = everything."""
+    if split == "all":
+        return samples
+    by_class: dict[str, list] = {}
+    for sample in samples:
+        by_class.setdefault(sample["label"], []).append(sample)
+    keep = []
+    for items in by_class.values():
+        items.sort(key=lambda s: s["file"])
+        keep += [s for i, s in enumerate(items) if (i % 2 == 0) == (split == "dev")]
+    return keep
+
+
 def evaluate(samples: list[dict]) -> dict:
     predictions = []
     for sample in samples:
@@ -75,6 +91,13 @@ def evaluate(samples: list[dict]) -> dict:
             "confidence": result["confidence"], "iou": None if iou is None else round(iou, 3), "localised": localised,
             "processing_time_ms": result["processing_time_ms"], "model_version": result["model_version"],
             "is_demo": result["is_demo"], "fallback_reason": result["fallback_reason"],
+            "raw_probabilities": {k: v for k, v in result["probabilities"].items()},
+            "raw_confidence": result.get("raw_confidence", result["confidence"]),
+            "calibrated": bool(result.get("calibration")),
+            "needs_review": result.get("needs_review"), "margin": result.get("margin"),
+            "secondary": [s["category"] for s in result.get("secondary_categories") or []],
+            "is_emergency": result.get("is_emergency"),
+            "quality_issues": [i["code"] for i in (result.get("quality_gate") or {}).get("issues", [])],
         })
     return summarise(predictions)
 
@@ -125,8 +148,19 @@ def summarise(predictions: list[dict]) -> dict:
         "localisation": {"mean_iou": mean(ious), "iou_at_least_0_5": mean([1.0 if v >= 0.5 else 0.0 for v in ious]),
                          "evaluated": len(ious), "without_box": sum(1 for p in correct if p["localised"] is False)},
         "mean_processing_ms": mean([p["processing_time_ms"] for p in predictions]),
+        "ece": calib.expected_calibration_error([(p["confidence"], p["predicted"] == p["label"]) for p in predictions]),
+        "auto_route": _auto_route(predictions),
         "predictions": predictions,
     }
+
+
+def _auto_route(predictions):
+    """Image-only gate (confidence >= 0.75 and margin >= 0.20): how many photos would be auto-routed and how
+    many of those are right. (The live gate runs after fusion with the text; this is the photo alone.)"""
+    auto = [p for p in predictions if p.get("needs_review") is False]
+    right = sum(1 for p in auto if p["predicted"] == p["label"])
+    return {"auto_routed": len(auto), "coverage": round(len(auto) / len(predictions), 3) if predictions else 0.0,
+            "precision": round(right / len(auto), 3) if auto else None, "to_review": len(predictions) - len(auto)}
 
 
 def print_report(report: dict) -> None:
@@ -154,6 +188,10 @@ def print_report(report: dict) -> None:
                  if loc["without_box"] else ""))
     print(f"Mean confidence: correct {report['mean_confidence_correct']}, wrong {report['mean_confidence_wrong']}; "
           f"mean processing time {report['mean_processing_ms']} ms/image")
+    auto = report["auto_route"]
+    print(f"ECE (calibration error): {report['ece']}; image-only auto-route: {auto['auto_routed']} of "
+          f"{report['images']} (coverage {auto['coverage']:.0%}), precision {auto['precision']}; "
+          f"{auto['to_review']} to human review")
     wrong = [p for p in report["predictions"] if p["predicted"] != p["label"]]
     if wrong:
         print("\nMisclassified:")
@@ -169,15 +207,35 @@ def main(argv=None) -> int:
                         help="also evaluate the re-shot 'unchanged' images (same labels, different camera/light)")
     parser.add_argument("--min-accuracy", type=float, default=0.0,
                         help="exit with status 1 when the accuracy is below this value (for CI)")
+    parser.add_argument("--split", choices=("all", "dev", "test"), default="all",
+                        help="dev = even files per class (tuning / calibration), test = odd files (reporting)")
+    parser.add_argument("--fit-calibration", action="store_true",
+                        help="fit temperature scaling on these samples (use --split dev) and save it")
     args = parser.parse_args(argv)
 
-    samples = load_samples(args.images, args.include_unchanged)
+    samples = split_samples(load_samples(args.images, args.include_unchanged), args.split)
     if not samples:
         print(f"No sample images found in {args.images}. Run scripts/generate_sample_images.py first.")
         return 1
     started = time.perf_counter()
     report = evaluate(samples)
     report["wall_time_s"] = round(time.perf_counter() - started, 1)
+    report["split"] = args.split
+    if args.fit_calibration:
+        if any(p["calibrated"] for p in report["predictions"]):
+            print("Predictions are already calibrated; remove the model's entry from calibration.json first.")
+            return 1
+        pairs = [(p["raw_probabilities"], p["label"]) for p in report["predictions"]]
+        temperature = calib.fit_temperature(pairs)
+        after = [(max(calib.apply_temperature(pr, temperature).values()),
+                  max(pr, key=pr.get) == label) for pr, label in pairs]
+        entry = {"method": "temperature", "temperature": temperature, "fitted_on": len(pairs),
+                 "split": args.split, "ece_before": report["ece"],
+                 "ece_after": calib.expected_calibration_error(after),
+                 "fitted_at": report["generated_at"], "images": str(args.images.name)}
+        path = calib.save_entry(report["model_version"], entry)
+        print(f"Calibration for {report['model_version']}: T={temperature}, ECE {entry['ece_before']} -> "
+              f"{entry['ece_after']} (on the fitting split) -> {path}")
     print_report(report)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8", newline="\n")

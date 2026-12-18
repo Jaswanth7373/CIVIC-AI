@@ -32,6 +32,7 @@ from .geospatial import assess_location_risk
 from .multimodal import FUSION_VERSION, fuse_predictions
 from .priority.priority_rules import public_impact_from_text
 from .severity import predict_severity
+from .vision.defects import TEXT_EMERGENCY_TERMS, safety_message
 
 logger = logging.getLogger("ai.pipeline")
 
@@ -146,6 +147,33 @@ def _text_detail(text_result, categories):
               f"({_pct(text_result.get('confidence'))})")
     keywords = [str(k) for k in (text_result.get("keywords") or [])[:5]]
     return detail + (f"; keywords: {', '.join(keywords)}." if keywords else ".")
+
+
+def assess_emergency(vision, text_result, fusion):
+    """``{"is_emergency", "reasons", "safety_message", "sources"}`` from the photo and the description.
+
+    Image: a visible emergency defect (fallen pole, downed wire, burning transformer, open manhole, major flooding,
+    fire) - see ai.vision.structured. Text: a critical hazard term in the description ("live wire", "open
+    manhole", "fire", "gas leak" ...). Either is enough: a false alarm costs a phone call, a missed live wire
+    can cost a life.
+    """
+    reasons, sources = [], []
+    if isinstance(vision, dict) and vision.get("is_emergency"):
+        reasons += [f"photo: {r}" for r in vision.get("emergency_reasons") or []]
+        sources.append("image")
+    hazards = []
+    if isinstance(text_result, dict):
+        signals = text_result.get("signals") or {}
+        hazards = [t for t in signals.get("critical_hazards") or [] if t in TEXT_EMERGENCY_TERMS]
+        lowered = str(text_result.get("text") or text_result.get("clean_text") or "").lower()
+        hazards += [t for t in ("gas leak", "gas leakage", "sparking", "sparks") if t in lowered and t not in hazards]
+    if hazards:
+        reasons.append("description mentions: " + ", ".join(hazards))
+        sources.append("text")
+    category = (fusion or {}).get("category") or (vision or {}).get("category") or "other"
+    is_emergency = bool(reasons)
+    return {"is_emergency": is_emergency, "reasons": reasons, "sources": sources,
+            "safety_message": safety_message(category) if is_emergency else ""}
 
 
 def run_analysis(*, text, latitude, longitude, image=None, filename=None, address="", reported_category=None,
@@ -299,6 +327,7 @@ def run_analysis(*, text, latitude, longitude, image=None, filename=None, addres
     steps.add("severity", "done", started,
               f"{severity['severity'].capitalize()} severity ({severity['score']}/100): {severity['reason']}")
 
+    emergency = assess_emergency(vision, text_result, fusion)
     modality_results = [r for r in (vision, text_result) if isinstance(r, dict)]
     fallback_reasons = []
     for name, result in (("vision", vision), ("text", text_result)):
@@ -313,6 +342,7 @@ def run_analysis(*, text, latitude, longitude, image=None, filename=None, addres
         "nearby_count": len(nearby),
         "frequency_count": frequency_count,
         "public_impact": public_impact_from_text(text_result),
+        "emergency": emergency,
         "location_prior": location_prior,
         "mode": mode,
         "is_demo": mode == "demo" or any(bool(r.get("is_demo")) for r in modality_results),
