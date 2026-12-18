@@ -90,6 +90,46 @@ services:
         value: "48"
       - key: CHANNEL_REDIS_URL
         sync: false
+      - key: METRICS_TOKEN
+        sync: false # optional: Bearer token for a Prometheus scraper of /api/metrics/
+      - key: SENTRY_DSN
+        sync: false # optional: needs sentry-sdk (backend/requirements-deploy.txt)
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      - key: SENTRY_TRACES_SAMPLE_RATE
+        value: "0"
+      - key: LOG_FORMAT
+        value: text
+      - key: READY_QUEUE_MAX_AGE_SECONDS
+        value: "300"
+      # --- Data retention (DPDP) ---
+      - key: JOB_RETENTION_DAYS
+        value: "30"
+      - key: NOTIFICATION_RETENTION_DAYS
+        value: "180"
+      - key: AUDIT_IP_RETENTION_DAYS
+        value: "90"
+      - key: RETENTION_INTERVAL_MINUTES
+        value: "1440"
+      # --- Scale-out (optional) ---
+      - key: REDIS_CACHE_URL
+        sync: false
+      - key: PUBLIC_STATS_CACHE_SECONDS
+        value: "60"
+      - key: STORAGE_BACKEND
+        value: local # s3 needs django-storages[s3] and the AWS_* values below
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_S3_REGION_NAME
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_QUERYSTRING_EXPIRE
+        value: "3600"
       - key: TEXT_REVIEW_CONFIDENCE
         value: "0.45"
       - key: TEXT_REVIEW_MARGIN
