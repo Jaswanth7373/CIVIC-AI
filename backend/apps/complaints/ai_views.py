@@ -202,7 +202,18 @@ def classify_inputs(image, description, *, categories, config, use_filename_hint
         "is_demo": mode == "demo" or any(bool(result.get("is_demo")) for result in (vision_result, text_result)
                                          if result),
         "mode": mode,
+        "emergency": _emergency(vision_result, text_result, fusion),
     }
+
+
+def _emergency(vision_result, text_result, fusion):
+    """Photo + description emergency check (the report form shows the safety advice before submitting)."""
+    from ai.pipeline import assess_emergency
+
+    try:
+        return assess_emergency(vision_result, text_result, fusion)
+    except Exception:   # advisory only: never fail a preview because of it
+        return None
 
 
 class ClassifyView(AIEndpoint):

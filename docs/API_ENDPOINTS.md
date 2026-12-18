@@ -146,7 +146,7 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | POST | /api/ai/analyze/ | A | Full analysis preview (vision, text, fusion, location risk, severity, priority, duplicates, department, recommended officer, steps); nothing is stored. Throttle `ai`. |
-| POST | /api/ai/classify/ | A | `{image?, description?}` → `{vision, text, fusion, category, is_demo, mode}`. Throttle `ai`. |
+| POST | /api/ai/classify/ | A | `{image?, description?}` → `{vision, text, fusion, category, is_demo, mode, emergency}` (vision carries the structured multi-label result: `detections` with boxes, `secondary_categories`, `quality_gate` retake advice, `needs_review`; `emergency {is_emergency, reasons, safety_message}`). Throttle `ai`. |
 | POST | /api/ai/priority/ | O/AD | `{complaint_id}` → recalculated PriorityBreakdown; or what-if inputs (+ optional `weights`) → engine output. Throttle `ai`. |
 | POST | /api/ai/duplicates/ | A | `{complaint_id}` → re-run detection, `[DuplicateLink]`; or multipart `{description, latitude, longitude, image?}` → similar complaints nearby. Throttle `ai`. |
 | POST | /api/ai/verify-resolution/ | O/AD | Multipart `{before_image, after_image, category?}` → verification engine output (nothing stored); or `{complaint_id}` → stored Verification. Throttle `ai`. |

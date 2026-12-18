@@ -26,7 +26,7 @@
  * the step simply changes.
  */
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, MapPinPlus, Route, ScanSearch } from 'lucide-react'
+import { ArrowLeft, Link2, MapPinPlus, Route, ScanSearch, UserCheck } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIScanOverlay } from '@/components/ai/AIScanOverlay'
 import { AnalysisProgress } from '@/components/complaints/AnalysisProgress'
@@ -45,6 +45,7 @@ import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 import { complaintPath, trackingPath } from './components/complaintHelpers'
 import { ReportRail } from './components/report/ReportRail'
 import { ReportStepper } from './components/report/ReportStepper'
+import { EmergencyBanner } from './components/report/PhotoInsights'
 import { DetailsStep, LocationStep, PhotoStep, ReviewStep } from './components/report/ReportSteps'
 import {
   REPORT_STEPS,
@@ -153,11 +154,23 @@ export default function SubmitComplaint() {
 
   const handleImage = useCallback(
     (file) => {
-      setForm((current) => ({ ...current, image: file }))
+      // A different photo may show different issues: the linked-complaint ticks belong to the old one.
+      setForm((current) => ({ ...current, image: file, linkedCategories: [], extraImages: file ? current.extraImages : [] }))
       clearErrors('image')
     },
     [clearErrors],
   )
+
+  const handleExtraImages = useCallback((files) => {
+    setForm((current) => ({ ...current, extraImages: files }))
+  }, [])
+
+  const toggleLinked = useCallback((slug, checked) => {
+    setForm((current) => {
+      const rest = (current.linkedCategories ?? []).filter((item) => item !== slug)
+      return { ...current, linkedCategories: checked ? [...rest, slug].slice(0, 3) : rest }
+    })
+  }, [])
 
   const handlePosition = useCallback(
     (position) => {
@@ -238,7 +251,11 @@ export default function SubmitComplaint() {
     setRevealed(0)
     setTiming({ startedAt: Date.now(), endedAt: null })
     try {
-      const created = await complaintService.create(buildComplaintFormData(form))
+      const suggestedCategory = suggestion.status === 'done' ? suggestion.result?.category?.slug : undefined
+      // The same key on every retry of this report: the server files it once and replays the result.
+      const created = await complaintService.create(buildComplaintFormData(form, { suggestedCategory }), {
+        headers: { 'Idempotency-Key': form.requestId },
+      })
       setTiming((current) => ({ ...current, endedAt: Date.now() }))
       setResult(created)
       setPhase('done')
@@ -284,6 +301,8 @@ export default function SubmitComplaint() {
     const analysis = result?.analysis
     const department = analysis?.summary?.department?.name
     const steps = Array.isArray(analysis?.steps) ? analysis.steps : []
+    const summary = analysis?.summary ?? {}
+    const linked = Array.isArray(summary.linked_complaints) ? summary.linked_complaints : []
     // The scan locks on when the replay shows the step that read the evidence (image, or text without a photo).
     const lockStep = steps.findIndex((step) => step.key === (photoUrl ? 'image_analysis' : 'text_analysis'))
     const locked =
@@ -312,7 +331,27 @@ export default function SubmitComplaint() {
               endedAt={timing.endedAt}
             />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-4">
+            {phase === 'done' && summary.is_emergency ? (
+              <EmergencyBanner
+                emergency={{ is_emergency: true, reasons: summary.emergency_reasons, safety_message: summary.safety_message }}
+              />
+            ) : null}
+            {phase === 'done' && summary.routing_decision === 'triage' && !summary.is_emergency ? (
+              <Alert tone="info" icon={UserCheck} title="A person will check where this goes">
+                The AI was not sure enough to send this to a department on its own, so an administrator will review
+                it and route it, usually within a few hours. Nothing else is needed from you.
+              </Alert>
+            ) : null}
+            {phase === 'done' && linked.length ? (
+              <Alert tone="success" icon={Link2} title="Linked complaints filed">
+                {linked
+                  .map((item) => item.complaint_number || item.number || item.id)
+                  .filter(Boolean)
+                  .join(', ')}{' '}
+                {linked.length === 1 ? 'was' : 'were'} filed for the other issues you ticked.
+              </Alert>
+            ) : null}
             {submitting ? (
               <AnalysisProgress running />
             ) : analysis?.steps?.length ? (
@@ -403,6 +442,8 @@ export default function SubmitComplaint() {
                   <PhotoStep
                     form={form}
                     onImage={handleImage}
+                    onExtraImages={handleExtraImages}
+                    onToggleLinked={toggleLinked}
                     error={errors.image}
                     suggestion={suggestion}
                     categories={categories}

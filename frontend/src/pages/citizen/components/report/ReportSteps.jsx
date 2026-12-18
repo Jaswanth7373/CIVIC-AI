@@ -24,6 +24,7 @@ import { cn } from '@/utils/cn'
 import { formatDateTime, formatFileSize, formatPercent } from '@/utils/format'
 import { toRatio } from '@/components/ai/aiUtils'
 import { AISuggestion } from './AISuggestion'
+import { DetectionPreview, EmergencyBanner, ExtraPhotos, QualityAdvice, SecondaryIssues } from './PhotoInsights'
 import {
   ADDRESS_FIELDS,
   DESCRIPTION_MAX,
@@ -42,8 +43,23 @@ const PHOTO_TIPS = [
   { icon: ShieldCheck, text: 'Keep faces and number plates out of the frame where you can.' },
 ]
 
-export function PhotoStep({ form, onImage, error, suggestion, categories, onApplyCategory, accept, maxSizeMB }) {
+export function PhotoStep({
+  form,
+  onImage,
+  error,
+  suggestion,
+  categories,
+  onApplyCategory,
+  accept,
+  maxSizeMB,
+  onExtraImages,
+  onToggleLinked,
+}) {
   const chipProps = { suggestion, selected: form.category, onApply: onApplyCategory, categories }
+  const photoUrl = useObjectUrl(form.image)
+  // Only the answer for the current photo (a stale answer for a replaced photo is never shown).
+  const result = form.image && suggestion?.status !== 'idle' ? suggestion?.result : null
+  const vision = result?.vision
   return (
     // Container queries: next to the photo when the step itself is wide enough, under it otherwise (the
     // step is narrower on laptops, where the checklist rail takes a column).
@@ -70,6 +86,21 @@ export function PhotoStep({ form, onImage, error, suggestion, categories, onAppl
           </>
         ) : null}
       </div>
+      <EmergencyBanner emergency={result?.emergency} />
+      {vision ? <QualityAdvice gate={vision.quality_gate} /> : null}
+      {vision ? <DetectionPreview src={photoUrl} detections={vision.detections} categories={categories} /> : null}
+      {vision && onToggleLinked ? (
+        <SecondaryIssues
+          secondary={vision.secondary_categories}
+          primary={form.category || result?.category?.slug || vision.primary_category}
+          linked={form.linkedCategories ?? []}
+          onToggle={onToggleLinked}
+          categories={categories}
+        />
+      ) : null}
+      {form.image && onExtraImages ? (
+        <ExtraPhotos files={form.extraImages} onChange={onExtraImages} accept={accept} maxSizeMB={maxSizeMB} />
+      ) : null}
       <ul className="grid gap-2 rounded-xl bg-surface-2 px-4 py-3 text-xs text-ink-2 sm:grid-cols-3 sm:gap-4">
         {PHOTO_TIPS.map(({ icon: Icon, text }) => (
           <li key={text} className="flex items-start gap-2">
@@ -111,6 +142,7 @@ export function DetailsStep({ form, errors, onField, suggestion, categories, onA
         categories={categories}
         idleHint="Write at least 15 characters, or add a photo, and the AI suggests a category."
       />
+      <EmergencyBanner emergency={suggestion?.result?.emergency} />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField

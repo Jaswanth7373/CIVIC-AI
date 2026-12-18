@@ -1375,7 +1375,7 @@ class AIEndpointTests(ComplaintAPITestCase):
                 format="multipart",
             )
         self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(set(response.data), {"vision", "text", "fusion", "category", "is_demo", "mode"})
+        self.assertEqual(set(response.data), {"vision", "text", "fusion", "category", "is_demo", "mode", "emergency"})
         self.assertEqual(response.data["category"]["id"], self.pothole.pk)
         self.assertIs(response.data["is_demo"], True)
         self.assertEqual(response.data["fusion"], FUSION_RESULT)
@@ -1423,7 +1423,7 @@ class AIEndpointTests(ComplaintAPITestCase):
         if response.status_code == 503:
             self.skipTest(f"AI engines not implemented yet ({response.data['detail']})")
         self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(set(response.data), {"vision", "text", "fusion", "category", "is_demo", "mode"})
+        self.assertEqual(set(response.data), {"vision", "text", "fusion", "category", "is_demo", "mode", "emergency"})
         self.assertIn(response.data["mode"], ("demo", "production"))
         if response.data["category"] is not None:
             self.assertEqual(set(response.data["category"]), CATEGORY_MINI_KEYS)

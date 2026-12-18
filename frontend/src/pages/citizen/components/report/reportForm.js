@@ -15,6 +15,14 @@ export const DESCRIPTION_MAX = 2000
 export const TITLE_MAX = 160
 /** The live AI suggestion starts once there is a photo and/or this many characters of description. */
 export const SUGGEST_MIN_CHARS = 15
+/** Photos besides the main one (the API accepts five in total). */
+export const MAX_EXTRA_PHOTOS = 4
+
+/** A fresh idempotency key: a retried submission (flaky network, double tap) never files the report twice. */
+export function newRequestId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
 
 export const ADDRESS_FIELDS = Object.freeze([
   { key: 'address', label: 'Street address', maxLength: 255, autoComplete: 'street-address' },
@@ -90,6 +98,9 @@ export function emptyAddress() {
 export function initialReport(now = new Date()) {
   return {
     image: null,
+    extraImages: [],
+    linkedCategories: [],
+    requestId: newRequestId(),
     description: '',
     title: '',
     category: '',
@@ -154,10 +165,19 @@ export function stepForErrors(fieldErrors) {
 }
 
 /** Multipart body for POST /api/complaints/ (empty optional fields are left out). */
-export function buildComplaintFormData(form) {
+export function buildComplaintFormData(form, { suggestedCategory } = {}) {
   const data = new FormData()
   data.append('description', form.description.trim())
-  if (form.image) data.append('image', form.image, form.image.name || 'photo.jpg')
+  if (form.image) {
+    data.append('image', form.image, form.image.name || 'photo.jpg')
+    ;(form.extraImages ?? []).slice(0, MAX_EXTRA_PHOTOS).forEach((file, index) => {
+      data.append('images', file, file.name || `photo-${index + 2}.jpg`)
+    })
+  }
+  ;(form.linkedCategories ?? []).slice(0, 3).forEach((slug) => data.append('linked_categories', slug))
+  if (form.requestId) data.append('client_request_id', form.requestId)
+  // What the AI suggested: if the citizen chose a different category, the difference is a training label.
+  if (suggestedCategory) data.append('ai_suggested_category', suggestedCategory)
   if (form.position) {
     data.append('latitude', String(form.position.lat))
     data.append('longitude', String(form.position.lng))
