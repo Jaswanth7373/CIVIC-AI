@@ -6,6 +6,7 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
+from .jurisdiction_views import JurisdictionListView, JurisdictionLookupView
 from .views import CategoryViewSet, DepartmentViewSet, RoutingView
 
 router = SimpleRouter(trailing_slash=True)
@@ -14,5 +15,7 @@ router.register("categories", CategoryViewSet, basename="category")
 
 urlpatterns = [
     path("departments/routing/", RoutingView.as_view(), name="department-routing"),
+    path("jurisdictions/", JurisdictionListView.as_view(), name="jurisdiction-list"),
+    path("jurisdictions/lookup/", JurisdictionLookupView.as_view(), name="jurisdiction-lookup"),
     *router.urls,
 ]

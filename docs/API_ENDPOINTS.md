@@ -99,6 +99,8 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | DELETE | /api/departments/{id}/ | AD | Deactivate when it still has complaints or officers, otherwise delete. |
 | GET | /api/departments/routing/ | A | Routing table `[{category, department, secondary_department}]`. |
 | PUT | /api/departments/routing/ | AD | `{mappings: [{category, department, secondary_department}]}` → the updated table. |
+| GET | /api/jurisdictions/ | A | Active ward / zone boundaries `[{id, name, code, kind, bbox, routes: [{category, department}]}]`; `?geometry=1` adds the GeoJSON geometry. Imported with `manage.py import_jurisdictions file.geojson`; per-ward routing overrides are edited in Django admin. |
+| GET | /api/jurisdictions/lookup/ | A | `?lat=&lng=` → the smallest jurisdiction containing the point, or `null`. |
 | GET | /api/categories/ | P | CategoryOut list (keywords, vision labels, base severity, safety weight, SLA); `?include_inactive=true`. |
 | POST | /api/categories/ | AD | Create a category (slug derived from the name when missing); the AI engines use it immediately. |
 | GET | /api/categories/{id}/ | P | One category. |
@@ -110,7 +112,7 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
-| GET | /api/complaints/ | A | ComplaintList scoped by role (citizen: own; officer: assigned, `?scope=department`; admin: all); filters `status, category, severity, priority_level, department, assigned_officer, citizen, date_from, date_to, is_overdue, has_duplicates, needs_review, unassigned, routing, is_emergency, search, ordering` (`routing=triage`: the admin triage queue of complaints the confidence gate held back; `unassigned=true`: open complaints no officer is assigned to; `false`: every other complaint). |
+| GET | /api/complaints/ | A | ComplaintList scoped by role (citizen: own; officer: assigned, `?scope=department`; admin: all); filters `status, category, severity, priority_level, department, assigned_officer, citizen, date_from, date_to, is_overdue, has_duplicates, needs_review, unassigned, routing, is_emergency, jurisdiction, escalated, search, ordering` (`routing=triage`: the admin triage queue of complaints the confidence gate held back; `unassigned=true`: open complaints no officer is assigned to; `false`: every other complaint). |
 | POST | /api/complaints/ | C | Multipart submission (`description`, `image?`, `images?` (up to 4 more photos), `latitude`, `longitude`, address fields, `category` hint, `title`, `incident_at`, `ai_suggested_category?`, `linked_categories?` (up to 3, one linked complaint each, shared `group_id`), `client_request_id?`) → 201 ComplaintDetail + `analysis {steps, summary}`; an `Idempotency-Key` header or `client_request_id` already used by the same citizen returns 200 with the original complaint and `Idempotent-Replay: true`. Stored photos are redacted (faces / plates blurred, EXIF removed). The confidence gate holds low-confidence results for admin triage; emergencies are forced to critical priority; runs the whole AI pipeline (classification, severity, priority, duplicates, routing, auto-assignment, notifications). Throttles `complaint_burst`, `complaint_daily`. |
 | GET | /api/complaints/map/ | A | Non-paginated map pins (newest 3000), same scope and filters as the list. |
 | GET | /api/complaints/{id}/ | A | ComplaintDetail (object-scoped; citizens see public timeline events only; `allowed_actions` drives the UI). |

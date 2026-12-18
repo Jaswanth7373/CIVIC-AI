@@ -25,6 +25,16 @@ def check_sla_breaches(dry_run=False):
     return count
 
 
+@shared_task(name="apps.complaints.tasks.escalate_sla")
+def escalate_sla():
+    """Move overdue complaints up the escalation ladder (officer -> department head -> administrators)."""
+    from .services.sla import escalate_overdue
+
+    moved = escalate_overdue()
+    logger.info("SLA escalation: %s complaint(s) moved up the ladder", moved)
+    return moved
+
+
 @shared_task(name="apps.complaints.tasks.reanalyze_complaint_task")
 def reanalyze_complaint_task(complaint_id):
     """Re-run the AI analysis of one complaint. Returns the analysis dict ({"steps", "summary"}) or None when the

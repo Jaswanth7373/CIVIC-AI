@@ -91,3 +91,57 @@ class CivicCategory(models.Model):
             "secondary_department_id": self.secondary_department_id,
             "description": self.description,
         }
+
+
+class Jurisdiction(models.Model):
+    """A ward / zone / circle boundary as GeoJSON (Polygon or MultiPolygon, [lng, lat] order).
+
+    Complaints are tagged with the smallest active jurisdiction containing their pin, and
+    :class:`JurisdictionRoute` rows can send a category to a different department inside that jurisdiction
+    (e.g. one zone's roads are maintained by a separate division). Import boundaries with
+    ``python manage.py import_jurisdictions wards.geojson``.
+    """
+
+    class Kind(models.TextChoices):
+        WARD = "ward", "Ward"
+        ZONE = "zone", "Zone"
+        CIRCLE = "circle", "Circle"
+
+    name = models.CharField(max_length=120)
+    code = models.CharField(max_length=40, unique=True)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.WARD)
+    geometry = models.JSONField(help_text="GeoJSON Polygon / MultiPolygon geometry")
+    # Bounding box, filled on save: a cheap database pre-filter before the exact point-in-polygon test.
+    min_lat = models.FloatField(default=0, db_index=True)
+    max_lat = models.FloatField(default=0)
+    min_lng = models.FloatField(default=0)
+    max_lng = models.FloatField(default=0)
+    area = models.FloatField(default=0, help_text="Planar area in squared degrees (smallest match wins)")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["kind", "name"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.name}"
+
+    def save(self, *args, **kwargs):
+        from .geo import bbox, planar_area
+
+        self.min_lng, self.min_lat, self.max_lng, self.max_lat = bbox(self.geometry)
+        self.area = planar_area(self.geometry)
+        super().save(*args, **kwargs)
+
+
+class JurisdictionRoute(models.Model):
+    """Inside ``jurisdiction``, complaints of ``category`` go to ``department`` (overrides the city-wide table)."""
+
+    jurisdiction = models.ForeignKey(Jurisdiction, on_delete=models.CASCADE, related_name="routes")
+    category = models.ForeignKey(CivicCategory, on_delete=models.CASCADE, related_name="jurisdiction_routes")
+    department = models.ForeignKey(Department, on_delete=models.CASCADE, related_name="jurisdiction_routes")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["jurisdiction", "category"], name="uniq_jurisdiction_route")]
+
+    def __str__(self):
+        return f"{self.jurisdiction.code}: {self.category.slug} -> {self.department.code}"

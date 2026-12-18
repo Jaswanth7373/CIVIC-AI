@@ -8,11 +8,18 @@ Inactive departments are skipped at every step, so deactivating a department nev
 GENERAL_DEPARTMENT_CODE = "GEN"
 
 
-def route_department(category):
-    """Return the Department for a CivicCategory using the DB routing table (category.department ->
-    category.secondary_department -> department with code "GEN" -> None)."""
-    from apps.departments.models import Department
+def route_department(category, jurisdiction=None):
+    """Return the Department for a CivicCategory using the DB routing table (ward override ->
+    category.department -> category.secondary_department -> department with code "GEN" -> None).
 
+    ``jurisdiction``: the ward / zone of the complaint; a JurisdictionRoute for (jurisdiction, category) wins."""
+    from apps.departments.models import Department, JurisdictionRoute
+
+    if category is not None and jurisdiction is not None:
+        route = (JurisdictionRoute.objects.select_related("department")
+                 .filter(jurisdiction=jurisdiction, category=category, department__is_active=True).first())
+        if route is not None:
+            return route.department
     if category is not None:
         for department in (category.department, category.secondary_department):
             if department is not None and department.is_active:
@@ -20,8 +27,12 @@ def route_department(category):
     return Department.objects.filter(code__iexact=GENERAL_DEPARTMENT_CODE, is_active=True).first()
 
 
-def routing_reason(category, department):
+def routing_reason(category, department, jurisdiction=None):
     """Human sentence explaining which routing rule produced ``department``."""
+    if department is not None and category is not None and jurisdiction is not None and (
+            department.pk not in (category.department_id, category.secondary_department_id)
+            and jurisdiction.routes.filter(category=category, department=department).exists()):
+        return f"Routed to the {department.name} by the {jurisdiction} rule for {category.name}."
     if department is None:
         return "No active department is configured for this category and no General Civic Department exists."
     if category is None:

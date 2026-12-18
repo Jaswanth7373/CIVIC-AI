@@ -90,7 +90,7 @@ COMPLAINT_DETAIL_KEYS = COMPLAINT_LIST_KEYS | {
     "incident_at", "reported_category", "images", "ai_prediction", "priority", "duplicates", "duplicate_of",
     "current_assignment", "assignments", "evidence", "latest_verification", "verifications", "feedback", "timeline",
     "allowed_actions", "is_ai_overridden", "reopen_count", "accepted_at", "verified_at", "closed_at",
-    "can_reopen_until", "triage_reasons", "emergency_reasons",
+    "can_reopen_until", "triage_reasons", "emergency_reasons", "escalation_level", "jurisdiction",
 }
 IMAGE_KEYS = {"id", "url", "kind", "width", "height", "phash", "uploaded_at"}
 AI_PREDICTION_KEYS = {

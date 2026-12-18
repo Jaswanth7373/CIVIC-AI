@@ -129,6 +129,11 @@ class Complaint(models.Model):
     analysis_state = models.CharField(max_length=10, choices=AnalysisState.choices, blank=True, default="",
                                       db_index=True)
     triage_reasons = models.JSONField(default=list, blank=True, help_text="Why the confidence gate held it back")
+    jurisdiction = models.ForeignKey("departments.Jurisdiction", on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="complaints", help_text="Ward / zone containing the pin")
+    #: SLA escalation ladder reached so far (0 none, 1 officer reminded, 2 department head, 3 administrators).
+    escalation_level = models.PositiveSmallIntegerField(default=0)
+    escalated_at = models.DateTimeField(null=True, blank=True)
     is_emergency = models.BooleanField(default=False, db_index=True,
                                        help_text="Danger to life (live / fallen wire, open manhole, fire, flood)")
     emergency_reasons = models.JSONField(default=list, blank=True)

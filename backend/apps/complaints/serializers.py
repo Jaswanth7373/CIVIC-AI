@@ -756,15 +756,21 @@ class ComplaintDetailSerializer(ComplaintListSerializer):
     timeline = serializers.SerializerMethodField()
     allowed_actions = serializers.SerializerMethodField()
     can_reopen_until = serializers.SerializerMethodField()
+    jurisdiction = serializers.SerializerMethodField()
 
     class Meta(ComplaintListSerializer.Meta):
         fields = ComplaintListSerializer.Meta.fields + (
             "incident_at", "reported_category", "images", "ai_prediction", "priority", "duplicates", "duplicate_of",
             "current_assignment", "assignments", "evidence", "latest_verification", "verifications", "feedback",
             "timeline", "allowed_actions", "is_ai_overridden", "reopen_count", "accepted_at", "verified_at",
-            "closed_at", "can_reopen_until", "triage_reasons", "emergency_reasons",
+            "closed_at", "can_reopen_until", "triage_reasons", "emergency_reasons", "escalation_level",
+            "jurisdiction",
         )
         read_only_fields = fields
+
+    def get_jurisdiction(self, obj):
+        item = obj.jurisdiction if obj.jurisdiction_id else None
+        return {"id": item.pk, "name": item.name, "code": item.code, "kind": item.kind} if item else None
 
     # --- collections -------------------------------------------------------------------------------
     def get_images(self, obj):

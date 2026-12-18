@@ -76,6 +76,8 @@ services:
         value: "4"
       - key: JOB_RETRY_BASE_SECONDS
         value: "10"
+      - key: SLA_ESCALATION_STEP_HOURS
+        value: "24"
       - key: REALTIME_RETENTION_HOURS
         value: "48"
       - key: CHANNEL_REDIS_URL

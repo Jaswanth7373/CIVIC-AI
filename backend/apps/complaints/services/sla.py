@@ -95,3 +95,76 @@ def _alert_text(complaint, now):
                f"status: {complaint.get_status_display()}. {handler}")
     level = "critical" if complaint.priority_level == Level.CRITICAL or overdue else "warning"
     return title, message, level
+
+
+# --------------------------------------------------------------------------------------------- escalation ladder
+ESCALATION_TYPE = "escalation"
+LADDER = {
+    1: "the assigned officer was reminded",
+    2: "escalated to the department head",
+    3: "escalated to the administrators",
+}
+
+
+def escalation_step():
+    from django.conf import settings
+
+    return timedelta(hours=max(1, int(getattr(settings, "SLA_ESCALATION_STEP_HOURS", 24))))
+
+
+def target_level(complaint, now):
+    """0 while within the SLA; 1 once overdue; 2 after one more step; 3 after two (step: SLA_ESCALATION_STEP_HOURS)."""
+    if complaint.sla_due_at is None or complaint.sla_due_at >= now:
+        return 0
+    late = now - complaint.sla_due_at
+    step = escalation_step()
+    return 1 if late < step else 2 if late < 2 * step else 3
+
+
+def escalate_overdue(*, now=None):
+    """Move every overdue open complaint (any priority) up the escalation ladder:
+    officer -> department head -> administrators. Each level is reached once (``escalation_level``) and leaves a
+    public ``escalated`` timeline entry, so citizens see that the delay is being handled. Returns how many
+    complaints moved up."""
+    from django.db import transaction
+
+    from ..models import StatusHistory
+    from .status import add_event
+
+    now = now or timezone.now()
+    moved = 0
+    overdue = (Complaint.objects.filter(status__in=Complaint.OPEN_STATUSES, sla_due_at__lt=now, escalation_level__lt=3)
+               .select_related("location", "category", "assigned_officer", "department", "department__head"))
+    for complaint in overdue:
+        level = target_level(complaint, now)
+        if level <= complaint.escalation_level:
+            continue
+        number = complaint.complaint_number
+        late = format_duration(max(1.0, _hours_between(complaint.sla_due_at, now)))
+        title = f"Escalation level {level}: {number}"
+        message = (f"{complaint_subject(complaint)} is {late} past its SLA ({complaint.get_status_display()}). "
+                   f"{LADDER[level].capitalize()}.")
+        alert = "critical" if level >= 2 else "warning"
+        with transaction.atomic():
+            updated = Complaint.objects.filter(pk=complaint.pk, escalation_level=complaint.escalation_level).update(
+                escalation_level=level, escalated_at=now)
+            if not updated:   # another worker escalated it meanwhile
+                continue
+            add_event(complaint, StatusHistory.Event.ESCALATED, remarks=f"Overdue by {late}: {LADDER[level]}.",
+                      metadata={"level": level})
+        sent = 0
+        if level == 1:
+            sent = notifications.notify_assigned_officer(complaint, notification_type=ESCALATION_TYPE, title=title,
+                                                         message=message, level=alert)
+        elif level == 2:
+            head = complaint.department.head if complaint.department_id else None
+            if head is not None and head.is_active:
+                sent = notifications.notify_user(head, notification_type=ESCALATION_TYPE, title=title,
+                                                 message=message, complaint=complaint, level=alert)
+            sent += notifications.notify_assigned_officer(complaint, notification_type=ESCALATION_TYPE, title=title,
+                                                          message=message, level=alert)
+        if level == 3 or not sent:   # nobody below could be reached: administrators
+            notifications.notify_admins(notification_type=ESCALATION_TYPE, title=title, message=message,
+                                        complaint=complaint, level="critical" if level == 3 else alert)
+        moved += 1
+    return moved

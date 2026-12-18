@@ -42,6 +42,10 @@ app.conf.beat_schedule = {
         "task": "apps.complaints.tasks.check_sla_breaches",
         "schedule": crontab(minute=0),
     },
+    "sla-escalation-hourly": {
+        "task": "apps.complaints.tasks.escalate_sla",
+        "schedule": crontab(minute=30),
+    },
     "hotspot-scan-every-6-hours": {
         "task": "apps.analytics.tasks.scan_hotspots",
         "schedule": crontab(minute=15, hour="*/6"),

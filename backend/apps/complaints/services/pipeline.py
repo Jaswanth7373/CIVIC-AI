@@ -228,8 +228,11 @@ def analyze_preview(*, image_file=None, text="", latitude=None, longitude=None, 
         step.detail = f"Priority {to_score(priority.get('final_score'))}/100 ({priority.get('priority_level')})."
 
     with recorder.step("department_routing", STEP_LABELS["department_routing"]) as step:
-        department = route_department(category)
-        step.detail = routing_reason(category, department)
+        from apps.departments.geo import find_jurisdiction
+
+        jurisdiction = find_jurisdiction(latitude, longitude)
+        department = route_department(category, jurisdiction)
+        step.detail = routing_reason(category, department, jurisdiction)
         if department is None:
             step.status = FAILED
 
@@ -602,7 +605,8 @@ def _routing_step(recorder, complaint):
     with recorder.step("department_routing", STEP_LABELS["department_routing"], capture=True) as step, \
             transaction.atomic():
         category = complaint.category if complaint.category_id else None
-        department = route_department(category)
+        jurisdiction = _locate_jurisdiction(complaint)
+        department = route_department(category, jurisdiction)
         if department is None:
             complaint.needs_manual_review = True
             save_fields(complaint, "needs_manual_review")
@@ -617,14 +621,29 @@ def _routing_step(recorder, complaint):
             complaint.department = department
             complaint.sla_due_at = complaint.compute_sla_due()
             save_fields(complaint, "department", "sla_due_at")
-            add_event(complaint, StatusHistory.Event.DEPARTMENT_ASSIGNED, remarks=routing_reason(category, department),
+            add_event(complaint, StatusHistory.Event.DEPARTMENT_ASSIGNED,
+                      remarks=routing_reason(category, department, jurisdiction),
                       metadata={"department_id": department.pk, "department_code": department.code,
                                 "category": category.slug if category is not None else None,
                                 "sla_due_at": complaint.sla_due_at})
-            step.detail = routing_reason(category, department)
+            step.detail = routing_reason(category, department, jurisdiction)
     if step.error is not None:
         complaint.refresh_from_db(fields=["department", "sla_due_at", "needs_manual_review"])
     return complaint.department_id != previous_department_id
+
+
+def _locate_jurisdiction(complaint):
+    """Tag the complaint with the ward / zone containing its pin (stored once; None without boundaries)."""
+    if complaint.jurisdiction_id:
+        return complaint.jurisdiction
+    from apps.departments.geo import find_jurisdiction
+
+    location = complaint.location if complaint.location_id else None
+    jurisdiction = find_jurisdiction(location.latitude, location.longitude) if location is not None else None
+    if jurisdiction is not None:
+        complaint.jurisdiction = jurisdiction
+        save_fields(complaint, "jurisdiction")
+    return jurisdiction
 
 
 def _assignment_step(recorder, complaint):

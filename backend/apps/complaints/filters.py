@@ -89,12 +89,17 @@ class ComplaintFilter(filters.FilterSet):
     routing = filters.ChoiceFilter(field_name="routing_decision", choices=Complaint.Routing.choices[1:],
                                    help_text="auto / triage / manual - routing=triage is the admin triage queue")
     is_emergency = filters.BooleanFilter(field_name="is_emergency")
+    jurisdiction = filters.NumberFilter(field_name="jurisdiction_id", help_text="Ward / zone id")
+    escalated = filters.BooleanFilter(method="filter_escalated", help_text="Reached any SLA escalation level")
     unassigned = filters.BooleanFilter(method="filter_unassigned",
                                        help_text="Open complaints that no officer is assigned to")
 
     class Meta:
         model = Complaint
         fields = []  # every filter is declared explicitly above
+
+    def filter_escalated(self, queryset, name, value):
+        return queryset.filter(escalation_level__gt=0) if value else queryset.filter(escalation_level=0)
 
     def filter_queryset(self, queryset):
         cleaned = self.form.cleaned_data

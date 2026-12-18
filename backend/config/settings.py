@@ -356,6 +356,8 @@ CELERY_RESULT_SERIALIZER = "json"
 # (apps/core/scheduler.py): the first request after an interval has elapsed runs the check in a background thread.
 PERIODIC_CHECKS_ENABLED = env_bool("PERIODIC_CHECKS", not USE_CELERY) and not TESTING
 SLA_CHECK_INTERVAL_MINUTES = env_int("SLA_CHECK_INTERVAL_MINUTES", 60)
+# Overdue complaints climb officer -> department head -> administrators, one level per this many hours late.
+SLA_ESCALATION_STEP_HOURS = env_int("SLA_ESCALATION_STEP_HOURS", 24)
 HOTSPOT_SCAN_INTERVAL_MINUTES = env_int("HOTSPOT_SCAN_INTERVAL_MINUTES", 360)
 
 # ---------------------------------------------------------------------------
