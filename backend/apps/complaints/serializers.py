@@ -945,6 +945,16 @@ class ComplaintCreateSerializer(serializers.Serializer):
     category = CategoryReferenceField(default=None, allow_null=True)
     title = serializers.CharField(max_length=160, allow_blank=True, default="")
     incident_at = serializers.DateTimeField(required=False)
+    # --- real-world flow (all optional; older clients keep working) ---
+    images = serializers.ListField(child=image_upload_field(), required=False, max_length=4,
+                                   help_text="Up to 4 additional photos (5 in total with `image`)")
+    client_request_id = serializers.CharField(max_length=64, required=False, allow_blank=True,
+                                              help_text="Idempotency key: a retry with the same key returns the "
+                                                        "complaint created the first time")
+    ai_suggested_category = serializers.CharField(max_length=60, required=False, allow_blank=True,
+                                                  help_text="Category the AI preview suggested (learning loop)")
+    linked_categories = serializers.ListField(child=CategoryReferenceField(), required=False, max_length=3,
+                                              help_text="Secondary issues to report as linked complaints")
 
     def validate_latitude(self, value):
         return _round_coordinate(value)

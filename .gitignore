@@ -23,6 +23,7 @@ htmlcov/
 backend/ml_models/**/*.pt
 backend/ml_models/**/*.pth
 backend/ml_models/**/*.onnx
+!backend/ml_models/privacy/face_detection_yunet_2023mar.onnx
 backend/ml_models/**/*.joblib
 backend/ml_models/**/*.safetensors
 backend/ml_models/**/*.bin

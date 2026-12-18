@@ -11,6 +11,7 @@ errors are rejected *before* anything is written (HTTP 400); once the complaint 
 problems never fail the submission (they are reported as failed steps and the complaint is flagged for review).
 """
 import logging
+import os
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -44,7 +45,17 @@ CLOCK_SKEW_SECONDS = 300
 LOCATION_FIELDS = {"address": 255, "landmark": 150, "area": 120, "city": 100, "pincode": 10}
 
 
-def submit_complaint(*, citizen, data, image=None, request=None):
+MAX_PHOTOS = 5
+
+
+def find_replay(citizen, client_request_id):
+    """The complaint this citizen already created with this idempotency key (offline-queue retries), or None."""
+    if not client_request_id or citizen is None:
+        return None
+    return Complaint.objects.filter(client_request_id=str(client_request_id)[:64], citizen=citizen).first()
+
+
+def submit_complaint(*, citizen, data, image=None, request=None, images=None):
     """Create a complaint and run the whole AI pipeline synchronously.
 
     data: validated serializer data - {"description", "title"?, "latitude", "longitude", "address"?, "landmark"?,
@@ -59,29 +70,66 @@ def submit_complaint(*, citizen, data, image=None, request=None):
     """
     from apps.audit.services import log_action
 
+    photos_in = [p for p in [image, *(images or [])] if p is not None]
+    if len(photos_in) > MAX_PHOTOS:
+        raise ValidationError({"images": [f"Attach at most {MAX_PHOTOS} photos."]})
+    image = photos_in[0] if photos_in else None
     recorder = StepRecorder()
     with recorder.step("validate", STEP_LABELS["validate"]) as step:
         cleaned = _validate(citizen, data, image)
+        for extra in photos_in[1:]:
+            try:
+                validate_image_upload(extra)
+            except DjangoValidationError as exc:
+                raise ValidationError({"images": list(exc.messages)})
         step.detail = (f"Description ({len(cleaned['description'])} characters), location "
                        f"({cleaned['latitude']}, {cleaned['longitude']})"
                        + (" and photo checked." if image is not None else " checked; no photo attached."))
 
-    image_facts = None
+    photos = []   # [(stored file, facts)]
+    flags = []
     with recorder.step("upload", STEP_LABELS["upload"]) as step:
         if image is None:
             step.skip("No photo attached - the description and location drive the analysis.")
         else:
-            image_facts = _image_facts(image)
-            hashed = ("perceptual hashes computed" if image_facts["phash"]
+            from apps.core.privacy import redact_upload
+
+            from .integrity import photo_flags
+
+            for upload in photos_in:
+                facts = _image_facts(upload)            # hashes of the photo as taken (reuse detection)
+                exif = getattr(upload, "exif_facts", None)
+                stored, redaction = redact_upload(upload)
+                facts["redaction"] = {k: v for k, v in redaction.items() if k != "error"}
+                photos.append((stored, facts, exif))
+            flags = photo_flags(citizen=citizen, latitude=cleaned["latitude"], longitude=cleaned["longitude"],
+                                incident_at=cleaned["incident_at"],
+                                photos=[{"phash": f["phash"], "exif_facts": e} for _, f, e in photos])
+            first = photos[0][1]
+            hashed = ("perceptual hashes computed" if first["phash"]
                       else "perceptual hashing unavailable - duplicates will use text and location")
-            step.detail = (f"Photo received ({image_facts['width']}x{image_facts['height']} px, "
-                           f"{image_facts['file_size'] / 1024:.0f} KB); {hashed}.")
+            blurred = sum(f["redaction"].get("faces", 0) + f["redaction"].get("people_heads", 0)
+                          + f["redaction"].get("plates", 0) for _, f, _ in photos)
+            step.detail = (f"{len(photos)} photo(s) received ({first['width']}x{first['height']} px first); {hashed}; "
+                           f"{blurred} face / number-plate region(s) blurred for privacy"
+                           + (f"; integrity flags: {', '.join(f['code'] for f in flags)}" if flags else "") + ".")
 
     with recorder.step("save", STEP_LABELS["save"]) as step:
-        complaint = _create_complaint(citizen, cleaned, image, image_facts)
+        complaint = _create_complaint(citizen, cleaned, photos)
+        if flags:
+            from .integrity import record_flags
+
+            record_flags(complaint, flags)
         step.detail = f"Registered as {complaint.complaint_number}."
 
     analysis = process_new_complaint(complaint, actor=citizen, prior_steps=recorder.steps, request=request)
+    _after_analysis(complaint, citizen, cleaned, analysis)
+    linked = _create_linked(complaint, citizen, cleaned, data.get("linked_categories") or [], request)
+    if linked:
+        analysis["summary"]["linked_complaints"] = [
+            {"id": c.pk, "complaint_number": c.complaint_number,
+             "category": c.category.slug if c.category_id else None,
+             "department": c.department.name if c.department_id else None} for c in linked]
 
     run_side_effect("Civic points for a new complaint", award_civic_points, citizen, SUBMISSION_POINTS)
     summary = analysis["summary"]
@@ -139,6 +187,9 @@ def _validate(citizen, data, image):
         "longitude": quantize_coordinate(longitude),
         "category": data.get("category"),
         "incident_at": incident_at,
+        "client_request_id": (str(data.get("client_request_id") or "").strip()[:64] or None),
+        "ai_suggested_category": str(data.get("ai_suggested_category") or "").strip()[:60],
+        "group_id": data.get("group_id"),
     }
     for name, max_length in LOCATION_FIELDS.items():
         cleaned[name] = str(data.get(name) or "").strip()[:max_length]
@@ -161,9 +212,13 @@ def _image_facts(image):
     }
 
 
-def _create_complaint(citizen, cleaned, image, image_facts):
-    """Location + Complaint + ComplaintImage + "submitted" event in one transaction (file removed on failure)."""
+def _create_complaint(citizen, cleaned, photos):
+    """Location + Complaint + ComplaintImages + "submitted" event in one transaction (files removed on failure).
+
+    ``photos`` = [(file, facts, exif)]; the first is the ORIGINAL photo, the others ADDITIONAL.
+    """
     stored_names = []
+    image = photos[0][0] if photos else None
     try:
         with transaction.atomic():
             location = Location.objects.create(
@@ -178,17 +233,20 @@ def _create_complaint(citizen, cleaned, image, image_facts):
                 status=Complaint.Status.SUBMITTED,
                 location=location,
                 incident_at=cleaned["incident_at"],
+                client_request_id=cleaned.get("client_request_id"),
+                group_id=cleaned.get("group_id"),
             )
-            if image is not None:
-                photo = ComplaintImage(complaint=complaint, kind=ComplaintImage.Kind.ORIGINAL, **image_facts)
-                photo.image.save(image.name, image, save=False)
+            for index, (upload, facts, _exif) in enumerate(photos):
+                kind = ComplaintImage.Kind.ORIGINAL if index == 0 else ComplaintImage.Kind.ADDITIONAL
+                photo = ComplaintImage(complaint=complaint, kind=kind, **facts)
+                photo.image.save(upload.name, upload, save=False)
                 stored_names.append(photo.image.name)
                 photo.save()
             reported = cleaned["category"]
             add_event(
                 complaint, StatusHistory.Event.SUBMITTED, actor=citizen, new_status=Complaint.Status.SUBMITTED,
                 remarks="Complaint submitted by the citizen.",
-                metadata={"has_image": image is not None,
+                metadata={"has_image": image is not None, "photos": len(photos),
                           "reported_category": reported.slug if reported is not None else None},
             )
     except Exception:
@@ -196,6 +254,64 @@ def _create_complaint(citizen, cleaned, image, image_facts):
             _delete_stored_file(name)
         raise
     return complaint
+
+
+def _after_analysis(complaint, citizen, cleaned, analysis):
+    """Trust score update and the citizen-correction feedback record (learning loop)."""
+    from .integrity import PENALTIES, apply_trust
+
+    complaint.refresh_from_db(fields=["integrity_flags"])
+    flags = [{**f, "penalty": PENALTIES.get(f.get("code"), 0.0)} for f in complaint.integrity_flags or []]
+    run_side_effect("Trust score update", apply_trust, citizen, flags)
+    suggested = cleaned.get("ai_suggested_category")
+    chosen = cleaned.get("category")
+    if suggested and chosen is not None and chosen.slug != suggested:
+        from ..models import AIFeedback
+
+        prediction = complaint.latest_prediction
+        run_side_effect(
+            "Citizen correction feedback", AIFeedback.objects.create, complaint=complaint,
+            image=complaint.primary_image, source=AIFeedback.Source.CITIZEN, predicted_category=suggested,
+            corrected_category=chosen.slug, model_version=prediction.model_version if prediction else "",
+            predicted_confidence=prediction.multimodal_confidence if prediction else None, actor=citizen,
+            note="Citizen changed the AI-suggested category before submitting.",
+        )
+
+
+def _create_linked(parent, citizen, cleaned, categories, request):
+    """One linked complaint per additional department (secondary issues in the same photo), sharing a group id."""
+    import uuid
+
+    from django.core.files.base import ContentFile
+
+    categories = [c for c in categories if c is not None and (parent.category_id is None or c.pk != parent.category_id)]
+    if not categories:
+        return []
+    if parent.group_id is None:
+        parent.group_id = uuid.uuid4()
+        parent.save(update_fields=["group_id"])
+    created = []
+    seen_departments = {parent.department_id}
+    for category in categories[:3]:
+        if category.department_id in seen_departments:
+            continue
+        seen_departments.add(category.department_id)
+        copies = []
+        for photo in parent.images.order_by("id"):
+            photo.image.open("rb")
+            try:
+                content = ContentFile(photo.image.read(), name=os.path.basename(photo.image.name))
+            finally:
+                photo.image.close()
+            facts = {k: getattr(photo, k) for k in ("width", "height", "file_size", "phash", "dhash", "redaction")}
+            copies.append((content, facts, None))
+        linked_cleaned = {**cleaned, "category": category, "client_request_id": None, "group_id": parent.group_id,
+                          "title": "", "description": f"{cleaned['description']}\n\n(Linked to {parent.complaint_number}: "
+                                                      f"{category.name} visible in the same photo.)"[:2000]}
+        child = _create_complaint(citizen, linked_cleaned, copies)
+        process_new_complaint(child, actor=citizen, request=request)
+        created.append(child)
+    return created
 
 
 def _delete_stored_file(name):

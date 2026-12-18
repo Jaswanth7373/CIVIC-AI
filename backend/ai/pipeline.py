@@ -176,8 +176,67 @@ def assess_emergency(vision, text_result, fusion):
             "safety_message": safety_message(category) if is_emergency else ""}
 
 
+MAX_PHOTOS = 5
+#: Another photo of the same complaint confidently showing a *different* defect makes the set inconsistent.
+CONSISTENCY_MIN_CONFIDENCE = 0.6
+
+
+def combine_photos(results):
+    """Best evidence of 1..5 analysed photos + a cross-photo consistency check.
+
+    The "best" photo is the most confident one that does not need a retake; its result becomes the vision result.
+    Secondary categories / detections of the other photos are merged in, and when another photo confidently shows a
+    different primary category with a defect region the set is marked inconsistent (human review).
+    """
+    if len(results) == 1:
+        only = dict(results[0])
+        only["photos"] = [_photo_summary(0, results[0])]
+        only["consistency"] = {"photos": 1, "agreeing": 1, "consistent": True}
+        return only
+    usable = [i for i, r in enumerate(results) if not (r.get("quality_gate") or {}).get("retake")] or \
+        list(range(len(results)))
+    best_i = max(usable, key=lambda i: float(results[i].get("confidence") or 0.0))
+    best = dict(results[best_i])
+    category = best.get("category")
+    agreeing = sum(1 for r in results if r.get("category") == category)
+    conflicts = [r.get("category") for i, r in enumerate(results) if i != best_i and r.get("category") not in
+                 (category, "other") and float(r.get("confidence") or 0) >= CONSISTENCY_MIN_CONFIDENCE
+                 and any(d.get("category") == r.get("category") for d in r.get("detections") or [])]
+    secondary = {s["category"]: s for s in best.get("secondary_categories") or []}
+    for i, r in enumerate(results):
+        if i == best_i:
+            continue
+        for s2 in r.get("secondary_categories") or []:
+            if s2["category"] != category and s2["category"] not in secondary:
+                secondary[s2["category"]] = s2
+        if r.get("category") not in (category, "other") and r.get("detections"):
+            secondary.setdefault(r["category"], {"category": r["category"], "confidence": r.get("confidence"),
+                                                 "label": (r["detections"][0] or {}).get("label")})
+        if r.get("is_emergency") and not best.get("is_emergency"):
+            best["is_emergency"] = True
+            best["emergency_reasons"] = list(best.get("emergency_reasons") or []) + list(r.get("emergency_reasons") or [])
+            best["safety_message"] = r.get("safety_message") or best.get("safety_message")
+    best["secondary_categories"] = sorted(secondary.values(), key=lambda s: -float(s.get("confidence") or 0))
+    reasons = list(best.get("review_reasons") or [])
+    if conflicts:
+        reasons.append(f"the photos disagree ({category} vs {', '.join(sorted(set(conflicts)))})")
+        best["needs_review"] = True
+    best["review_reasons"] = reasons
+    best["photos"] = [_photo_summary(i, r) for i, r in enumerate(results)]
+    best["best_photo_index"] = best_i
+    best["consistency"] = {"photos": len(results), "agreeing": agreeing, "consistent": not conflicts}
+    best["processing_time_ms"] = sum(int(r.get("processing_time_ms") or 0) for r in results)
+    return best
+
+
+def _photo_summary(index, result):
+    return {"index": index, "category": result.get("category"), "confidence": result.get("confidence"),
+            "detections": result.get("detections") or [], "scene_objects": result.get("scene_objects") or [],
+            "quality_gate": result.get("quality_gate") or {}, "is_emergency": bool(result.get("is_emergency"))}
+
+
 def run_analysis(*, text, latitude, longitude, image=None, filename=None, address="", reported_category=None,
-                 categories=None, risk_zones=None, nearby=None, config=None):
+                 categories=None, risk_zones=None, nearby=None, config=None, extra_images=None):
     """Run preprocessing -> vision -> NLP -> fusion -> location risk -> severity for one complaint.
 
     nearby: [{"id", "category", "latitude", "longitude", "status", "created_at"}] - complaints around the
@@ -244,7 +303,17 @@ def run_analysis(*, text, latitude, longitude, image=None, filename=None, addres
             from .vision import analyze_image
 
             result = analyze_image(decoded, filename_hint=filename, categories=categories)
+            results = [result]
+            for extra in list(extra_images or [])[: MAX_PHOTOS - 1]:
+                try:
+                    results.append(analyze_image(load_image_bgr(extra), filename_hint=None, categories=categories))
+                except Exception as exc:  # noqa: BLE001 - one unreadable extra photo must not lose the rest
+                    logger.warning("Additional photo could not be analysed: %s", _error_text(exc))
+            result = combine_photos(results)
             detail = _vision_detail(result, categories)
+            if len(results) > 1:
+                detail += (f" {len(results)} photos analysed; best evidence from photo {result['best_photo_index'] + 1}"
+                           + ("" if result["consistency"]["consistent"] else "; the photos disagree") + ".")
             vision = result
             steps.add("image_analysis", "done", started, detail)
         except Exception as exc:  # noqa: BLE001 - image failures must not stop the pipeline

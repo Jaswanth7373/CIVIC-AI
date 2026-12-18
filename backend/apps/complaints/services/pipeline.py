@@ -130,7 +130,7 @@ def reanalyze_complaint(complaint, *, actor=None, request=None):
 
 
 def analyze_preview(*, image_file=None, text="", latitude=None, longitude=None, address="", reported_category=None,
-                    full=True):
+                    full=True, extra_files=None):
     """Run the analysis WITHOUT writing to the database (used by /api/ai/analyze/ and /api/ai/classify/).
 
     ``image_file``: uploaded file or None; ``reported_category``: CivicCategory, slug or None. With
@@ -171,6 +171,7 @@ def analyze_preview(*, image_file=None, text="", latitude=None, longitude=None, 
             text=text or "", latitude=lat, longitude=lng, image=image_data, filename=filename,
             address=address or "", reported_category=_slug_of(reported_category), categories=engine_categories(),
             risk_zones=engine_risk_zones(), nearby=nearby, config=config,
+            **({"extra_images": [read_upload(f) for f in extra_files]} if extra_files else {}),
         ) or {}
     except Exception as exc:  # noqa: BLE001 - reported to the caller as a clear error
         log_failure("AI analysis preview", exc)
@@ -320,6 +321,12 @@ def _run_engine(complaint, config):
     primary = complaint.primary_image
     image_input = stored_image_input(primary.image) if primary is not None else None
     filename = os.path.basename(primary.image.name) if image_input is not None else None
+    extra_images = []
+    if primary is not None:
+        for photo in complaint.images.exclude(pk=primary.pk).order_by("id")[:4]:
+            data = stored_image_input(photo.image)
+            if data is not None:
+                extra_images.append(data)
     nearby = nearby_complaints(
         location.latitude, location.longitude, radius_m=config["nearby_radius_m"],
         days=config["frequency_window_days"], exclude_id=complaint.pk, exclude_statuses=[S.REJECTED],
@@ -330,6 +337,7 @@ def _run_engine(complaint, config):
         text=analysis_text(complaint), latitude=float(location.latitude), longitude=float(location.longitude),
         image=image_input, filename=filename, address=address_text(location), reported_category=reported,
         categories=engine_categories(), risk_zones=engine_risk_zones(), nearby=nearby, config=config,
+        **({"extra_images": extra_images} if extra_images else {}),
     ) or {}
 
 
@@ -460,6 +468,18 @@ def _persist_prediction(complaint, analysis, config, *, category, reanalysis):
             complaint.title = build_title(category, complaint.location)
             changed.append("title")
     gate = routing_gate(analysis, config)
+    from .integrity import TRUST_TRIAGE, analysis_flags, record_flags, trust_of
+
+    flags = analysis_flags(analysis)
+    record_flags(complaint, flags)
+    trust = trust_of(complaint.citizen)
+    if trust < TRUST_TRIAGE and gate["decision"] == Complaint.Routing.AUTO:
+        gate = {"decision": Complaint.Routing.TRIAGE,
+                "reasons": [f"the reporter's trust score is low ({trust:.2f})"]}
+    if any(f["code"] in ("reused_photo_elsewhere", "irrelevant_upload") for f in complaint.integrity_flags or []) \
+            and gate["decision"] == Complaint.Routing.AUTO:
+        gate = {"decision": Complaint.Routing.TRIAGE, "reasons": ["integrity check: " + ", ".join(
+            f["code"] for f in complaint.integrity_flags)]}
     emergency = analysis.get("emergency") or {}
     if not complaint.is_ai_overridden and complaint.routing_decision != Complaint.Routing.MANUAL:
         complaint.routing_decision = gate["decision"]

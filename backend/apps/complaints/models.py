@@ -122,6 +122,8 @@ class Complaint(models.Model):
     emergency_reasons = models.JSONField(default=list, blank=True)
     group_id = models.UUIDField(null=True, blank=True, db_index=True,
                                 help_text="Shared by linked complaints created from one photo (one per department)")
+    integrity_flags = models.JSONField(default=list, blank=True,
+                                       help_text="Abuse / fraud signals (reused photo, EXIF mismatch, ...)")
     client_request_id = models.CharField(max_length=64, null=True, blank=True, unique=True,
                                          help_text="Idempotency key sent by the client (offline queue retries)")
 
@@ -208,6 +210,7 @@ class ComplaintImage(models.Model):
     height = models.PositiveIntegerField(default=0)
     file_size = models.PositiveIntegerField(default=0)
     uploaded_at = models.DateTimeField(default=timezone.now)
+    redaction = models.JSONField(default=dict, blank=True, help_text="Privacy redaction report (faces / plates)")
 
     class Meta:
         ordering = ["id"]
@@ -422,3 +425,38 @@ class ResolutionVerification(models.Model):
 
     def __str__(self):
         return f"Verification {self.status} ({self.score}) for {self.complaint_id}"
+
+
+class AIFeedback(models.Model):
+    """A human correction of an AI decision - the labelled data of the learning loop.
+
+    Created when a citizen changes the category the AI suggested before submitting, and when an administrator
+    overrides the AI category (or routes a triage complaint). ``scripts/export_ai_feedback.py`` exports these
+    rows as a retraining / evaluation set; the admin metrics endpoint computes per-category precision / recall
+    and a confusion matrix from them.
+    """
+
+    class Source(models.TextChoices):
+        CITIZEN = "citizen", "Citizen correction"
+        ADMIN = "admin", "Administrator override"
+        TRIAGE = "triage", "Triage decision"
+
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="ai_feedback")
+    image = models.ForeignKey(ComplaintImage, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="ai_feedback")
+    source = models.CharField(max_length=10, choices=Source.choices, db_index=True)
+    predicted_category = models.CharField(max_length=60, blank=True)
+    corrected_category = models.CharField(max_length=60)
+    predicted_confidence = models.FloatField(null=True, blank=True)
+    model_version = models.CharField(max_length=160, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="+")
+    note = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["predicted_category", "corrected_category"], name="aifeedback_pair_idx")]
+
+    def __str__(self):
+        return f"{self.predicted_category or '?'} -> {self.corrected_category} ({self.source})"

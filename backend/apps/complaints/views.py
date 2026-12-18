@@ -264,11 +264,21 @@ class ComplaintViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         """Validate the multipart form, then run the full submission pipeline (AI analysis, priority,
         duplicates, routing, assignment, notifications) synchronously via ``submit_complaint``."""
+        key = (request.headers.get("Idempotency-Key") or request.data.get("client_request_id") or "").strip()[:64]
+        replay = submission_service.find_replay(request.user, key)
+        if replay is not None:   # an offline-queue retry of a complaint that already reached the server
+            response = self._detail_response(replay)
+            response["Idempotent-Replay"] = "true"
+            return response
         data = dict(self._validated(ComplaintCreateSerializer))
+        if key:
+            data["client_request_id"] = key
         image = data.pop("image", None)
+        images = data.pop("images", None) or []
         with unavailable_guard("Complaint submission service"):
             complaint, analysis = submission_service.submit_complaint(
-                citizen=request.user, data=data, image=image, request=request
+                citizen=request.user, data=data, image=image, request=request,
+                **({"images": images} if images else {}),
             )
         return self._detail_response(complaint, analysis=analysis, status_code=status.HTTP_201_CREATED)
 

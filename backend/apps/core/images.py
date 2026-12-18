@@ -59,6 +59,7 @@ def sanitize_image_upload(uploaded, *, max_side=None):
             if image_format is None:
                 raise ValidationError(f"Unsupported image format ({source.format or 'unknown'}).")
             icc_profile = source.info.get("icc_profile")
+            exif_facts = extract_exif_facts(source)
             source_mode = source.mode
             if image_format == "JPEG":
                 source.draft(source.mode, _fitted_size(source.size, max_side))
@@ -74,10 +75,59 @@ def sanitize_image_upload(uploaded, *, max_side=None):
     finally:
         if hasattr(uploaded, "seek"):
             uploaded.seek(0)
-    return SimpleUploadedFile(
+    clean = SimpleUploadedFile(
         stored_image_name(getattr(uploaded, "name", ""), image_format), data,
         content_type=CONTENT_TYPES[image_format],
     )
+    clean.exif_facts = exif_facts   # read before stripping; used only for integrity checks, never stored raw
+    return clean
+
+
+def _rational(value):
+    try:
+        return float(value[0]) / float(value[1]) if isinstance(value, tuple) else float(value)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
+def _gps_degrees(dms, ref):
+    try:
+        degrees = sum(_rational(v) / div for v, div in zip(dms, (1, 60, 3600)))
+    except TypeError:
+        return None
+    return -degrees if str(ref).upper() in ("S", "W") else degrees
+
+
+def extract_exif_facts(image):
+    """``{"captured_at", "latitude", "longitude", "software", "has_camera"}`` from the upload's EXIF (all None /
+    False when absent). Read once before the metadata is discarded; callers keep derived checks only."""
+    facts = {"captured_at": None, "latitude": None, "longitude": None, "software": "", "has_camera": False}
+    try:
+        exif = image.getexif()
+    except Exception:  # noqa: BLE001 - corrupt EXIF must never block an upload
+        return facts
+    if not exif:
+        return facts
+    facts["software"] = str(exif.get(0x0131) or "")[:80]
+    facts["has_camera"] = bool(exif.get(0x010F) or exif.get(0x0110))
+    try:
+        sub = exif.get_ifd(0x8769)
+        stamp = sub.get(0x9003) or exif.get(0x0132)
+        if stamp:
+            from datetime import datetime
+
+            facts["captured_at"] = datetime.strptime(str(stamp).strip("\x00 ")[:19], "%Y:%m:%d %H:%M:%S").isoformat()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        gps = exif.get_ifd(0x8825)
+        if gps and 2 in gps and 4 in gps:
+            lat, lng = _gps_degrees(gps[2], gps.get(1, "N")), _gps_degrees(gps[4], gps.get(3, "E"))
+            if lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180 and (lat or lng):
+                facts["latitude"], facts["longitude"] = round(lat, 6), round(lng, 6)
+    except Exception:  # noqa: BLE001
+        pass
+    return facts
 
 
 def stored_image_name(original_name, image_format):

@@ -55,6 +55,17 @@ services:
         value: demo
       - key: MODEL_PATH
         value: ./ml_models
+      # --- Real-world vision / privacy (see backend/.env.example) ---
+      - key: VISION_REGIONS
+        value: "on"
+      - key: VISION_TTA
+        value: "on"
+      - key: VISION_FILENAME_HINTS
+        value: "off"
+      - key: VISION_CALIBRATE_DEMO
+        value: "off"
+      - key: PRIVACY_REDACTION
+        value: "on"
       - key: TEXT_REVIEW_CONFIDENCE
         value: "0.45"
       - key: TEXT_REVIEW_MARGIN

@@ -100,6 +100,9 @@ class CitizenProfile(models.Model):
     email_notifications = models.BooleanField(default=True)
     # Gamification: points earned for reporting / verified resolutions / feedback
     civic_points = models.PositiveIntegerField(default=0)
+    #: 0..1 reporter reliability (apps.complaints.services.integrity): lowered by reused / mismatching / irrelevant
+    #: photos, slowly restored by clean reports; below 0.5 complaints always go to admin triage.
+    trust_score = models.FloatField(default=1.0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
