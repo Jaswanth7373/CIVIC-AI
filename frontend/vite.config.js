@@ -121,4 +121,9 @@ export default defineConfig({
       },
     },
   },
+  // Unit tests (npm test): jsdom, files next to the code as *.test.js(x). e2e/ holds the Playwright scripts.
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{js,jsx}'],
+  },
 })

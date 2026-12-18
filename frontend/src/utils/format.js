@@ -5,6 +5,9 @@
  * them into short, human readable strings and never throw: missing or invalid values render as an em dash,
  * so a half-filled record cannot break a table. Numbers use the en-IN locale (Indian digit grouping,
  * e.g. 1,20,000), matching the deployment region.
+ *
+ * Indian conventions: dates read DD-MM-YYYY and every date and time is shown in Indian Standard Time
+ * (Asia/Kolkata, UTC+05:30) whatever the device's own time zone; money is ₹ with lakh / crore grouping.
  */
 import { format, formatDistanceToNowStrict, isValid, parseISO } from 'date-fns'
 
@@ -19,26 +22,38 @@ export function toDate(value) {
   return isValid(date) ? date : null
 }
 
-/** 17 Oct 2026 */
-export function formatDate(value, pattern = 'd MMM yyyy') {
+export const IST_OFFSET_MINUTES = 330
+
+/**
+ * The same instant as a Date whose *local* fields (getHours, getDate ...) read as the wall clock in India, so
+ * date-fns `format` prints IST on any device. Only for display: never send the result back to the API.
+ */
+export function toIST(value) {
   const date = toDate(value)
+  if (!date) return null
+  return new Date(date.getTime() + (IST_OFFSET_MINUTES + date.getTimezoneOffset()) * 60_000)
+}
+
+/** 17-10-2026 (IST). Pass a date-fns pattern for other shapes, e.g. 'MMM yyyy'. */
+export function formatDate(value, pattern = 'dd-MM-yyyy') {
+  const date = toIST(value)
   return date ? format(date, pattern) : EMPTY_VALUE
 }
 
-/** 17 Oct 2026, 2:30 PM */
-export function formatDateTime(value, pattern = 'd MMM yyyy, h:mm a') {
-  const date = toDate(value)
+/** 17-10-2026, 2:30 PM (IST) */
+export function formatDateTime(value, pattern = 'dd-MM-yyyy, h:mm a') {
+  const date = toIST(value)
   return date ? format(date, pattern) : EMPTY_VALUE
 }
 
-/** 2:30 PM */
+/** 2:30 PM (IST) */
 export function formatTime(value) {
   return formatDateTime(value, 'h:mm a')
 }
 
-/** yyyy-MM-dd for <input type="date"> values and the API's date_from / date_to filters ('' when empty). */
+/** yyyy-MM-dd (the IST calendar day) for <input type="date"> values and the API's date filters ('' when empty). */
 export function formatDateInput(value) {
-  const date = toDate(value)
+  const date = value instanceof Date ? value : toIST(value)
   return date ? format(date, 'yyyy-MM-dd') : ''
 }
 
@@ -73,6 +88,21 @@ export function formatNumber(value, { digits = 0, compact = false } = {}) {
     maximumFractionDigits: digits,
     notation: compact ? 'compact' : 'standard',
   }).format(number)
+}
+
+/**
+ * Rupees: 120000 -> "₹1,20,000"; `compact` -> "₹1.2 lakh", 25000000 -> "₹2.5 crore". `digits` sets the
+ * maximum paise digits (0 by default: civic budgets are quoted in whole rupees).
+ */
+export function formatCurrency(value, { digits = 0, compact = false } = {}) {
+  const number = toNumber(value)
+  if (number == null) return EMPTY_VALUE
+  if (compact && Math.abs(number) >= 100_000) {
+    const crore = Math.abs(number) >= 10_000_000
+    const scaled = number / (crore ? 10_000_000 : 100_000)
+    return `₹${numberFormat({ maximumFractionDigits: 1 }).format(scaled)} ${crore ? 'crore' : 'lakh'}`
+  }
+  return numberFormat({ style: 'currency', currency: 'INR', maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(number)
 }
 
 /** Ratio in 0..1 -> "91%". Use `digits` for "91.4%". */
