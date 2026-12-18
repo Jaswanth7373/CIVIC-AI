@@ -9,6 +9,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -226,6 +227,29 @@ STORAGES = {
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / env("MEDIA_DIR", "media")
+# Object storage for uploads (several servers, or a host without a persistent disk): STORAGE_BACKEND=s3 with
+# pip install "django-storages[s3]". Works with AWS S3 and S3-compatible stores (Cloudflare R2, MinIO, Supabase
+# Storage) through AWS_S3_ENDPOINT_URL. Files stay private; URLs are signed and expire (AWS_QUERYSTRING_EXPIRE).
+STORAGE_BACKEND = (env("STORAGE_BACKEND", "local") or "local").lower()
+if STORAGE_BACKEND == "s3":
+    try:
+        import storages  # noqa: F401
+    except ImportError as exc:
+        raise ImproperlyConfigured('STORAGE_BACKEND=s3 needs: pip install "django-storages[s3]"') from exc
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": env("AWS_STORAGE_BUCKET_NAME", ""),
+            "region_name": env("AWS_S3_REGION_NAME", "") or None,
+            "endpoint_url": env("AWS_S3_ENDPOINT_URL", "") or None,
+            "access_key": env("AWS_ACCESS_KEY_ID", ""),
+            "secret_key": env("AWS_SECRET_ACCESS_KEY", ""),
+            "default_acl": "private",
+            "querystring_auth": True,
+            "querystring_expire": env_int("AWS_QUERYSTRING_EXPIRE", 3600),
+            "file_overwrite": False,
+        },
+    }
 # Serve uploads from Django when DEBUG=False (single-instance deployments without object storage).
 SERVE_MEDIA = env_bool("SERVE_MEDIA", False)
 
@@ -391,12 +415,19 @@ CHANNEL_LAYERS = (
     if CHANNEL_REDIS_URL else {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 )
 
+# Per-process memory cache by default. With several web processes or servers set REDIS_CACHE_URL
+# (e.g. redis://localhost:6379/1): the scheduler's run-once claims and the cached public statistics are then
+# shared by every process.
+REDIS_CACHE_URL = env("REDIS_CACHE_URL", "")
 CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "civicai-cache",
-    }
+    "default": (
+        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_CACHE_URL, "TIMEOUT": 300}
+        if REDIS_CACHE_URL and not TESTING else
+        {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "civicai-cache"}
+    )
 }
+# Anonymous landing-page statistics are cached this long (0 disables; always off in the test-suite).
+PUBLIC_STATS_CACHE_SECONDS = 0 if TESTING else env_int("PUBLIC_STATS_CACHE_SECONDS", 60)
 
 # ---------------------------------------------------------------------------
 # CivicAI domain settings

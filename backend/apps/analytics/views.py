@@ -199,13 +199,28 @@ class HotspotsView(APIView):
 
 
 class PublicStatsView(APIView):
-    """GET ``public/`` - anonymous landing-page statistics (aggregates only, no personal data)."""
+    """GET ``public/`` - anonymous landing-page statistics (aggregates only, no personal data).
+
+    The busiest unauthenticated page: the result is cached for ``PUBLIC_STATS_CACHE_SECONDS`` (default 60; 0
+    disables it), so a traffic spike costs one set of aggregate queries per minute instead of one per visitor.
+    """
 
     permission_classes = [AllowAny]
     authentication_classes = []  # a stale token in the browser must not turn a public page into a 401
 
     def get(self, request):
-        return _json(services.public_stats(request=request))
+        from django.conf import settings
+        from django.core.cache import cache
+
+        seconds = getattr(settings, "PUBLIC_STATS_CACHE_SECONDS", 60)
+        if not seconds:
+            return _json(services.public_stats(request=request))
+        key = f"civicai:public-stats:{request.get_host()}"
+        data = cache.get(key)
+        if data is None:
+            data = services.public_stats(request=request)
+            cache.set(key, data, timeout=seconds)
+        return _json(data)
 
 
 class ReportFormatNegotiation(BaseContentNegotiation):
