@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 
-from .chain import reseal_chain, verify_chain
+from .chain import reseal_chain, seal_pending, verify_chain
 from .models import AuditLog, ImmutableAuditError
 from .services import log_action
 
@@ -18,17 +18,40 @@ class AuditChainTests(TestCase):
     def setUpTestData(cls):
         cls.admin = User.objects.create_user("chain-admin@example.com", "pass-12345", role=User.Role.ADMIN)
 
-    def write(self, n=3):
-        return [log_action(self.admin, "update", entity_type="Thing", entity_id=str(i), description=f"change {i}",
+    def write(self, n=3, seal=True):
+        """Rows as a committed request leaves them (TestCase never commits, so sealing is triggered here)."""
+        rows = [log_action(self.admin, "update", entity_type="Thing", entity_id=str(i), description=f"change {i}",
                            changes={"value": [i, i + 1]}) for i in range(n)]
+        if seal:
+            seal_pending()
+        return [AuditLog.objects.get(pk=row.pk) for row in rows]
 
     def test_rows_link_to_their_predecessor(self):
         rows = self.write()
         self.assertEqual(rows[0].prev_hash, "")
         self.assertEqual(rows[1].prev_hash, rows[0].entry_hash)
+        self.assertEqual([r.seq for r in rows], [1, 2, 3])
         self.assertEqual(rows[2].actor_ref, str(self.admin.pk))
         self.assertEqual(verify_chain(), {"ok": True, "checked": 3, "broken_at": None, "reason": "",
-                                          "head_matches": True})
+                                          "head_matches": True, "pending": 0})
+
+    def test_rows_are_sealed_after_commit_not_inside_the_transaction(self):
+        with self.captureOnCommitCallbacks(execute=False) as callbacks:
+            row = log_action(self.admin, "other", description="inside a request transaction")
+        self.assertIsNone(AuditLog.objects.get(pk=row.pk).seq)   # no chain lock held during the transaction
+        self.assertEqual(len(callbacks), 1)
+        callbacks[0]()                                            # ... the commit hook seals it
+        self.assertEqual(AuditLog.objects.get(pk=row.pk).seq, 1)
+
+    def test_sealing_follows_commit_order(self):
+        early = log_action(self.admin, "other", description="lower id, its transaction commits last")
+        late = log_action(self.admin, "other", description="higher id, committed first")
+        AuditLog.objects.filter(pk=early.pk).update(seq=-1)   # still invisible (uncommitted) to the sealer
+        self.assertEqual(seal_pending(), 1)
+        AuditLog.objects.filter(pk=early.pk).update(seq=None)  # ... now it commits
+        self.assertEqual(seal_pending(), 1)
+        self.assertEqual(list(AuditLog.objects.order_by("seq").values_list("pk", flat=True)), [late.pk, early.pk])
+        self.assertTrue(verify_chain()["ok"])
 
     def test_model_refuses_edits_and_deletes(self):
         row = self.write(1)[0]

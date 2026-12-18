@@ -5,6 +5,10 @@ hash (``prev_hash``), so editing, deleting or re-ordering any row breaks the cha
 (:func:`apps.audit.chain.verify_chain`, ``GET /api/audit-logs/verify/``, ``manage.py verify_audit_chain``).
 Rows cannot be changed or deleted through the model (``save`` of an existing row and ``delete`` raise).
 
+Rows are *sealed* into the chain right after their transaction commits (:func:`apps.audit.chain.seal_pending`,
+a short transaction of its own that numbers them with ``seq``), not while it is open: holding the chain lock
+for the rest of a long request transaction would serialise every audit write in the system on PostgreSQL.
+
 The hash deliberately leaves out ``ip_address`` and ``user_agent`` (personal data the retention policy redacts
 after ``AUDIT_IP_RETENTION_DAYS``) and the ``actor`` foreign key (nulled when an account is deleted): it covers
 ``actor_ref``, the actor's id captured when the row was written.
@@ -52,6 +56,7 @@ class AuditLog(models.Model):
     actor_ref = models.CharField(max_length=32, blank=True, help_text="Actor id when the row was written.")
     prev_hash = models.CharField(max_length=64, blank=True)
     entry_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    seq = models.BigIntegerField(null=True, blank=True, unique=True, help_text="Position in the hash chain.")
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -71,14 +76,14 @@ class AuditLog(models.Model):
             raise ImmutableAuditError("Audit log rows are append-only.")
         if not self.actor_ref and self.actor_id:
             self.actor_ref = str(self.actor_id)
-        with transaction.atomic():
-            head, _ = AuditChainHead.objects.get_or_create(pk=1)
-            head = AuditChainHead.objects.select_for_update().get(pk=1)  # serialises chain appends
-            self.prev_hash = head.last_hash
-            self.entry_hash = self.compute_hash()
-            super().save(*args, **kwargs)
-            head.last_hash, head.last_id = self.entry_hash, self.pk
-            head.save(update_fields=["last_hash", "last_id"])
+        super().save(*args, **kwargs)
+        from .chain import seal_pending
+
+        connection = transaction.get_connection(kwargs.get("using") or "default")
+        if connection.in_atomic_block:
+            transaction.on_commit(seal_pending, robust=True)
+        else:
+            seal_pending()
 
     def delete(self, *args, **kwargs):
         raise ImmutableAuditError("Audit log rows cannot be deleted.")
@@ -88,7 +93,7 @@ class AuditChainHead(models.Model):
     """Single row holding the hash of the newest audit entry; locked while a row is appended."""
 
     last_hash = models.CharField(max_length=64, blank=True)
-    last_id = models.BigIntegerField(null=True, blank=True)
+    last_id = models.BigIntegerField(null=True, blank=True, help_text="seq of the newest sealed entry")
 
     def __str__(self):
         return f"Audit chain head #{self.last_id}"
