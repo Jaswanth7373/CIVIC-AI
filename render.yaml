@@ -68,6 +68,18 @@ services:
         value: "off"
       - key: PRIVACY_REDACTION
         value: "on"
+      - key: ANALYSIS_MODE
+        value: sync
+      - key: JOB_WORKER
+        value: thread
+      - key: JOB_MAX_ATTEMPTS
+        value: "4"
+      - key: JOB_RETRY_BASE_SECONDS
+        value: "10"
+      - key: REALTIME_RETENTION_HOURS
+        value: "48"
+      - key: CHANNEL_REDIS_URL
+        sync: false
       - key: TEXT_REVIEW_CONFIDENCE
         value: "0.45"
       - key: TEXT_REVIEW_MARGIN

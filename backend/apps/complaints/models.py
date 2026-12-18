@@ -116,6 +116,18 @@ class Complaint(models.Model):
 
     routing_decision = models.CharField(max_length=10, choices=Routing.choices, blank=True, default="",
                                         db_index=True)
+
+    class AnalysisState(models.TextChoices):
+        NONE = "", "Not tracked"
+        QUEUED = "queued", "Waiting for analysis"
+        ANALYZING = "analyzing", "Being analysed"
+        DONE = "done", "Analysed"
+        FAILED = "failed", "Analysis failed"
+
+    #: Background analysis progress (ANALYSIS_MODE=async): submitted -> queued -> analyzing -> done / failed.
+    #: Kept apart from ``status`` so the officer workflow states are untouched.
+    analysis_state = models.CharField(max_length=10, choices=AnalysisState.choices, blank=True, default="",
+                                      db_index=True)
     triage_reasons = models.JSONField(default=list, blank=True, help_text="Why the confidence gate held it back")
     is_emergency = models.BooleanField(default=False, db_index=True,
                                        help_text="Danger to life (live / fallen wire, open manhole, fire, flood)")

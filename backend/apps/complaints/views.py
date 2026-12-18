@@ -280,7 +280,10 @@ class ComplaintViewSet(viewsets.ModelViewSet):
                 citizen=request.user, data=data, image=image, request=request,
                 **({"images": images} if images else {}),
             )
-        return self._detail_response(complaint, analysis=analysis, status_code=status.HTTP_201_CREATED)
+        queued = isinstance(analysis, dict) and analysis.get("state") == "queued"
+        # 202: saved, the AI analysis runs in the background (ANALYSIS_MODE=async) and progress arrives as events.
+        return self._detail_response(complaint, analysis=analysis,
+                                     status_code=status.HTTP_202_ACCEPTED if queued else status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):
         """Edit text/location fields (PUT and PATCH both accept any subset of them); a changed description

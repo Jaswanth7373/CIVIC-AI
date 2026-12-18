@@ -84,12 +84,13 @@ COMPLAINT_LIST_KEYS = {
     "severity_score", "priority_score", "priority_level", "department", "assigned_officer", "citizen", "location",
     "thumbnail", "duplicate_count", "has_pending_duplicates", "is_overdue", "sla_due_at", "ai_is_demo",
     "ai_confidence", "needs_manual_review", "created_at", "updated_at", "resolved_at",
+    "analysis_state", "routing_decision", "is_emergency", "group_id",
 }
 COMPLAINT_DETAIL_KEYS = COMPLAINT_LIST_KEYS | {
     "incident_at", "reported_category", "images", "ai_prediction", "priority", "duplicates", "duplicate_of",
     "current_assignment", "assignments", "evidence", "latest_verification", "verifications", "feedback", "timeline",
     "allowed_actions", "is_ai_overridden", "reopen_count", "accepted_at", "verified_at", "closed_at",
-    "can_reopen_until",
+    "can_reopen_until", "triage_reasons", "emergency_reasons",
 }
 IMAGE_KEYS = {"id", "url", "kind", "width", "height", "phash", "uploaded_at"}
 AI_PREDICTION_KEYS = {

@@ -5,6 +5,7 @@ Only ``ai/config/`` belongs to this app; every other ``/api/ai/*`` path is serve
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
+from .job_views import JobListView, JobRetryView
 from .views import (
     AIConfigView,
     ContactMessageViewSet,
@@ -20,6 +21,8 @@ router.register("contact", ContactMessageViewSet, basename="contact-message")
 
 urlpatterns = [
     path("system/config/", SystemConfigView.as_view(), name="system-config"),
+    path("system/jobs/", JobListView.as_view(), name="system-jobs"),
+    path("system/jobs/<id:pk>/retry/", JobRetryView.as_view(), name="system-job-retry"),
     path("ai/config/", AIConfigView.as_view(), name="ai-config"),
     path("geo/reverse/", GeoReverseView.as_view(), name="geo-reverse"),
     path("geo/search/", GeoSearchView.as_view(), name="geo-search"),

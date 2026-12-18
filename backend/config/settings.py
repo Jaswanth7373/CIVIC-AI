@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.analytics",
     "apps.audit",
+    "apps.realtime",
 ]
 
 MIDDLEWARE = [
@@ -356,6 +357,31 @@ CELERY_RESULT_SERIALIZER = "json"
 PERIODIC_CHECKS_ENABLED = env_bool("PERIODIC_CHECKS", not USE_CELERY) and not TESTING
 SLA_CHECK_INTERVAL_MINUTES = env_int("SLA_CHECK_INTERVAL_MINUTES", 60)
 HOTSPOT_SCAN_INTERVAL_MINUTES = env_int("HOTSPOT_SCAN_INTERVAL_MINUTES", 360)
+
+# ---------------------------------------------------------------------------
+# Background analysis + job queue (apps/core/jobs.py) and real-time events (apps/realtime)
+# ---------------------------------------------------------------------------
+# sync: POST /api/complaints/ runs the AI pipeline inside the request (201 + full analysis).
+# async: the request returns 202 as soon as the complaint is saved; the pipeline runs in the job queue and
+# progress is pushed over WebSockets / the polling fallback.
+ANALYSIS_MODE = env("ANALYSIS_MODE", "sync").strip().lower()
+# thread: a worker thread inside the web process; external: run `python manage.py run_worker` separately.
+JOB_WORKER = env("JOB_WORKER", "thread").strip().lower()
+JOB_MAX_ATTEMPTS = env_int("JOB_MAX_ATTEMPTS", 4)
+JOB_RETRY_BASE_SECONDS = env_int("JOB_RETRY_BASE_SECONDS", 10)
+JOB_RETRY_MAX_SECONDS = 900
+JOB_STALE_SECONDS = 600
+JOB_POLL_SECONDS = 2
+JOB_HANDLER_MODULES = ["apps.complaints.jobs"]
+REALTIME_DB_POLL_SECONDS = 1.0
+REALTIME_RETENTION_HOURS = env_int("REALTIME_RETENTION_HOURS", 48)
+# In-memory layer by default (one process; sockets also poll the event table, so other processes' events still
+# arrive). Set CHANNEL_REDIS_URL (and pip install channels-redis) for instant cross-process delivery.
+CHANNEL_REDIS_URL = env("CHANNEL_REDIS_URL", "")
+CHANNEL_LAYERS = (
+    {"default": {"BACKEND": "channels_redis.core.RedisChannelLayer", "CONFIG": {"hosts": [CHANNEL_REDIS_URL]}}}
+    if CHANNEL_REDIS_URL else {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+)
 
 CACHES = {
     "default": {

@@ -34,6 +34,10 @@ joblib>=1.4
 opencv-python-headless>=4.10
 ImageHash>=4.3
 
+# --- Real-time (WebSockets; Windows-friendly ASGI server) ---
+channels>=4.2
+daphne>=4.1
+
 # --- Reports ---
 reportlab>=4.2
 

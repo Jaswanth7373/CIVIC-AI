@@ -162,6 +162,9 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | GET | /api/system/config/ | P | Public app configuration: model mode / demo badge, map defaults, upload limits, reopen window, statuses, levels. |
+| GET | /api/system/jobs/ | AD | Background job queue: counts per state, circuit-breaker state per job kind, the 100 latest jobs (`?state=queued|running|done|dead`) with attempts and last error. |
+| POST | /api/system/jobs/{id}/retry/ | AD | Re-queue a dead-letter job with a fresh set of attempts (409 unless the job is dead). Audit-logged. |
+| GET | /api/events/ | A | Real-time polling fallback of the `ws/events/?token=<access JWT>` WebSocket: `?after=<last id>` → `{events: [{type, id, key, topic, complaint, data, at}], last_id, reset, poll_seconds}` (no `after`: just the current `last_id`). Events are scoped: complaint events reach the citizen, the assigned officer, the department's officers and admins; notifications reach their recipient. |
 | GET | /api/risk-zones/ | O/AD | Non-paginated risk zones (schools, hospitals, markets, junctions ...) used by the location-risk engine. |
 | POST | /api/risk-zones/ | AD | Create a risk zone. |
 | GET | /api/risk-zones/{id}/ | O/AD | One risk zone. |

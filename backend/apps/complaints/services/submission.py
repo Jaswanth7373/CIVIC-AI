@@ -66,10 +66,9 @@ def submit_complaint(*, citizen, data, image=None, request=None, images=None):
     text_analysis, multimodal_fusion, severity, priority, duplicate_detection, department_routing,
     officer_assignment, database_save, notification.
 
-    Returns: (complaint, analysis) where analysis = {"steps": [...], "summary": {...}} (see API contract).
+    Returns: (complaint, analysis) where analysis = {"steps": [...], "summary": {...}} (see API contract). With
+    ANALYSIS_MODE=async the analysis is queued instead: ``{"state": "queued", "job", "steps", "summary"}``.
     """
-    from apps.audit.services import log_action
-
     photos_in = [p for p in [image, *(images or [])] if p is not None]
     if len(photos_in) > MAX_PHOTOS:
         raise ValidationError({"images": [f"Attach at most {MAX_PHOTOS} photos."]})
@@ -122,9 +121,47 @@ def submit_complaint(*, citizen, data, image=None, request=None, images=None):
             record_flags(complaint, flags)
         step.detail = f"Registered as {complaint.complaint_number}."
 
+    linked_slugs = [c.slug if hasattr(c, "slug") else str(c) for c in (data.get("linked_categories") or [])]
+    if analysis_is_async():
+        return complaint, _queue_analysis(complaint, citizen, cleaned, linked_slugs, recorder.steps)
     analysis = process_new_complaint(complaint, actor=citizen, prior_steps=recorder.steps, request=request)
+    Complaint.objects.filter(pk=complaint.pk).update(analysis_state=Complaint.AnalysisState.DONE)
+    complaint.analysis_state = Complaint.AnalysisState.DONE
+    return complaint, finish_submission(complaint, citizen, cleaned, analysis, linked_slugs, request=request)
+
+
+def analysis_is_async():
+    """ANALYSIS_MODE=async: the request returns as soon as the complaint is saved (HTTP 202) and the AI
+    pipeline runs in the background job queue; progress is pushed as real-time events."""
+    from django.conf import settings
+
+    return str(getattr(settings, "ANALYSIS_MODE", "sync")).lower() == "async"
+
+
+def _queue_analysis(complaint, citizen, cleaned, linked_slugs, steps):
+    from apps.core.jobs import enqueue
+
+    category = cleaned.get("category")
+    payload = {"complaint": complaint.pk, "citizen": citizen.pk, "steps": steps,
+               "category": category.slug if category is not None else None,
+               "ai_suggested_category": cleaned.get("ai_suggested_category") or "",
+               "linked": linked_slugs}
+    Complaint.objects.filter(pk=complaint.pk).update(analysis_state=Complaint.AnalysisState.QUEUED)
+    complaint.analysis_state = Complaint.AnalysisState.QUEUED
+    job = enqueue("complaint.analyze", payload)
+    return {"state": "queued", "job": job.pk, "steps": steps,
+            "summary": {"complaint_number": complaint.complaint_number, "status": complaint.status,
+                        "analysis_state": "queued"}}
+
+
+def finish_submission(complaint, citizen, cleaned, analysis, linked_slugs, *, request=None):
+    """Everything after the AI pipeline: trust score, feedback label, linked complaints, civic points, audit.
+    Shared by the synchronous request and the background job. Returns ``analysis``."""
+    from apps.audit.services import log_action
+
+    image = complaint.primary_image
     _after_analysis(complaint, citizen, cleaned, analysis)
-    linked = _create_linked(complaint, citizen, cleaned, data.get("linked_categories") or [], request)
+    linked = _create_linked(complaint, citizen, cleaned, linked_slugs, request)
     if linked:
         analysis["summary"]["linked_complaints"] = [
             {"id": c.pk, "complaint_number": c.complaint_number,
@@ -145,7 +182,7 @@ def submit_complaint(*, citizen, data, image=None, request=None, images=None):
         },
         request=request,
     )
-    return complaint, analysis
+    return analysis
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -281,7 +318,12 @@ def _create_linked(parent, citizen, cleaned, categories, request):
 
     from django.core.files.base import ContentFile
 
-    categories = [c for c in categories if c is not None and (parent.category_id is None or c.pk != parent.category_id)]
+    from apps.departments.models import CivicCategory
+
+    slugs = [c.slug if hasattr(c, "slug") else str(c) for c in categories if c]
+    by_slug = {c.slug: c for c in CivicCategory.objects.filter(slug__in=slugs)}
+    categories = [by_slug[s] for s in slugs if s in by_slug]
+    categories = [c for c in categories if parent.category_id is None or c.pk != parent.category_id]
     if not categories:
         return []
     if parent.group_id is None:

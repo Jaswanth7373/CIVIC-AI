@@ -234,7 +234,8 @@ class OfficerApiTests(APITestCase):
                     "severity", "severity_score", "priority_score", "priority_level", "department",
                     "assigned_officer", "citizen", "location", "thumbnail", "duplicate_count",
                     "has_pending_duplicates", "is_overdue", "sla_due_at", "ai_is_demo", "ai_confidence",
-                    "needs_manual_review", "created_at", "updated_at", "resolved_at"}
+                    "needs_manual_review", "created_at", "updated_at", "resolved_at",
+                    "analysis_state", "routing_decision", "is_emergency", "group_id"}
         self.assertEqual(set(first), expected)
         self.assertTrue(first["has_pending_duplicates"])
         self.assertTrue(first["ai_is_demo"])

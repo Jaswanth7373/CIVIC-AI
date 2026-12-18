@@ -709,6 +709,7 @@ class ComplaintListSerializer(serializers.ModelSerializer):
             "severity_score", "priority_score", "priority_level", "department", "assigned_officer", "citizen",
             "location", "thumbnail", "duplicate_count", "has_pending_duplicates", "is_overdue", "sla_due_at",
             "ai_is_demo", "ai_confidence", "needs_manual_review", "created_at", "updated_at", "resolved_at",
+            "analysis_state", "routing_decision", "is_emergency", "group_id",
         )
         read_only_fields = fields
 
@@ -761,7 +762,7 @@ class ComplaintDetailSerializer(ComplaintListSerializer):
             "incident_at", "reported_category", "images", "ai_prediction", "priority", "duplicates", "duplicate_of",
             "current_assignment", "assignments", "evidence", "latest_verification", "verifications", "feedback",
             "timeline", "allowed_actions", "is_ai_overridden", "reopen_count", "accepted_at", "verified_at",
-            "closed_at", "can_reopen_until",
+            "closed_at", "can_reopen_until", "triage_reasons", "emergency_reasons",
         )
         read_only_fields = fields
 

@@ -200,3 +200,39 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f"{self.subject} - {self.email}"
+
+
+class Job(models.Model):
+    """A unit of background work in the database-backed queue (:mod:`apps.core.jobs`).
+
+    Works on every database the project supports (SQLite, PostgreSQL, MySQL) and on Windows without Redis: a
+    worker claims a job with a conditional UPDATE (only one worker can win), runs the handler registered for its
+    ``kind``, and either finishes it, schedules a retry with exponential backoff, or - after ``max_attempts`` -
+    moves it to the dead-letter state where an administrator can inspect and retry it.
+    """
+
+    class State(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        DONE = "done", "Done"
+        DEAD = "dead", "Dead letter"
+
+    kind = models.CharField(max_length=60, db_index=True)
+    payload = models.JSONField(default=dict, blank=True)
+    state = models.CharField(max_length=10, choices=State.choices, default=State.QUEUED, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=4)
+    run_after = models.DateTimeField(default=timezone.now, db_index=True)
+    locked_at = models.DateTimeField(null=True, blank=True)
+    locked_by = models.CharField(max_length=80, blank=True)
+    last_error = models.TextField(blank=True)
+    result = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["run_after", "id"]
+        indexes = [models.Index(fields=["state", "run_after"], name="job_ready_idx")]
+
+    def __str__(self):
+        return f"{self.kind}#{self.pk} ({self.state})"
