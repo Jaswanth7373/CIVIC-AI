@@ -339,14 +339,15 @@ class SchedulerTests(TestCase):
     def test_each_check_starts_once_per_interval(self):
         started = []
         spawn = lambda key, path: started.append(key)  # noqa: E731 - synchronous stand-in for the thread
-        self.assertEqual(scheduler.start_due_checks(spawn=spawn), ["sla_check", "hotspot_scan", "sla_escalation"])
+        self.assertEqual(scheduler.start_due_checks(spawn=spawn), ["sla_check", "hotspot_scan", "sla_escalation",
+                                                                         "retention"])
         self.assertEqual(scheduler.start_due_checks(spawn=spawn), [])
         cache.delete(f"{scheduler.CACHE_PREFIX}sla_check")  # the SLA interval elapsed
         self.assertEqual(scheduler.start_due_checks(spawn=spawn), ["sla_check"])
-        self.assertEqual(started, ["sla_check", "hotspot_scan", "sla_escalation", "sla_check"])
+        self.assertEqual(started, ["sla_check", "hotspot_scan", "sla_escalation", "retention", "sla_check"])
         with override_settings(HOTSPOT_SCAN_INTERVAL_MINUTES=0):
             cache.clear()
-            self.assertEqual(scheduler.start_due_checks(spawn=spawn), ["sla_check", "sla_escalation"])
+            self.assertEqual(scheduler.start_due_checks(spawn=spawn), ["sla_check", "sla_escalation", "retention"])
 
     def test_run_check_executes_the_task_and_never_raises(self):
         with mock.patch("apps.complaints.tasks.check_sla_breaches", return_value=2) as task:
@@ -364,4 +365,4 @@ class SchedulerTests(TestCase):
                 self.client.get("/api/health/")
                 self.client.get("/api/health/")
         self.assertEqual(sorted(call.args[0] for call in spawn.call_args_list),
-                         ["hotspot_scan", "sla_check", "sla_escalation"])
+                         ["hotspot_scan", "retention", "sla_check", "sla_escalation"])

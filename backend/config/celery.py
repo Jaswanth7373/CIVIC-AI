@@ -42,6 +42,10 @@ app.conf.beat_schedule = {
         "task": "apps.complaints.tasks.check_sla_breaches",
         "schedule": crontab(minute=0),
     },
+    "data-retention-daily": {
+        "task": "apps.core.tasks.apply_retention",
+        "schedule": crontab(hour=3, minute=15),
+    },
     "sla-escalation-hourly": {
         "task": "apps.complaints.tasks.escalate_sla",
         "schedule": crontab(minute=30),

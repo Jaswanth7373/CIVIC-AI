@@ -64,6 +64,8 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | GET | /api/auth/profile/ | A | The signed-in User (citizen / officer profile, stats). |
 | PUT | /api/auth/profile/ | A | Update the own profile (JSON or multipart: names, phone, avatar / `remove_avatar`, citizen profile fields). |
 | PATCH | /api/auth/profile/ | A | Partial profile update (same fields as PUT). |
+| GET | /api/auth/my-data/ | A | DPDP access request: JSON download of the account, citizen profile, complaints, feedback, supports, notifications and own audit activity. |
+| POST | /api/auth/erase/ | C | DPDP erasure `{password, confirm: "ERASE"}`: anonymises the account, removes profile details, notifications and feedback text, ends every session. Complaints stay without the reporter's identity. Irreversible. |
 | POST | /api/auth/change-password/ | A | `{old_password, new_password, confirm_password?}` (Django password validators) → `{detail, access, refresh}`. Every earlier session of the account ends (tokens carry a password fingerprint and outstanding refresh tokens are blacklisted); the returned pair keeps the current session signed in. |
 
 ## Users (administration)

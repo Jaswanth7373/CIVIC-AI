@@ -10,3 +10,11 @@ def run_job(job_id):
     _import_handlers()
     job = claim(job_id)
     return execute(job) if job is not None else "skipped"
+
+
+@shared_task(name="apps.core.tasks.apply_retention")
+def apply_retention():
+    """Daily data-retention sweep (apps.core.retention)."""
+    from .retention import apply_retention as run
+
+    return run()

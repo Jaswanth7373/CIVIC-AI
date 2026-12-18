@@ -460,3 +460,11 @@ if SENTRY_DSN and not TESTING:
 
     init_sentry(SENTRY_DSN, environment=env("SENTRY_ENVIRONMENT", ""), release=CIVICAI["VERSION"],
                 traces_sample_rate=float(env("SENTRY_TRACES_SAMPLE_RATE", "0") or 0))
+
+# ---------------------------------------------------------------------------
+# Data retention (apps.core.retention, DPDP). 0 keeps that data forever.
+# ---------------------------------------------------------------------------
+JOB_RETENTION_DAYS = env_int("JOB_RETENTION_DAYS", 30)
+NOTIFICATION_RETENTION_DAYS = env_int("NOTIFICATION_RETENTION_DAYS", 180)
+AUDIT_IP_RETENTION_DAYS = env_int("AUDIT_IP_RETENTION_DAYS", 90)
+RETENTION_INTERVAL_MINUTES = env_int("RETENTION_INTERVAL_MINUTES", 1440)

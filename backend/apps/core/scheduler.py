@@ -37,6 +37,8 @@ def periodic_checks():
          getattr(settings, "HOTSPOT_SCAN_INTERVAL_MINUTES", 360)),
         ("sla_escalation", "apps.complaints.tasks.escalate_sla",
          getattr(settings, "SLA_CHECK_INTERVAL_MINUTES", 60)),
+        ("retention", "apps.core.tasks.apply_retention",
+         getattr(settings, "RETENTION_INTERVAL_MINUTES", 1440)),
     ]
 
 
