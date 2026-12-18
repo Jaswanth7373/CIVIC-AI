@@ -1,0 +1,265 @@
+/* ==========================================================================
+   CivicAI design tokens - "premium public service"
+   One place for colour, type, spacing, radii, elevation, z-index and motion.
+   docs/DESIGN_SYSTEM.md explains every token and when to use it.
+
+   Neutral-first: warm off-white paper and deep ink, one confident accent
+   (civic green) and one sparing highlight (saffron). Colour carries meaning
+   (priority, status) and always comes with an icon or a label.
+
+   The ramp names (sign, marking, asphalt, signal, hazard, guide) are kept from
+   the first design so that the ~770 existing utility classes keep working;
+   their values are new:
+     sign    = civic green accent      marking = saffron highlight
+     asphalt = warm ink neutrals       signal  = critical red
+     hazard  = high / terracotta       guide   = information blue
+   Medium priority uses Tailwind's amber ramp; low uses slate.
+   ========================================================================== */
+
+@theme {
+  /* Type: one display face, one text face. Hindi and Telugu fall through to the Noto partners (the
+     browser downloads those files only when such characters are on screen: unicode-range). */
+  --font-sans: "Noto Sans Variable", "Noto Sans Telugu Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Noto Sans Variable", "Noto Sans Telugu Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Six sizes (rem, so text scales with the browser setting). Tailwind's text-xs ... text-4xl remain
+     for existing screens; new screens use these names. */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.35;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.55;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.25;
+  --text-headline: 2rem;
+  --text-headline--line-height: 1.1;
+  --text-hero: clamp(2.5rem, 1.6rem + 4vw, 5rem);
+  --text-hero--line-height: 1;
+
+  /* Civic green: primary actions, the brand. */
+  --color-sign-50: #eaf4ef;
+  --color-sign-100: #d2e8dc;
+  --color-sign-200: #a6d1ba;
+  --color-sign-300: #72b596;
+  --color-sign-400: #3e9673;
+  --color-sign-500: #1f7e5c;
+  --color-sign-600: #0f6b4f;
+  --color-sign-700: #0b5940;
+  --color-sign-800: #094632;
+  --color-sign-900: #073626;
+  --color-sign-950: #04231a;
+
+  /* Saffron: the one highlight (selected state, key figure, 3D glints). Never a page background. */
+  --color-marking-50: #fdf4ea;
+  --color-marking-100: #fbe5cc;
+  --color-marking-200: #f7cb9a;
+  --color-marking-300: #f2ae66;
+  --color-marking-400: #ed9a45;
+  --color-marking-500: #e8892b;
+  --color-marking-600: #c96f17;
+  --color-marking-700: #a4550e;
+  --color-marking-800: #733f0e;
+  --color-marking-900: #4d2a09;
+
+  /* Warm ink neutrals: paper at the light end, night-street ink at the dark end. */
+  --color-asphalt-50: #f7f4ee;
+  --color-asphalt-100: #efebe3;
+  --color-asphalt-200: #e0dad0;
+  --color-asphalt-300: #c7c0b4;
+  --color-asphalt-400: #9f998f;
+  --color-asphalt-500: #7a756d;
+  --color-asphalt-600: #5c5852;
+  --color-asphalt-700: #44413d;
+  --color-asphalt-800: #232933;
+  --color-asphalt-850: #1a2029;
+  --color-asphalt-900: #151a21;
+  --color-asphalt-950: #0e1217;
+
+  /* Critical. */
+  --color-signal-50: #fdeeec;
+  --color-signal-100: #fad4cf;
+  --color-signal-200: #f3a9a0;
+  --color-signal-300: #ea7b6e;
+  --color-signal-400: #df5445;
+  --color-signal-500: #d03b2b;
+  --color-signal-600: #b42f20;
+  --color-signal-700: #8e2418;
+  --color-signal-800: #6a1b12;
+  --color-signal-900: #47120c;
+
+  /* High priority: terracotta, clearly apart from saffron. */
+  --color-hazard-50: #fcf0ea;
+  --color-hazard-100: #f8dccf;
+  --color-hazard-200: #f0b79f;
+  --color-hazard-300: #e5906d;
+  --color-hazard-400: #d9774a;
+  --color-hazard-500: #c65f33;
+  --color-hazard-600: #a84b24;
+  --color-hazard-700: #843a1c;
+  --color-hazard-800: #602a14;
+  --color-hazard-900: #3f1c0d;
+
+  /* Information, "assigned". */
+  --color-guide-50: #edf2f9;
+  --color-guide-100: #d3e0f1;
+  --color-guide-200: #a8c1e3;
+  --color-guide-300: #779fd1;
+  --color-guide-400: #4c7fbd;
+  --color-guide-450: #3d70ae;
+  --color-guide-500: #2d5e9e;
+  --color-guide-600: #234c82;
+  --color-guide-700: #1b3b66;
+  --color-guide-800: #132a4a;
+  --color-guide-900: #0c1b30;
+
+  /* Radii: large and soft. Controls 12, cards 20, sheets and hero panels 28. */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+
+  /* Legacy shadow names (kept for existing components). */
+  --shadow-overlay: var(--elev-floating);
+  --shadow-raise: var(--elev-raised);
+
+  /* Motion: three durations, three easings. Animate transform and opacity only. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: linear(0, 0.047, 0.16, 0.305, 0.457, 0.599, 0.724, 0.827, 0.906, 0.964, 1.004, 1.028, 1.041, 1.046, 1.045, 1.04, 1.034, 1.027, 1.02, 1.014, 1.009, 1);
+  --ease-spring-bounce: var(--ease-spring);
+
+  --animate-focus-ring: civic-focus-ring-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-row-in: civic-fade-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop-in: civic-pop-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-lane: civic-lane-move 0.7s linear infinite;
+  --animate-bell-ring: civic-bell-ring 700ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* Semantic, theme-aware colours. Use these (bg-surface, text-ink-2, border-line ...) rather than ramps. */
+:root {
+  color-scheme: light;
+  --c-bg: #f7f4ee;
+  --c-surface: #ffffff;
+  --c-surface-2: #fbf9f5;
+  --c-sunken: #efebe3;
+  --c-elevated: #ffffff;
+  --c-line: #e6e0d5;
+  --c-line-strong: #d3cbbe;
+  --c-field: #8c857a; /* input borders: >= 3:1 on every light surface */
+  --c-ink: #14181f;
+  --c-ink-2: #474d57;
+  --c-ink-3: #62676f; /* >= 4.79:1 on every light surface */
+  --c-primary: #0f6b4f;
+  --c-primary-hover: #0b5940;
+  --c-primary-soft: #e4f1ea;
+  --c-primary-ink: #0f6b4f;
+  --c-accent: #e8892b;
+  --c-accent-soft: #fdf4ea;
+  --c-accent-ink: #a4550e;
+  --c-focus: #0f6b4f;
+  --c-focus-inner: #ffffff;
+  --c-sidebar: #fbf9f5;
+  --c-sidebar-2: #f1ede5;
+  --c-overlay: rgb(20 24 31 / 0.45);
+  --c-glass: rgb(255 255 255 / 0.72);
+
+  /* Elevation: soft and layered, tinted with ink rather than black. */
+  --elev-base: 0 0 #0000;
+  --elev-raised: 0 1px 2px rgb(20 24 31 / 0.04), 0 8px 24px -12px rgb(20 24 31 / 0.14);
+  --elev-floating: 0 2px 6px rgb(20 24 31 / 0.05), 0 18px 40px -16px rgb(20 24 31 / 0.22);
+  --elev-overlay: 0 4px 12px rgb(20 24 31 / 0.06), 0 32px 72px -24px rgb(20 24 31 / 0.32);
+
+  --sheen-color: rgb(255 255 255 / 0.7);
+  --tilt-glare-color: rgb(232 137 43 / 0.08);
+
+  /* Motion durations (CSS twins of components/motion/tokens.js). */
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 700ms;
+  --dur-instant: 90ms;
+  --dur-route: var(--dur-base);
+  --dur-slower: var(--dur-slow);
+
+  /* Blur for glass panels over 3D only. */
+  --blur-glass: 18px;
+
+  /* Layers. */
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-dock: 40;
+  --z-drawer: 60;
+  --z-modal: 70;
+  --z-toast: 80;
+  --z-tooltip: 90;
+  --z-progress: 95;
+
+  --public-header-h: 4rem;
+}
+
+/* Dark: designed, not inverted. Night-street ink with surfaces one step lighter per level. */
+.dark {
+  color-scheme: dark;
+  --c-bg: #0e1217;
+  --c-surface: #151a21;
+  --c-surface-2: #1a2029;
+  --c-sunken: #0a0d11;
+  --c-elevated: #1d242e;
+  --c-line: #252c36;
+  --c-line-strong: #333b47;
+  --c-field: #677080;
+  --c-ink: #eceae4;
+  --c-ink-2: #b4b1aa;
+  --c-ink-3: #908d86;
+  --c-primary: #17805e;
+  --c-primary-hover: #1f8f6a;
+  --c-primary-soft: rgb(23 128 94 / 0.18);
+  --c-primary-ink: #5ccb9f;
+  --c-accent: #f0a35a;
+  --c-accent-soft: rgb(232 137 43 / 0.14);
+  --c-accent-ink: #f0a35a;
+  --c-focus: #5ccb9f;
+  --c-focus-inner: #0e1217;
+  --c-sidebar: #11161c;
+  --c-sidebar-2: #1a2029;
+  --c-overlay: rgb(0 0 0 / 0.6);
+  --c-glass: rgb(21 26 33 / 0.7);
+
+  --elev-raised: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.7);
+  --elev-floating: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 4px 10px rgb(0 0 0 / 0.4), 0 22px 48px -16px rgb(0 0 0 / 0.75);
+  --elev-overlay: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 16px rgb(0 0 0 / 0.45), 0 40px 96px -24px rgb(0 0 0 / 0.85);
+
+  --sheen-color: rgb(255 255 255 / 0.04);
+  --tilt-glare-color: rgb(240 163 90 / 0.08);
+}
+
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-sunken: var(--c-sunken);
+  --color-elevated: var(--c-elevated);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-field: var(--c-field);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-ink-3: var(--c-ink-3);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-primary-ink: var(--c-primary-ink);
+  --color-accent: var(--c-accent);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-focus: var(--c-focus);
+  --color-sidebar: var(--c-sidebar);
+  --color-sidebar-2: var(--c-sidebar-2);
+  --color-overlay: var(--c-overlay);
+  --color-glass: var(--c-glass);
+}

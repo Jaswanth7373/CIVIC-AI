@@ -5,6 +5,11 @@
  * (theme-aware container background, popup colours, dark tiles) win the cascade even though map components
  * are lazy-loaded later.
  */
+// Self-hosted fonts (no request to a font CDN). Each file has a unicode-range, so the browser downloads the
+// Devanagari or Telugu files only when Hindi or Telugu text is on screen; font-display is swap.
+import '@fontsource-variable/bricolage-grotesque/wght.css'
+import '@fontsource-variable/noto-sans/wght.css'
+import '@fontsource-variable/noto-sans-telugu/wght.css'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
