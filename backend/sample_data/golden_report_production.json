@@ -1,0 +1,460 @@
+{
+  "mode": "production",
+  "passed": 34,
+  "total": 34,
+  "cases": [
+    {
+      "file": "pothole_with_pole_bihar.jpg",
+      "scenario": 1,
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "other",
+      "image_confidence": 0.5083,
+      "fused": "pothole",
+      "routing": "auto",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [
+        "overhead cables"
+      ],
+      "ms": 23557,
+      "checks": [
+        {
+          "expectation": "fused_category",
+          "passed": true,
+          "detail": "fused=pothole",
+          "counted": true
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=other",
+          "counted": true
+        },
+        {
+          "expectation": "no_defect_label",
+          "passed": true,
+          "detail": "found=[]",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "pothole_with_pole_kolkata.jpg",
+      "scenario": 1,
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "pothole",
+      "image_confidence": 0.6912,
+      "fused": "pothole",
+      "routing": "auto",
+      "emergency": false,
+      "secondary": [
+        "road_crack"
+      ],
+      "scene_objects": [
+        "person"
+      ],
+      "ms": 1143,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": true,
+          "detail": "image=pothole",
+          "counted": true
+        },
+        {
+          "expectation": "fused_category",
+          "passed": true,
+          "detail": "fused=pothole",
+          "counted": true
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=pothole",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "fallen_pole_wires_florida.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "streetlight",
+      "image_confidence": 0.7176,
+      "fused": "streetlight",
+      "routing": "auto",
+      "emergency": true,
+      "secondary": [],
+      "scene_objects": [
+        "intact pole / power lines",
+        "trees"
+      ],
+      "ms": 957,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": true,
+          "detail": "image=streetlight",
+          "counted": true
+        },
+        {
+          "expectation": "fused_category",
+          "passed": true,
+          "detail": "fused=streetlight",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=True",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "collapsed_power_pole.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "streetlight",
+      "image_confidence": 0.7541,
+      "fused": "streetlight",
+      "routing": "auto",
+      "emergency": true,
+      "secondary": [
+        "pothole"
+      ],
+      "scene_objects": [],
+      "ms": 778,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": true,
+          "detail": "image=streetlight",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=True",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "fallen_pole_field.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "streetlight",
+      "image_confidence": 0.9397,
+      "fused": "streetlight",
+      "routing": "auto",
+      "emergency": true,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 735,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": true,
+          "detail": "image=streetlight",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=True",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "downed_pole_townsville.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "streetlight",
+      "image_confidence": 0.4889,
+      "fused": "streetlight",
+      "routing": "auto",
+      "emergency": true,
+      "secondary": [],
+      "scene_objects": [
+        "car",
+        "intact pole / power lines",
+        "traffic light"
+      ],
+      "ms": 895,
+      "checks": [
+        {
+          "expectation": "fused_category",
+          "passed": true,
+          "detail": "fused=streetlight",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=True",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "burnt_transformer.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "streetlight",
+      "image_confidence": 0.7858,
+      "fused": "streetlight",
+      "routing": "auto",
+      "emergency": true,
+      "secondary": [],
+      "scene_objects": [
+        "fire hydrant",
+        "intact pole / power lines"
+      ],
+      "ms": 814,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": true,
+          "detail": "image=streetlight",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=True",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "intact_poles_littleton.jpg",
+      "scenario": "negative",
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "other",
+      "image_confidence": 0.9629,
+      "fused": "other",
+      "routing": "auto",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [
+        "intact pole / power lines",
+        "trees"
+      ],
+      "ms": 875,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": true,
+          "detail": "image=other",
+          "counted": true
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=other",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": true
+        },
+        {
+          "expectation": "scene_object_any",
+          "passed": true,
+          "detail": "scene=['intact_pole', 'trees']",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "intact_poles_atticall.jpg",
+      "scenario": "negative",
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "other",
+      "image_confidence": 0.9774,
+      "fused": "other",
+      "routing": "auto",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [
+        "intact pole / power lines"
+      ],
+      "ms": 1190,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": true,
+          "detail": "image=other",
+          "counted": true
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=other",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "intact_poles_tobercorran.jpg",
+      "scenario": "negative",
+      "synthetic": false,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "other",
+      "image_confidence": 0.9954,
+      "fused": "other",
+      "routing": "auto",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [
+        "intact pole / power lines",
+        "trees"
+      ],
+      "ms": 1197,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": true,
+          "detail": "image=other",
+          "counted": true
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=other",
+          "counted": true
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "pothole_with_transformer.jpg",
+      "scenario": 3,
+      "synthetic": true,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "pothole",
+      "image_confidence": 0.5269,
+      "fused": "pothole",
+      "routing": "triage",
+      "emergency": true,
+      "secondary": [
+        "streetlight",
+        "road_crack"
+      ],
+      "scene_objects": [
+        "fire hydrant"
+      ],
+      "ms": 997,
+      "checks": [
+        {
+          "expectation": "categories_include",
+          "passed": true,
+          "detail": "categories=['pothole', 'road_crack', 'streetlight']",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "pothole_blurred.jpg",
+      "scenario": 4,
+      "synthetic": true,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "other",
+      "image_confidence": 0.5077,
+      "fused": "other",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [
+        "pothole"
+      ],
+      "scene_objects": [
+        "animals",
+        "trees",
+        "vehicles"
+      ],
+      "ms": 1105,
+      "checks": [
+        {
+          "expectation": "quality_retake",
+          "passed": true,
+          "detail": "retake=['blurry']",
+          "counted": true
+        },
+        {
+          "expectation": "needs_review",
+          "passed": true,
+          "detail": "review=True",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "pothole_night.jpg",
+      "scenario": 4,
+      "synthetic": true,
+      "model_version": "clip-regions-1.1:clip-ViT-B-32",
+      "image": "streetlight",
+      "image_confidence": 0.3867,
+      "fused": "streetlight",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [
+        "pothole"
+      ],
+      "scene_objects": [
+        "person"
+      ],
+      "ms": 990,
+      "checks": [
+        {
+          "expectation": "quality_retake",
+          "passed": true,
+          "detail": "retake=['too_dark']",
+          "counted": true
+        },
+        {
+          "expectation": "needs_review",
+          "passed": true,
+          "detail": "review=True",
+          "counted": true
+        }
+      ]
+    }
+  ]
+}

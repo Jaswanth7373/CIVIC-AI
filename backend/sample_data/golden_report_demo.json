@@ -1,0 +1,430 @@
+{
+  "mode": "demo",
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "file": "pothole_with_pole_bihar.jpg",
+      "scenario": 1,
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "garbage",
+      "image_confidence": 0.75,
+      "fused": "pothole",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 11383,
+      "checks": [
+        {
+          "expectation": "fused_category",
+          "passed": true,
+          "detail": "fused=pothole",
+          "counted": false
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=garbage",
+          "counted": false
+        },
+        {
+          "expectation": "no_defect_label",
+          "passed": true,
+          "detail": "found=[]",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "pothole_with_pole_kolkata.jpg",
+      "scenario": 1,
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "water_leak",
+      "image_confidence": 0.6903,
+      "fused": "pothole",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [
+        "person"
+      ],
+      "ms": 1141,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": false,
+          "detail": "image=water_leak",
+          "counted": false
+        },
+        {
+          "expectation": "fused_category",
+          "passed": true,
+          "detail": "fused=pothole",
+          "counted": false
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=water_leak",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "fallen_pole_wires_florida.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "water_leak",
+      "image_confidence": 0.5163,
+      "fused": "streetlight",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 1656,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": false,
+          "detail": "image=water_leak",
+          "counted": false
+        },
+        {
+          "expectation": "fused_category",
+          "passed": true,
+          "detail": "fused=streetlight",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": false,
+          "detail": "emergency=False",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "collapsed_power_pole.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "water_leak",
+      "image_confidence": 0.75,
+      "fused": "water_leak",
+      "routing": "auto",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 384,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": false,
+          "detail": "image=water_leak",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": false,
+          "detail": "emergency=False",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "fallen_pole_field.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "water_leak",
+      "image_confidence": 0.449,
+      "fused": "water_leak",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 439,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": false,
+          "detail": "image=water_leak",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": false,
+          "detail": "emergency=False",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "downed_pole_townsville.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "road_crack",
+      "image_confidence": 0.75,
+      "fused": "streetlight",
+      "routing": "triage",
+      "emergency": true,
+      "secondary": [],
+      "scene_objects": [
+        "car",
+        "traffic light"
+      ],
+      "ms": 285,
+      "checks": [
+        {
+          "expectation": "fused_category",
+          "passed": true,
+          "detail": "fused=streetlight",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=True",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "burnt_transformer.jpg",
+      "scenario": 2,
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "water_leak",
+      "image_confidence": 0.3763,
+      "fused": "water_leak",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [
+        "fire hydrant"
+      ],
+      "ms": 1207,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": false,
+          "detail": "image=water_leak",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": false,
+          "detail": "emergency=False",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "intact_poles_littleton.jpg",
+      "scenario": "negative",
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "fallen_tree",
+      "image_confidence": 0.4483,
+      "fused": "fallen_tree",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 161,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": false,
+          "detail": "image=fallen_tree",
+          "counted": false
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=fallen_tree",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": false
+        },
+        {
+          "expectation": "scene_object_any",
+          "passed": false,
+          "detail": "scene=[]",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "intact_poles_atticall.jpg",
+      "scenario": "negative",
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "fallen_tree",
+      "image_confidence": 0.5622,
+      "fused": "fallen_tree",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 220,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": false,
+          "detail": "image=fallen_tree",
+          "counted": false
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=fallen_tree",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "intact_poles_tobercorran.jpg",
+      "scenario": "negative",
+      "synthetic": false,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "garbage",
+      "image_confidence": 0.3528,
+      "fused": "garbage",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 196,
+      "checks": [
+        {
+          "expectation": "image_category",
+          "passed": false,
+          "detail": "image=garbage",
+          "counted": false
+        },
+        {
+          "expectation": "image_not_category",
+          "passed": true,
+          "detail": "image=garbage",
+          "counted": false
+        },
+        {
+          "expectation": "is_emergency",
+          "passed": true,
+          "detail": "emergency=False",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "pothole_with_transformer.jpg",
+      "scenario": 3,
+      "synthetic": true,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "garbage",
+      "image_confidence": 0.466,
+      "fused": "garbage",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [
+        "fire hydrant"
+      ],
+      "ms": 1901,
+      "checks": [
+        {
+          "expectation": "categories_include",
+          "passed": false,
+          "detail": "categories=['garbage']",
+          "counted": false
+        }
+      ]
+    },
+    {
+      "file": "pothole_blurred.jpg",
+      "scenario": 4,
+      "synthetic": true,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "other",
+      "image_confidence": 0.3591,
+      "fused": "other",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [],
+      "ms": 205,
+      "checks": [
+        {
+          "expectation": "quality_retake",
+          "passed": true,
+          "detail": "retake=['blurry']",
+          "counted": true
+        },
+        {
+          "expectation": "needs_review",
+          "passed": true,
+          "detail": "review=True",
+          "counted": true
+        }
+      ]
+    },
+    {
+      "file": "pothole_night.jpg",
+      "scenario": 4,
+      "synthetic": true,
+      "model_version": "demo-opencv-heuristic-1.0",
+      "image": "other",
+      "image_confidence": 0.3591,
+      "fused": "other",
+      "routing": "triage",
+      "emergency": false,
+      "secondary": [],
+      "scene_objects": [
+        "person"
+      ],
+      "ms": 300,
+      "checks": [
+        {
+          "expectation": "quality_retake",
+          "passed": true,
+          "detail": "retake=['too_dark']",
+          "counted": true
+        },
+        {
+          "expectation": "needs_review",
+          "passed": true,
+          "detail": "review=True",
+          "counted": true
+        }
+      ]
+    }
+  ]
+}

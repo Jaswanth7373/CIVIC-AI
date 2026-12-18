@@ -1,0 +1,43 @@
+{
+  "base": "http://127.0.0.1:8766",
+  "model_mode": "demo",
+  "analysis_mode": "async",
+  "department": "Roads Department",
+  "generated_at": "2026-12-18T20:18:47+0530",
+  "preview": {
+    "first_call_ms": 1888,
+    "n": 10,
+    "median_ms": 1193,
+    "p95_ms": 1992,
+    "max_ms": 1992,
+    "min_ms": 1175
+  },
+  "submit_http": {
+    "n": 10,
+    "median_ms": 596,
+    "p95_ms": 710,
+    "max_ms": 710,
+    "min_ms": 339
+  },
+  "submit_to_officer_event": {
+    "n": 10,
+    "median_ms": 3347,
+    "p95_ms": 3471,
+    "max_ms": 3471,
+    "min_ms": 3021
+  },
+  "response_to_officer_event": {
+    "n": 10,
+    "median_ms": 2751,
+    "p95_ms": 2865,
+    "max_ms": 2865,
+    "min_ms": 2618
+  },
+  "assignment_to_officer_event": {
+    "n": 10,
+    "median_ms": 173,
+    "p95_ms": 188,
+    "max_ms": 188,
+    "min_ms": 127
+  }
+}
