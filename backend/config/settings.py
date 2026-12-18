@@ -374,7 +374,12 @@ JOB_RETRY_BASE_SECONDS = env_int("JOB_RETRY_BASE_SECONDS", 10)
 JOB_RETRY_MAX_SECONDS = 900
 JOB_STALE_SECONDS = 600
 JOB_POLL_SECONDS = 2
-JOB_HANDLER_MODULES = ["apps.complaints.jobs"]
+JOB_HANDLER_MODULES = ["apps.complaints.jobs", "apps.notifications.jobs"]
+# Outbound notifications (apps/notifications/providers.py): channels and which notification types use them.
+NOTIFY_CHANNELS = env("NOTIFY_CHANNELS", "console")
+NOTIFY_EXTERNAL_TYPES = env("NOTIFY_EXTERNAL_TYPES", "emergency,escalation")
+SMS_WEBHOOK_URL = env("SMS_WEBHOOK_URL", "")
+SMS_WEBHOOK_TOKEN = env("SMS_WEBHOOK_TOKEN", "")
 REALTIME_DB_POLL_SECONDS = 1.0
 REALTIME_RETENTION_HOURS = env_int("REALTIME_RETENTION_HOURS", 48)
 # In-memory layer by default (one process; sockets also poll the event table, so other processes' events still

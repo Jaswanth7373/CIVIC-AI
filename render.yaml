@@ -78,6 +78,14 @@ services:
         value: "10"
       - key: SLA_ESCALATION_STEP_HOURS
         value: "24"
+      - key: NOTIFY_CHANNELS
+        value: console
+      - key: NOTIFY_EXTERNAL_TYPES
+        value: emergency,escalation
+      - key: SMS_WEBHOOK_URL
+        sync: false
+      - key: SMS_WEBHOOK_TOKEN
+        sync: false
       - key: REALTIME_RETENTION_HOURS
         value: "48"
       - key: CHANNEL_REDIS_URL

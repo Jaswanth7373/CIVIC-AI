@@ -251,7 +251,7 @@ def _import_handlers():
     """Handlers live next to their domain code; importing these modules registers them."""
     import importlib
 
-    for path in _setting("JOB_HANDLER_MODULES", ["apps.complaints.jobs"]):
+    for path in _setting("JOB_HANDLER_MODULES", ["apps.complaints.jobs", "apps.notifications.jobs"]):
         try:
             importlib.import_module(path)
         except Exception:

@@ -29,3 +29,11 @@ def notification_event(sender, instance, created, **kwargs):
                              "level": instance.level, "notification_type": instance.notification_type,
                              "link": instance.link, "complaint": instance.complaint_id},
             users=[instance.user_id], complaint_id=instance.complaint_id)
+
+
+@receiver(post_save, sender=Notification, dispatch_uid="notification-outbound")
+def notification_outbound(sender, instance, created, **kwargs):
+    if created:
+        from apps.notifications.providers import queue_delivery
+
+        queue_delivery(instance)
