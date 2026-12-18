@@ -50,6 +50,8 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | GET | /api/health/ | P | Liveness probe `{"status": "ok", "service", "model_mode", "demo_mode"}` (deployment health check). |
+| GET | /api/ready/ | P | Readiness probe: database, cache, job queue (`counts`, `oldest_ready_seconds`, `problems`), AI and realtime mode. `ok` / `degraded` (200) or `unavailable` (503). |
+| GET | /api/metrics/ | AD | Prometheus text metrics (requests, latency histogram, jobs, complaints by status). Also readable with `Authorization: Bearer <METRICS_TOKEN>`. |
 
 ## Authentication
 

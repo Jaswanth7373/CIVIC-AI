@@ -18,6 +18,8 @@ from django.http import JsonResponse
 from django.urls import include, path, re_path
 from django.views.static import serve as serve_media
 
+from apps.core.health_views import MetricsView, ready
+
 
 def health(request):
     mode = settings.CIVICAI["MODEL_MODE"]
@@ -31,6 +33,8 @@ admin.site.index_title = "Platform data"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", health, name="health"),
+    path("api/ready/", ready, name="ready"),
+    path("api/metrics/", MetricsView.as_view(), name="metrics"),
     path("api/auth/", include("apps.accounts.urls_auth")),
     path("api/analytics/", include("apps.analytics.urls")),
     path("api/", include("apps.accounts.urls")),

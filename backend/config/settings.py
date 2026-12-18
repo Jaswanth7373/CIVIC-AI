@@ -88,6 +88,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "apps.core.observability.RequestIdMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "apps.core.middleware.RequestBodyLimitMiddleware",
     "django.middleware.security.SecurityMiddleware",
@@ -422,14 +423,19 @@ CIVICAI = {
 # Logging
 # ---------------------------------------------------------------------------
 LOG_LEVEL = env("LOG_LEVEL", "INFO")
+# "text" (default, readable) or "json" (one object per line, for log collectors). Both carry the request id.
+LOG_FORMAT = (env("LOG_FORMAT", "text") or "text").lower()
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {"request_id": {"()": "apps.core.observability.RequestIdFilter"}},
     "formatters": {
-        "simple": {"format": "[{asctime}] {levelname} {name}: {message}", "style": "{"},
+        "simple": {"format": "[{asctime}] {levelname} {name} [{request_id}]: {message}", "style": "{"},
+        "json": {"()": "apps.core.observability.JsonFormatter"},
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "simple"},
+        "console": {"class": "logging.StreamHandler", "filters": ["request_id"],
+                    "formatter": "json" if LOG_FORMAT == "json" else "simple"},
     },
     "root": {"handlers": ["console"], "level": "WARNING"},
     "loggers": {
@@ -439,3 +445,18 @@ LOGGING = {
         "apps": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
     },
 }
+
+# ---------------------------------------------------------------------------
+# Observability (apps.core.observability, apps.core.health_views)
+# ---------------------------------------------------------------------------
+# Bearer token a Prometheus scraper presents to GET /api/metrics/ (administrators can always read it).
+METRICS_TOKEN = env("METRICS_TOKEN", "")
+# /api/ready/ reports "degraded" when the oldest ready job has waited longer than this (no worker running?).
+READY_QUEUE_MAX_AGE_SECONDS = env_int("READY_QUEUE_MAX_AGE_SECONDS", 300)
+# Error reporting: set SENTRY_DSN and pip install sentry-sdk. No PII is sent (send_default_pii=False).
+SENTRY_DSN = env("SENTRY_DSN", "")
+if SENTRY_DSN and not TESTING:
+    from apps.core.observability import init_sentry
+
+    init_sentry(SENTRY_DSN, environment=env("SENTRY_ENVIRONMENT", ""), release=CIVICAI["VERSION"],
+                traces_sample_rate=float(env("SENTRY_TRACES_SAMPLE_RATE", "0") or 0))

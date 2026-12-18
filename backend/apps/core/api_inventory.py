@@ -31,6 +31,7 @@ PERMISSION_LEVELS = {
     "IsAssignedOfficer": "O (assigned)",
     "IsAssignedOfficerOrAdmin": "O (assigned)/AD",
     "IsComplaintOwnerOrAdmin": "C (owner)/AD",
+    "IsAdminOrMetricsToken": "AD",
 }
 #: Classes whose level depends on the method: (read level, write level).
 READ_WRITE_LEVELS = {
@@ -38,7 +39,7 @@ READ_WRITE_LEVELS = {
     "IsAdminOrReadOnly": ("A", "AD"),
 }
 #: Plain Django views (no DRF permission classes).
-FUNCTION_VIEW_LEVELS = {"health": "P"}
+FUNCTION_VIEW_LEVELS = {"health": "P", "ready": "P"}
 
 _REGEX_PARAMETER = re.compile(r"\(\?P<(\w+)>[^)]*\)")
 _PATH_PARAMETER = re.compile(r"<(?:\w+:)?(\w+)>")
