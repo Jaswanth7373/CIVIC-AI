@@ -1,8 +1,8 @@
 /**
  * SceneCanvas - the only way a page shows a 3D scene. Never throws, never leaves the area empty.
  *
- * <SceneCanvas className="absolute inset-0" fallback={<CityFallback stage="hero" theme={theme} />}>
- *   <CityScene stage="hero" categories={categories} interactive />
+ * <SceneCanvas className="absolute inset-0" stillOnReducedMotion fallback={<StreetPoster shot="hero" />}>
+ *   <StreetScene stage="hero" interactive />
  * </SceneCanvas>
  *
  * - The wrapper takes its size from `className` / `style` (the canvas fills it); the scene never changes layout.
@@ -22,9 +22,12 @@
  *   alternative text; the canvas itself stays hidden from assistive technology either way.
  * - Not interactive by default (pointer events pass through to the page). `interactive` enables pointer events.
  *
+ * - `stillOnReducedMotion`: with prefers-reduced-motion the fallback (a pre-rendered still) is all that shows - no
+ *   WebGL at all. Decorative scenes use it; a scene that carries data (the admin hotspots) renders one still frame.
+ *
  * Props: className, style, fallback, label, onReady (called once, after the commit in which the first frame is on
  * screen - safe to set state in it), frameloop ('always' | 'demand'), interactive, maxTier ('high' | 'medium' |
- * 'low'), children (R3F elements, e.g. <CityScene />).
+ * 'low'), stillOnReducedMotion, children (R3F elements, e.g. <StreetScene />).
  */
 import {
   Children,
@@ -152,6 +155,7 @@ export function SceneCanvas({
   frameloop = 'always',
   interactive = false,
   maxTier,
+  stillOnReducedMotion = false,
   children,
 }) {
   const quality = useSceneQuality({ max: maxTier })
@@ -170,7 +174,7 @@ export function SceneCanvas({
   const [revealed, setRevealed] = useState(false)
   const [fallbackGone, setFallbackGone] = useState(false)
 
-  const want3D = webgl === true && quality.render3D && !failed
+  const want3D = webgl === true && quality.render3D && !failed && !(stillOnReducedMotion && reducedMotion)
   const childrenRef = useRef(children)
   const qualityRef = useRef(quality)
   const onReadyRef = useRef(onReady)
@@ -241,7 +245,7 @@ export function SceneCanvas({
   const showCanvas = want3D && armed && hostReady
   const active = inView && pageVisible
   const loop = active ? (reducedMotion ? 'demand' : frameloop) : 'never'
-  const probing = webgl === null && quality.render3D && !failed
+  const probing = webgl === null && quality.render3D && !failed && !(stillOnReducedMotion && reducedMotion)
   const state = showCanvas ? (revealed ? 'live' : 'loading') : want3D || probing ? 'loading' : 'still'
 
   return (
