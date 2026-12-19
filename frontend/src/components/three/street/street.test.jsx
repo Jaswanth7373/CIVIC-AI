@@ -4,6 +4,7 @@
  * browser (e2e/scene-shot.mjs, e2e/scene-perf.mjs), not here: jsdom has no WebGL.
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { PerspectiveCamera, Vector3 } from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CATEGORY_SPRITES, SCENE_POSTERS } from '@/data/sceneImages.generated'
 import { CategoryPicker } from '@/pages/citizen/components/report/CategoryPicker'
@@ -11,6 +12,7 @@ import { objectKind } from '../categoryKinds'
 import { CategoryObject } from '../CategoryObject'
 import { posterFor } from '../posters'
 import { StreetPoster } from '../StreetPoster'
+import { PIN_SPOTS } from './framing'
 import { EXTENT, FOOTPATH, ISSUES, ROAD, getStreet, seeded } from './layout'
 import { BEATS, beatAt, beatCenter, cameraFor, cameraOnPath, stageState, storyState } from './timeline'
 
@@ -101,6 +103,30 @@ describe('story timeline', () => {
     const calm1 = cameraFor('calm', { time: 1 })
     expect(calm0.position).not.toEqual(calm1.position)
     expect(cameraFor('hero', { progress: 1 }).position[1]).toBeGreaterThan(cameraFor('hero', { progress: 0 }).position[1])
+  })
+})
+
+describe('dashboard card pins', () => {
+  it('puts every pin spot inside the card view (16:10, centred framing), foot and head', () => {
+    const shot = cameraFor('card', {})
+    const camera = new PerspectiveCamera(30, 16 / 10, 0.1, 400)
+    camera.position.set(...shot.position)
+    camera.lookAt(new Vector3(...shot.target))
+    camera.updateMatrixWorld()
+    camera.updateProjectionMatrix()
+    PIN_SPOTS.forEach((spot) => {
+      for (const lift of [0, 3.2]) {
+        const p = new Vector3(spot[0], spot[1] + lift, spot[2]).project(camera)
+        expect(Math.abs(p.x), `spot ${spot} x`).toBeLessThan(0.9)
+        expect(Math.abs(p.y), `spot ${spot} y`).toBeLessThan(0.9)
+      }
+    })
+  })
+
+  it('keeps pins apart', () => {
+    PIN_SPOTS.forEach((a, i) =>
+      PIN_SPOTS.slice(i + 1).forEach((b) => expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeGreaterThan(4.5)),
+    )
   })
 })
 

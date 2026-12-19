@@ -572,15 +572,38 @@ function applyIssues(world, state, { time, night, reduced }) {
   }
 }
 
+/**
+ * Signature moment 5 (dashboard card): the area's open complaints drop onto the street one after another. The
+ * drop waits for the canvas to finish fading in over its poster (PIN_DELAY), lands with a slight overshoot, and
+ * each pin's halo starts rippling only once that pin has landed. Reduced motion: never reaches here (the card
+ * shows its still), and if it did the pins simply stand in place.
+ */
+const PIN_DELAY = 0.7
+const PIN_STAGGER = 0.12
+const PIN_DROP = 0.7
+
+function easeOutBack(t, overshoot = 1.25) {
+  const c3 = overshoot + 1
+  return 1 + c3 * (t - 1) ** 3 + overshoot * (t - 1) ** 2
+}
+
 function applyPins(world, { time, reduced }) {
   world.pinItems.forEach((item) => {
     if (item.born == null) item.born = time
-    const t = reduced ? 1 : MathUtils.clamp((time - item.born - item.index * 0.14) / 0.6, 0, 1)
-    const rise = 1 - (1 - t) ** 3
-    item.group.position.y = item.spot[1] + (1 - rise) * 3 + (reduced ? 0 : Math.sin(time * 1.8 + item.index) * 0.15)
-    item.material.opacity = rise
-    const cycle = reduced ? 0.3 : (time * 0.6 + item.index * 0.17) % 1
-    item.halo.material.opacity = rise * (1 - cycle) * 0.9
+    const local = reduced ? PIN_DROP : time - item.born - PIN_DELAY - item.index * PIN_STAGGER
+    const t = MathUtils.clamp(local / PIN_DROP, 0, 1)
+    const fall = 1 - easeOutBack(t)
+    const landed = local - PIN_DROP
+    const hover = reduced || landed < 0 ? 0 : Math.sin(landed * 1.8) * 0.15 * Math.min(1, landed)
+    item.group.position.y = item.spot[1] + fall * 3.5 + hover
+    item.material.opacity = MathUtils.clamp(local / (PIN_DROP * 0.35), 0, 1)
+    if (reduced || landed < 0) {
+      item.halo.material.opacity = reduced ? 0.6 : 0
+      item.halo.scale.setScalar(reduced ? 1.4 : 1)
+      return
+    }
+    const cycle = (landed * 0.6) % 1
+    item.halo.material.opacity = (1 - cycle) * 0.9
     item.halo.scale.setScalar(1 + cycle * 1.2)
   })
 }

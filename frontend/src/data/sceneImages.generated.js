@@ -55,7 +55,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/card-dark-wide-1600.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 31929
+    "bytes": 32289
   },
   "card-light-wide": {
     "avif": "/images/scene/card-light-wide-800.avif 800w, /images/scene/card-light-wide-1600.avif 1600w",
@@ -63,7 +63,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/card-light-wide-1600.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 41705
+    "bytes": 42012
   },
   "hero-dark-tall": {
     "avif": "/images/scene/hero-dark-tall-600.avif 600w, /images/scene/hero-dark-tall-1200.avif 1200w",

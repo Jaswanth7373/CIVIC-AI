@@ -1,16 +1,17 @@
 /** Composition of the street scene (no three.js): where the subject sits in the frame, and the card's pin spots. */
 import { FOOTPATH_HEIGHT } from './layout'
 
-/** Spots for the dashboard card's pins, along the street (at most eight pins). */
+/** Spots for the dashboard card's pins (at most eight): on the road and the far footpath, all inside the card's view and clear
+ * of the banyan and the near row of buildings (street.test.jsx projects them through the card camera). */
 export const PIN_SPOTS = Object.freeze([
   [-8.5, 0, 2.6],
   [4, FOOTPATH_HEIGHT, -5.9],
-  [15, 0, -2.2],
-  [-20, FOOTPATH_HEIGHT, 5.8],
-  [23, 0, 2.4],
+  [13, 0, -2.2],
+  [-14, FOOTPATH_HEIGHT, -5.9],
+  [13, 0, 2.8],
   [-1, 0, -2.6],
-  [-26, 0, -1.8],
-  [10, FOOTPATH_HEIGHT, 5.8],
+  [-15, 0, 1],
+  [8, 0, -2.4],
 ])
 
 /** Framing -> { x, y, zoom }: where the subject sits (NDC) and how far the camera pulls back. */
