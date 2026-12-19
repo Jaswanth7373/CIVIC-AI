@@ -1,0 +1,718 @@
+{
+ "system/config/": {
+  "app_name": "CivicAI",
+  "version": "1.0.0",
+  "model_mode": "demo",
+  "is_demo": true,
+  "demo_badge": "Demo AI Mode",
+  "demo_disclaimer": "Demo AI Mode: results come from transparent heuristic / lightweight models, not from trained deep-learning weights.",
+  "map": {
+   "center": [
+    17.385,
+    78.4867
+   ],
+   "zoom": 12,
+   "city": "Hyderabad"
+  },
+  "upload": {
+   "max_image_mb": 8,
+   "allowed_extensions": [
+    "jpg",
+    "jpeg",
+    "png",
+    "webp"
+   ]
+  },
+  "geocoding_enabled": true,
+  "reopen_window_days": 14,
+  "statuses": [
+   {
+    "value": "submitted",
+    "label": "Submitted"
+   },
+   {
+    "value": "analyzed",
+    "label": "AI Analyzed"
+   },
+   {
+    "value": "assigned",
+    "label": "Assigned"
+   },
+   {
+    "value": "accepted",
+    "label": "Accepted"
+   },
+   {
+    "value": "in_progress",
+    "label": "In Progress"
+   },
+   {
+    "value": "resolved",
+    "label": "Resolved"
+   },
+   {
+    "value": "verified",
+    "label": "Verified"
+   },
+   {
+    "value": "closed",
+    "label": "Closed"
+   },
+   {
+    "value": "rejected",
+    "label": "Rejected"
+   },
+   {
+    "value": "reopened",
+    "label": "Reopened"
+   }
+  ],
+  "levels": [
+   {
+    "value": "low",
+    "label": "Low"
+   },
+   {
+    "value": "medium",
+    "label": "Medium"
+   },
+   {
+    "value": "high",
+    "label": "High"
+   },
+   {
+    "value": "critical",
+    "label": "Critical"
+   }
+  ]
+ },
+ "analytics/public/": {
+  "total_complaints": 167,
+  "resolved_complaints": 144,
+  "resolution_rate": 86.2,
+  "avg_resolution_hours": 37.4,
+  "departments": 7,
+  "categories": 9,
+  "active_officers": 16,
+  "citizens": 16,
+  "recent_resolved": [
+   {
+    "complaint_number": "CIV-2026-000153",
+    "title": "Road Cracks / Road Damage near Gopi Nagar, Lingampally",
+    "category": {
+     "id": 7,
+     "name": "Road Cracks / Road Damage",
+     "slug": "road_crack",
+     "icon": "activity",
+     "color": "#9C36B5"
+    },
+    "area": "Lingampally",
+    "resolved_at": "2026-12-17T16:53:20.402289+05:30"
+   },
+   {
+    "complaint_number": "CIV-2026-000151",
+    "title": "Fallen Tree / Obstruction near Balkampet Yellamma Temple, Ameerpet",
+    "category": {
+     "id": 8,
+     "name": "Fallen Tree / Obstruction",
+     "slug": "fallen_tree",
+     "icon": "tree-deciduous",
+     "color": "#2F9E44"
+    },
+    "area": "Ameerpet",
+    "resolved_at": "2026-12-14T13:04:04.993102+05:30"
+   },
+   {
+    "complaint_number": "CIV-2026-000150",
+    "title": "Fallen Tree / Obstruction near Balkampet Yellamma Temple, Ameerpet",
+    "category": {
+     "id": 8,
+     "name": "Fallen Tree / Obstruction",
+     "slug": "fallen_tree",
+     "icon": "tree-deciduous",
+     "color": "#2F9E44"
+    },
+    "area": "Ameerpet",
+    "resolved_at": "2026-12-14T03:08:30.815831+05:30"
+   },
+   {
+    "complaint_number": "CIV-2026-000149",
+    "title": "Garbage not cleared near Mythrivanam Complex",
+    "category": {
+     "id": 2,
+     "name": "Garbage / Waste",
+     "slug": "garbage",
+     "icon": "trash-2",
+     "color": "#9C6B30"
+    },
+    "area": "Ameerpet",
+    "resolved_at": "2026-12-09T17:38:09.051321+05:30"
+   },
+   {
+    "complaint_number": "CIV-2026-000148",
+    "title": "Open Manhole near Alkapur Township, Manikonda",
+    "category": {
+     "id": 6,
+     "name": "Open Manhole",
+     "slug": "open_manhole",
+     "icon": "circle-dot",
+     "color": "#C92A2A"
+    },
+    "area": "Manikonda",
+    "resolved_at": "2026-12-09T02:36:47.865924+05:30"
+   }
+  ]
+ },
+ "categories/": [
+  {
+   "id": 1,
+   "name": "Roads / Potholes",
+   "slug": "pothole",
+   "description": "Potholes, craters and holes in the road surface that endanger vehicles and pedestrians.",
+   "icon": "construction",
+   "color": "#D9480F",
+   "department": 1,
+   "department_detail": {
+    "id": 1,
+    "name": "Roads Department",
+    "code": "ROADS",
+    "icon": "traffic-cone",
+    "color": "#D9480F"
+   },
+   "secondary_department": null,
+   "secondary_department_detail": null,
+   "keywords": [
+    "pothole",
+    "potholes",
+    "pit",
+    "crater",
+    "hole in road",
+    "road hole",
+    "broken road",
+    "gaddha",
+    "gadda",
+    "khadda",
+    "gunta",
+    "guntalu"
+   ],
+   "vision_labels": [
+    "pothole",
+    "road_hole"
+   ],
+   "base_severity": 60,
+   "public_safety_weight": 0.75,
+   "sla_hours": null,
+   "effective_sla_hours": 72,
+   "is_active": true,
+   "sort_order": 10,
+   "complaint_count": 34,
+   "created_at": "2026-12-18T11:56:19.494610+05:30"
+  },
+  {
+   "id": 2,
+   "name": "Garbage / Waste",
+   "slug": "garbage",
+   "description": "Uncollected garbage, overflowing bins, litter and illegal dumping of waste.",
+   "icon": "trash-2",
+   "color": "#9C6B30",
+   "department": 2,
+   "department_detail": {
+    "id": 2,
+    "name": "Waste Management",
+    "code": "WASTE",
+    "icon": "recycle",
+    "color": "#9C6B30"
+   },
+   "secondary_department": null,
+   "secondary_department_detail": null,
+   "keywords": [
+    "garbage",
+    "trash",
+    "waste",
+    "dump",
+    "dumping",
+    "rubbish",
+    "litter",
+    "dustbin",
+    "overflowing bin",
+    "kachra",
+    "kooda",
+    "chetta",
+    "chetha"
+   ],
+   "vision_labels": [
+    "garbage",
+    "trash",
+    "litter",
+    "waste_pile"
+   ],
+   "base_severity": 40,
+   "public_safety_weight": 0.45,
+   "sla_hours": null,
+   "effective_sla_hours": 48,
+   "is_active": true,
+   "sort_order": 20,
+   "complaint_count": 31,
+   "created_at": "2026-12-18T11:56:19.496601+05:30"
+  },
+  {
+   "id": 3,
+   "name": "Drainage / Waterlogging",
+   "slug": "drainage",
+   "description": "Blocked or overflowing drains, sewage on the street and waterlogged or flooded roads.",
+   "icon": "waves",
+   "color": "#0B8EA8",
+   "department": 3,
+   "department_detail": {
+    "id": 3,
+    "name": "Drainage Department",
+    "code": "DRAIN",
+    "icon": "waves",
+    "color": "#0B8EA8"
+   },
+   "secondary_department": null,
+   "secondary_department_detail": null,
+   "keywords": [
+    "drain",
+    "drainage",
+    "sewage",
+    "sewer",
+    "waterlogging",
+    "water logging",
+    "flooded",
+    "flooding",
+    "overflow",
+    "clogged drain",
+    "blocked drain",
+    "gutter",
+    "stagnant water",
+    "nala",
+    "nallah",
+    "murugu neeru"
+   ],
+   "vision_labels": [
+    "drainage",
+    "waterlogging",
+    "flooded_road",
+    "sewage_overflow"
+   ],
+   "base_severity": 55,
+   "public_safety_weight": 0.6,
+   "sla_hours": null,
+   "effective_sla_hours": 48,
+   "is_active": true,
+   "sort_order": 30,
+   "complaint_count": 25,
+   "created_at": "2026-12-18T11:56:19.498610+05:30"
+  },
+  {
+   "id": 4,
+   "name": "Streetlight / Electricity",
+   "slug": "streetlight",
+   "description": "Streetlights that are off or damaged, dark stretches of road and hanging electric wires.",
+   "icon": "lightbulb",
+   "color": "#E0A800",
+   "department": 4,
+   "department_detail": {
+    "id": 4,
+    "name": "Electrical Department",
+    "code": "ELEC",
+    "icon": "zap",
+    "color": "#E0A800"
+   },
+   "secondary_department": null,
+   "secondary_department_detail": null,
+   "keywords": [
+    "streetlight",
+    "street light",
+    "light not working",
+    "no light",
+    "dark",
+    "darkness",
+    "pole",
+    "lamp post",
+    "bulb",
+    "electric wire",
+    "hanging wire",
+    "power cut",
+    "current",
+    "bijli",
+    "karent",
+    "light ledu"
+   ],
+   "vision_labels": [
+    "streetlight",
+    "street_light",
+    "lamp_post",
+    "broken_streetlight"
+   ],
+   "base_severity": 45,
+   "public_safety_weight": 0.6,
+   "sla_hours": null,
+   "effective_sla_hours": 48,
+   "is_active": true,
+   "sort_order": 40,
+   "complaint_count": 19,
+   "created_at": "2026-12-18T11:56:19.500622+05:30"
+  },
+  {
+   "id": 5,
+   "name": "Water Supply / Water Leakage",
+   "slug": "water_leak",
+   "description": "Leaking or burst water pipelines, wasted drinking water and water-supply failures.",
+   "icon": "droplets",
+   "color": "#3B5BDB",
+   "department": 5,
+   "department_detail": {
+    "id": 5,
+    "name": "Water Supply",
+    "code": "WATER",
+    "icon": "droplets",
+    "color": "#3B5BDB"
+   },
+   "secondary_department": null,
+   "secondary_department_detail": null,
+   "keywords": [
+    "leak",
+    "leakage",
+    "water leak",
+    "pipeline",
+    "pipe burst",
+    "burst",
+    "water wastage",
+    "water supply",
+    "no water",
+    "tap",
+    "valve",
+    "contaminated water",
+    "paani",
+    "pani",
+    "neeru",
+    "neellu"
+   ],
+   "vision_labels": [
+    "water_leak",
+    "pipe_leak",
+    "burst_pipe"
+   ],
+   "base_severity": 50,
+   "public_safety_weight": 0.4,
+   "sla_hours": null,
+   "effective_sla_hours": 24,
+   "is_active": true,
+   "sort_order": 50,
+   "complaint_count": 9,
+   "created_at": "2026-12-18T11:56:19.502622+05:30"
+  },
+  {
+   "id": 6,
+   "name": "Open Manhole",
+   "slug": "open_manhole",
+   "description": "Uncovered manholes or drain chambers with missing or broken lids - a severe fall hazard.",
+   "icon": "circle-dot",
+   "color": "#C92A2A",
+   "department": 1,
+   "department_detail": {
+    "id": 1,
+    "name": "Roads Department",
+    "code": "ROADS",
+    "icon": "traffic-cone",
+    "color": "#D9480F"
+   },
+   "secondary_department": 3,
+   "secondary_department_detail": {
+    "id": 3,
+    "name": "Drainage Department",
+    "code": "DRAIN",
+    "icon": "waves",
+    "color": "#0B8EA8"
+   },
+   "keywords": [
+    "manhole",
+    "open manhole",
+    "manhole cover",
+    "open drain cover",
+    "uncovered",
+    "missing lid",
+    "broken lid",
+    "chamber"
+   ],
+   "vision_labels": [
+    "open_manhole",
+    "manhole",
+    "uncovered_manhole"
+   ],
+   "base_severity": 85,
+   "public_safety_weight": 0.95,
+   "sla_hours": 12,
+   "effective_sla_hours": 12,
+   "is_active": true,
+   "sort_order": 60,
+   "complaint_count": 13,
+   "created_at": "2026-12-18T11:56:19.503622+05:30"
+  },
+  {
+   "id": 7,
+   "name": "Road Cracks / Road Damage",
+   "slug": "road_crack",
+   "description": "Cracked, uneven or crumbling asphalt and other damage to the road surface.",
+   "icon": "activity",
+   "color": "#9C36B5",
+   "department": 1,
+   "department_detail": {
+    "id": 1,
+    "name": "Roads Department",
+    "code": "ROADS",
+    "icon": "traffic-cone",
+    "color": "#D9480F"
+   },
+   "secondary_department": null,
+   "secondary_department_detail": null,
+   "keywords": [
+    "crack",
+    "cracks",
+    "cracked road",
+    "damaged road",
+    "road damage",
+    "uneven",
+    "uneven road",
+    "broken asphalt",
+    "surface damage",
+    "tar damaged"
+   ],
+   "vision_labels": [
+    "road_crack",
+    "crack",
+    "road_damage",
+    "alligator_crack"
+   ],
+   "base_severity": 40,
+   "public_safety_weight": 0.5,
+   "sla_hours": null,
+   "effective_sla_hours": 72,
+   "is_active": true,
+   "sort_order": 70,
+   "complaint_count": 13,
+   "created_at": "2026-12-18T11:56:19.505622+05:30"
+  },
+  {
+   "id": 8,
+   "name": "Fallen Tree / Obstruction",
+   "slug": "fallen_tree",
+   "description": "Fallen or uprooted trees, broken branches and other obstructions blocking a road or path.",
+   "icon": "tree-deciduous",
+   "color": "#2F9E44",
+   "department": 6,
+   "department_detail": {
+    "id": 6,
+    "name": "Parks & Public Works",
+    "code": "PARKS",
+    "icon": "trees",
+    "color": "#2F9E44"
+   },
+   "secondary_department": null,
+   "secondary_department_detail": null,
+   "keywords": [
+    "tree",
+    "fallen tree",
+    "tree fell",
+    "branch",
+    "branches",
+    "fallen",
+    "uprooted",
+    "obstruction",
+    "blocked road",
+    "chettu",
+    "chettu padindi",
+    "ped"
+   ],
+   "vision_labels": [
+    "fallen_tree",
+    "fallen_branch",
+    "uprooted_tree",
+    "tree"
+   ],
+   "base_severity": 65,
+   "public_safety_weight": 0.8,
+   "sla_hours": 24,
+   "effective_sla_hours": 24,
+   "is_active": true,
+   "sort_order": 80,
+   "complaint_count": 16,
+   "created_at": "2026-12-18T11:56:19.506621+05:30"
+  },
+  {
+   "id": 9,
+   "name": "Other",
+   "slug": "other",
+   "description": "Any other civic issue, for example encroachments, stray animals or damaged public property.",
+   "icon": "circle-help",
+   "color": "#6B7C85",
+   "department": 7,
+   "department_detail": {
+    "id": 7,
+    "name": "General Civic Department",
+    "code": "GEN",
+    "icon": "landmark",
+    "color": "#6B7C85"
+   },
+   "secondary_department": null,
+   "secondary_department_detail": null,
+   "keywords": [
+    "encroachment",
+    "stray dogs",
+    "stray cattle",
+    "illegal construction",
+    "noise",
+    "public nuisance",
+    "damaged public property"
+   ],
+   "vision_labels": [
+    "other"
+   ],
+   "base_severity": 30,
+   "public_safety_weight": 0.3,
+   "sla_hours": null,
+   "effective_sla_hours": 96,
+   "is_active": true,
+   "sort_order": 90,
+   "complaint_count": 7,
+   "created_at": "2026-12-18T11:56:19.508621+05:30"
+  }
+ ],
+ "departments/": [
+  {
+   "id": 3,
+   "name": "Drainage Department",
+   "code": "DRAIN",
+   "description": "Storm-water drains, sewage overflow, blocked nalas and waterlogged streets.",
+   "email": "drainage@civicai.local",
+   "phone": "+91 40 0000 0103",
+   "head_name": "Er. M. Prakash Reddy",
+   "icon": "waves",
+   "color": "#0B8EA8",
+   "sla_hours": 48,
+   "is_active": true,
+   "officer_count": 2,
+   "category_count": 1,
+   "open_complaints": 0,
+   "total_complaints": 25,
+   "created_at": "2026-12-18T11:56:19.485065+05:30",
+   "updated_at": "2026-12-18T11:56:19.485065+05:30"
+  },
+  {
+   "id": 4,
+   "name": "Electrical Department",
+   "code": "ELEC",
+   "description": "Streetlights, exposed or hanging electric wires and other public electrical fixtures.",
+   "email": "electrical@civicai.local",
+   "phone": "+91 40 0000 0104",
+   "head_name": "Er. A. Srinivas",
+   "icon": "zap",
+   "color": "#E0A800",
+   "sla_hours": 48,
+   "is_active": true,
+   "officer_count": 2,
+   "category_count": 1,
+   "open_complaints": 1,
+   "total_complaints": 19,
+   "created_at": "2026-12-18T11:56:19.486585+05:30",
+   "updated_at": "2026-12-18T11:56:19.486585+05:30"
+  },
+  {
+   "id": 7,
+   "name": "General Civic Department",
+   "code": "GEN",
+   "description": "Civic issues that do not belong to a specialised department; triage and re-routing.",
+   "email": "civic.help@civicai.local",
+   "phone": "+91 40 0000 0100",
+   "head_name": "Smt. V. Kavitha",
+   "icon": "landmark",
+   "color": "#6B7C85",
+   "sla_hours": 96,
+   "is_active": true,
+   "officer_count": 2,
+   "category_count": 1,
+   "open_complaints": 0,
+   "total_complaints": 7,
+   "created_at": "2026-12-18T11:56:19.490624+05:30",
+   "updated_at": "2026-12-18T11:56:19.490624+05:30"
+  },
+  {
+   "id": 6,
+   "name": "Parks & Public Works",
+   "code": "PARKS",
+   "description": "Fallen or dangerous trees, road obstructions, parks and public open spaces.",
+   "email": "parks@civicai.local",
+   "phone": "+91 40 0000 0106",
+   "head_name": "Sri. R. Naresh Kumar",
+   "icon": "trees",
+   "color": "#2F9E44",
+   "sla_hours": 48,
+   "is_active": true,
+   "officer_count": 2,
+   "category_count": 1,
+   "open_complaints": 1,
+   "total_complaints": 16,
+   "created_at": "2026-12-18T11:56:19.489624+05:30",
+   "updated_at": "2026-12-18T11:56:19.489624+05:30"
+  },
+  {
+   "id": 1,
+   "name": "Roads Department",
+   "code": "ROADS",
+   "description": "Road surfaces, potholes, cracks and carriageway damage, open manholes on roads and footpath repairs.",
+   "email": "roads@civicai.local",
+   "phone": "+91 40 0000 0101",
+   "head_name": "Er. K. Venkat Rao",
+   "icon": "traffic-cone",
+   "color": "#D9480F",
+   "sla_hours": 72,
+   "is_active": true,
+   "officer_count": 3,
+   "category_count": 3,
+   "open_complaints": 12,
+   "total_complaints": 60,
+   "created_at": "2026-12-18T11:56:19.463294+05:30",
+   "updated_at": "2026-12-18T11:56:19.463294+05:30"
+  },
+  {
+   "id": 2,
+   "name": "Waste Management",
+   "code": "WASTE",
+   "description": "Garbage collection, overflowing bins, illegal dumping and street sweeping.",
+   "email": "waste@civicai.local",
+   "phone": "+91 40 0000 0102",
+   "head_name": "Smt. S. Lakshmi Devi",
+   "icon": "recycle",
+   "color": "#9C6B30",
+   "sla_hours": 48,
+   "is_active": true,
+   "officer_count": 3,
+   "category_count": 1,
+   "open_complaints": 1,
+   "total_complaints": 31,
+   "created_at": "2026-12-18T11:56:19.483053+05:30",
+   "updated_at": "2026-12-18T11:56:19.483053+05:30"
+  },
+  {
+   "id": 5,
+   "name": "Water Supply",
+   "code": "WATER",
+   "description": "Drinking-water supply, pipeline leaks and bursts, contaminated or wasted water.",
+   "email": "water@civicai.local",
+   "phone": "+91 40 0000 0105",
+   "head_name": "Er. P. Anuradha",
+   "icon": "droplets",
+   "color": "#3B5BDB",
+   "sla_hours": 24,
+   "is_active": true,
+   "officer_count": 2,
+   "category_count": 1,
+   "open_complaints": 0,
+   "total_complaints": 9,
+   "created_at": "2026-12-18T11:56:19.487624+05:30",
+   "updated_at": "2026-12-18T11:56:19.487624+05:30"
+  }
+ ]
+}

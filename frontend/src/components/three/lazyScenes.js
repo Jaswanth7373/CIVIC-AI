@@ -7,8 +7,9 @@
  * the R3F tree never suspends; once a module has loaded, the wrapper renders it directly (no Suspense round trip).
  *
  * `preload({ props, quality })` also lets a scene get ready for the canvas it is about to be shown in: when the
- * loaded component has a static `prepare(props, { quality })`, it runs before the promise resolves (CityScene
- * builds its district there, in idle slices). A failed prepare is not fatal: the scene then prepares on mount.
+ * loaded component has a static `prepare(props, { quality })`, it runs before the promise resolves (a scene
+ * can build its world there in idle slices; StreetScene's is a no-op). A failed prepare is not fatal: the scene
+ * then prepares on mount.
  */
 import { createElement, lazy } from 'react'
 

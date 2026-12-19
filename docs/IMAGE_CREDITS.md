@@ -77,4 +77,21 @@ credit, remove the placeholder entry and re-run the build script.
 ## 3D assets
 
 The 3D street scenes are modelled procedurally in code (`frontend/src/components/three`). They use no
-downloaded models or textures, so there is nothing to credit.
+downloaded models or textures, so there is nothing to credit. The stills in `frontend/public/images/scene/` and
+the category objects in `frontend/public/images/objects/` are renders of those same models
+(`frontend/e2e/render-posters.mjs`, then `frontend/scripts/three/build_posters.py`). They are not photographs and
+not AI-generated. See [3D_GUIDE.md](3D_GUIDE.md).
+
+## Fonts, icons and map
+
+| Asset | Licence | Package |
+|---|---|---|
+| Bricolage Grotesque (headings) | SIL Open Font License 1.1 | `@fontsource-variable/bricolage-grotesque` |
+| Noto Sans, including Devanagari (body, Hindi) | SIL Open Font License 1.1 | `@fontsource-variable/noto-sans` |
+| Noto Sans Telugu (Telugu) | SIL Open Font License 1.1 | `@fontsource-variable/noto-sans-telugu` |
+| Lucide icons | ISC | `lucide-react` |
+| Leaflet (map) | BSD 2-Clause | `leaflet` |
+
+The CivicAI logo mark (`frontend/src/assets/logo-mark.svg`) and the app icons rendered from it were drawn for this
+project. Map tiles come from OpenStreetMap at runtime (data © OpenStreetMap contributors, ODbL), and that attribution
+is shown on every map.

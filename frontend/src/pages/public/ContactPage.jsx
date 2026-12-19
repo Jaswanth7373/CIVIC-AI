@@ -277,8 +277,6 @@ export default function ContactPage() {
   return (
     <div className={MUTED_TEXT_AA}>
       <PageIntro
-        scene="route"
-        icon={Mail}
         aside={<EmergencyNumbers />}
         title="Contact us"
         lead="Questions about CivicAI, a pilot in your ward, or a data request? Write to the team. To report a pothole, a broken streetlight or any other civic problem, use Report an issue instead: it reaches the right department directly and you can track it."

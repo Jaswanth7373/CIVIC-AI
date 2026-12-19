@@ -1,7 +1,7 @@
 /**
  * Palettes of the city: night (dark theme: asphalt sky, teal shadows, sodium light) and overcast dawn (light theme:
  * concrete sky, low warm sun from the east, lights mostly off). Colours are sRGB hex; the 3D scene blends them in
- * linear space, the SVG still in sRGB. Pure data (no three.js), shared by CityScene and CityFallback.
+ * linear space, the stills in sRGB. Pure data (no three.js), used by the City pulse still (stillModel.js).
  */
 
 export const NIGHT = {

@@ -4,14 +4,13 @@
  * like PageHeader does for the dashboard screens. Quiet on purpose: one title, one sentence, a hairline below.
  *
  * Props: title (string or node), documentTitle, lead, aside, className, children (rendered under the lead, e.g. a
- * call to action). `icon` and `scene` belonged to the old gantry-sign intro and are accepted but unused.
+ * call to action).
  */
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn } from '@/utils/cn'
 import { Container, PAGE_TITLE_CLASS } from './Section'
 
-// eslint-disable-next-line no-unused-vars
-export function PageIntro({ title, documentTitle, lead, aside, icon, scene, className, children }) {
+export function PageIntro({ title, documentTitle, lead, aside, className, children }) {
   useDocumentTitle(documentTitle ?? (typeof title === 'string' ? title : undefined))
 
   return (

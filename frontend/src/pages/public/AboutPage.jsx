@@ -4,7 +4,6 @@
  * its licence, and where the 3D comes from. The problem table, the fourteen objectives and the architecture
  * diagram moved out of the page (they are in docs/ARCHITECTURE.md and docs/REQUIREMENTS.md).
  */
-import { Info } from 'lucide-react'
 import { MUTED_TEXT_AA } from './components/contrast'
 import { PageIntro } from './components/PageIntro'
 import { PhotoCredits } from './components/PhotoCredits'
@@ -14,8 +13,6 @@ export default function AboutPage() {
   return (
     <div className={MUTED_TEXT_AA}>
       <PageIntro
-        scene="calm"
-        icon={Info}
         title="About CivicAI"
         lead="CivicAI is a civic complaint platform that gives the sorting work to AI: what the problem is, how urgent it is, whether it was already reported and who should fix it. People make the final calls."
       />

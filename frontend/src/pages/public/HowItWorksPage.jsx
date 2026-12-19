@@ -26,7 +26,7 @@
  * five-chapter sign is hidden here). Decorative (aria-hidden); phones and tablets keep the text only.
  */
 import { AnimatePresence, LayoutGroup, m as motion, motionValue } from 'framer-motion'
-import { ArrowRight, Camera, ChevronDown, ScanSearch, Send, ShieldCheck, Waypoints } from 'lucide-react'
+import { ArrowRight, Camera, ChevronDown, ScanSearch, Send, ShieldCheck } from 'lucide-react'
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
@@ -437,8 +437,6 @@ export default function HowItWorksPage() {
   return (
     <div className={MUTED_TEXT_AA}>
       <PageIntro
-        scene="verify"
-        icon={Waypoints}
         title="How it works"
         lead="Four steps from a photo to a fixed street. Officers and administrators see the same complaint from their side."
       />

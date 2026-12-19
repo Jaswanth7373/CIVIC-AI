@@ -1,6 +1,7 @@
 /**
- * The CivicAI district: one deterministic, procedural city shared by the 3D scene (CityScene) and the SVG still
- * (CityFallback), so both always show the same streets, blocks, lights and landmarks. Pure JS, no three.js.
+ * The CivicAI district: one deterministic, procedural city shared by the 3D scenes (street/, pulse/) and the
+ * City pulse still (stillModel.js), so they always show the same streets, blocks, lights and landmarks.
+ * Pure JS, no three.js.
  *
  * World units are metres. Streets run on a 34 m grid: "x-streets" along x at z = j * pitch, "z-streets" along z at
  * x = i * pitch. The x-street j = 0 is a four-lane avenue. Blocks between streets hold buildings (taller towards the

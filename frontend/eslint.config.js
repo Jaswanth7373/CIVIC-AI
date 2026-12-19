@@ -38,7 +38,7 @@ export default defineConfig([
     languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
   },
   {
-    files: ['vite.config.js', 'eslint.config.js'],
+    files: ['vite.config.js', 'eslint.config.js', 'playwright.config.js', 'e2e/**/*.{js,mjs}'],
     languageOptions: { globals: { ...globals.node } },
   },
 ])

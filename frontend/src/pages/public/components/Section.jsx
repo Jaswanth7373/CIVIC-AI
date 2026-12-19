@@ -6,10 +6,10 @@
  * Also used by the landing page sections: every prop keeps its meaning and default, new ones are opt-in.
  *
  * The public display scale (one for every public page; the fluid utilities are in index.css, section 4):
- * - page titles (h1): `display-lg` - on the inner pages' gantry sign, and on the auth and error pages, so no
+ * - page titles (h1): `display-lg` - on the inner pages' intro (PageIntro), and on the auth and error pages, so no
  *   page title outranks another; the landing hero is the only larger heading (display-2xl);
- * - section titles (h2): `display-lg`, like the landing's sections - on the inner pages the sign's plate keeps
- *   the page title first;
+ * - section titles (h2): `display-lg`, like the landing's sections - on the inner pages the h1 still comes
+ *   first;
  * - sub-sections (How it works stages, story chapters): `display-sm`.
  */
 import { RevealHeading } from '@/components/motion/MaskReveal'

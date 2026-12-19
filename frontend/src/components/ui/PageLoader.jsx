@@ -16,7 +16,7 @@ function LoaderRoad({ className }) {
  *
  * - default ("road"): the road loader - asphalt receding into a fade with the yellow centre marks flowing toward
  *   the viewer (still for users who prefer reduced motion) - above the label. `fullScreen` adds the CivicAI sign
- *   panel above the road, like a gantry sign over the carriageway (session check, first load).
+ *   panel above the road (session check, first load).
  * - `variant="page"`: used in the dashboard while a page's code loads for the first time. For its first 300 ms
  *   only a lane-line bar runs along the top of the page area, so a quick load goes straight to the page (or to
  *   the page's own skeleton) without a second, differently shaped placeholder first. After that a neutral outline

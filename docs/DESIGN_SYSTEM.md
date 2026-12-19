@@ -196,4 +196,6 @@ All dates and times are shown in **IST (Asia/Kolkata)** whatever the device's ti
 ## Tests and screenshots
 
 - `npm test`: Vitest unit tests (`src/**/*.test.js(x)`): Indian formats, the language switcher, and the 3D fallback rules.
+- `npm run test:visual`: Playwright visual regression of the public pages, in both themes and at both widths. See
+  [TESTING.md](TESTING.md#frontend-checks). How the 3D behaves is in [3D_GUIDE.md](3D_GUIDE.md).
 - `npm run screenshots -- <out-dir> [--only=citizen-dashboard] [--viewport=desktop|mobile]`: full-page screenshots of every main screen for each role, through the Edge or Chrome already installed. It needs the backend on :8000 with the demo data and `npm run dev`.

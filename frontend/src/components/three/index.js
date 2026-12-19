@@ -15,10 +15,12 @@
  *   tactile render of a category's 3D model (an image: no WebGL).
  * - <CityPulse3D clusters onSelect loading className />: the admin "City pulse" of real hotspot clusters.
  *
- * Start-up never produces a long main-thread task: the world is built in idle slices before the canvas mounts, the
+ * Start-up is split into small steps where it can be: the world is built in idle slices before the canvas mounts, the
  * WebGL context is made ready ahead, and every shader, texture and first draw is primed in small steps behind GPU
- * fences while the still is on screen (gpuTasks.js, city/prime.js). Session storage keys: `civicai.city.intro`,
- * `civicai.scene.cap`, `civicai.webgl`.
+ * fences while the still is on screen (gpuTasks.js, city/prime.js). What cannot be split: evaluating the three.js
+ * chunk and starting R3F (measured, Lighthouse desktop preset, 6-core laptop: about 2 s of blocking time on the
+ * landing page). That cost is why phones wait for a "Play 3D" tap (usePlay3D). Session storage keys:
+ * `civicai.scene.cap`, `civicai.webgl`, `civicai:play-3d`.
  */
 export { getWebGLSupport, peekWebGLSupport, probeWebGL, supportsWebGL } from './webgl'
 export { useSceneQuality } from './useSceneQuality'

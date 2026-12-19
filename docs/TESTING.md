@@ -290,8 +290,21 @@ and 2 when the server cannot be reached or a login fails.
 ```powershell
 cd frontend
 npm run lint      # ESLint over the whole project
+npm test          # Vitest unit tests (src/**/*.test.js(x))
 npm run build     # production build into dist\
+npm run test:visual   # Playwright visual regression of the public pages (needs the build above)
 ```
+
+**Visual regression** (`frontend/e2e/visual.spec.js`, config in `frontend/playwright.config.js`). It covers the
+landing page, How it works, About, Contact, Log in, Register and the 404 page, at 1440 x 900 and at 412 x 915 (touch). The
+landing page and Log in are captured in both themes. Each page gets a first-screen shot, and the long pages also
+get a full-page shot. It serves `dist` with `vite preview` on port 4173 and answers the four public API calls from
+`frontend/e2e/fixtures/public-api.json`, so no backend is needed. Reduced motion is on, so the 3D areas show their
+stills. The clock and the battery are fixed. A shot fails when more than 50 pixels differ. After an intended
+design change, run `npm run test:visual:update` and review the new images in
+`frontend/e2e/__screenshots__/win32/` before committing them. Fonts render differently on other systems, so Linux or
+macOS create their own set on the first run. It does not compare live 3D frames, the dashboards (they need a
+signed-in session and changing data), or browsers other than Edge/Chromium.
 
 **Latest result:** `npm run lint` reported no problems. The production build (written to a scratch folder so that
 `frontend\dist` stayed unchanged) transformed 3693 modules without warnings, and a search of the bundle found none of

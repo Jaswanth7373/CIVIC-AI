@@ -1,6 +1,6 @@
 /**
  * Casting the illustration: which real category and department each issue site and headquarters shows.
- * Pure JS (shared by CityScene and CityFallback).
+ * Pure JS, used by the admin City pulse (PulseScene) and its still (stillModel.js).
  *
  * - Departments come from the categories' `department_detail` (GET /api/categories/), in category order; the
  *   first six get the HQ landmarks. Categories whose department has no landmark are not used on the streets, so
