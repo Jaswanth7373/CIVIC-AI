@@ -16,8 +16,8 @@
  *
  * Props: tagline (one line of copy, large screens), className.
  */
-import { useRef } from 'react'
-import { SceneCanvas, StreetPoster, StreetScene } from '@/components/three'
+import { useRef, useState } from 'react'
+import { SceneCanvas, ScenePlayButton, StreetPoster, StreetScene, usePlay3D } from '@/components/three'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/utils/cn'
 import { Logo } from '@/components/ui/Logo'
@@ -28,19 +28,27 @@ export function AuthScene({ tagline, className }) {
   const frameRef = useRef(null)
   // Leaving the page: the 3D layer is cut out of the removed page, so a lingering renderer cannot hold it.
   useReleaseScenes(frameRef)
+  // Phones: the still, with a "Play 3D" button (usePlay3D).
+  const play3D = usePlay3D()
+  const [sceneState, setSceneState] = useState('still')
 
   return (
-    <div aria-hidden="true" className={cn('pub-auth-window', className)}>
+    <div className={cn('pub-auth-window', className)}>
       <div ref={frameRef} className="relative isolate h-full overflow-hidden bg-sunken lg:rounded-[1.375rem] lg:ring-1 lg:ring-line">
         <SceneCanvas
           className="absolute inset-0"
           stillOnReducedMotion
+          hold={play3D.hold}
+          onStateChange={setSceneState}
           fallback={<StreetPoster shot="calm" theme={resolvedTheme} sizes="(min-width: 1024px) 50vw, 100vw" priority />}
         >
           <StreetScene stage="calm" theme={resolvedTheme} framing="auto" interactive />
         </SceneCanvas>
         <div aria-hidden className="pub-auth-scrim" />
-        <div className="absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 lg:inset-x-8 lg:bottom-8">
+        {play3D.offer && (play3D.hold || sceneState === 'loading') ? (
+          <ScenePlayButton state={play3D.hold ? 'idle' : 'loading'} onPlay={play3D.play} className="absolute right-3 top-3 z-10" />
+        ) : null}
+        <div aria-hidden className="absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 lg:inset-x-8 lg:bottom-8">
           <div className="glass inline-flex max-w-[30rem] flex-col gap-2 rounded-2xl px-5 py-4 ring-1 ring-white/30 dark:ring-white/10">
             <Logo size="sm" />
             {tagline ? <p className="hidden text-[15px] leading-snug text-ink-2 lg:block">{tagline}</p> : null}

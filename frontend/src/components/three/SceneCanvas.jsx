@@ -25,9 +25,13 @@
  * - `stillOnReducedMotion`: with prefers-reduced-motion the fallback (a pre-rendered still) is all that shows - no
  *   WebGL at all. Decorative scenes use it; a scene that carries data (the admin hotspots) renders one still frame.
  *
+ * - `hold`: keep the still and do nothing else (no WebGL probe, no three.js download) until it turns false - the
+ *   phones' "Play 3D" button (usePlay3D).
+ *
  * Props: className, style, fallback, label, onReady (called once, after the commit in which the first frame is on
- * screen - safe to set state in it), frameloop ('always' | 'demand'), interactive, maxTier ('high' | 'medium' |
- * 'low'), stillOnReducedMotion, children (R3F elements, e.g. <StreetScene />).
+ * screen - safe to set state in it), onStateChange(state) ('still' | 'loading' | 'live', after each change),
+ * frameloop ('always' | 'demand'), interactive, maxTier ('high' | 'medium' | 'low'), stillOnReducedMotion, hold,
+ * children (R3F elements, e.g. <StreetScene />).
  */
 import {
   Children,
@@ -152,10 +156,12 @@ export function SceneCanvas({
   fallback = null,
   label,
   onReady,
+  onStateChange,
   frameloop = 'always',
   interactive = false,
   maxTier,
   stillOnReducedMotion = false,
+  hold = false,
   children,
 }) {
   const quality = useSceneQuality({ max: maxTier })
@@ -174,7 +180,8 @@ export function SceneCanvas({
   const [revealed, setRevealed] = useState(false)
   const [fallbackGone, setFallbackGone] = useState(false)
 
-  const want3D = webgl === true && quality.render3D && !failed && !(stillOnReducedMotion && reducedMotion)
+  const stillOnly = hold || (stillOnReducedMotion && reducedMotion)
+  const want3D = webgl === true && quality.render3D && !failed && !stillOnly
   const childrenRef = useRef(children)
   const qualityRef = useRef(quality)
   const onReadyRef = useRef(onReady)
@@ -187,13 +194,13 @@ export function SceneCanvas({
   // The WebGL check, once per page, off the critical path: only devices that may get the 3D, and only once a scene
   // comes near the viewport (the 200 px margin leaves it time to finish before the scene arms).
   useEffect(() => {
-    if (webgl !== null || !quality.render3D || !near) return undefined
+    if (webgl !== null || !quality.render3D || !near || hold) return undefined
     let alive = true
     probeWebGL().then((supported) => alive && setWebgl(supported))
     return () => {
       alive = false
     }
-  }, [webgl, quality.render3D, near])
+  }, [webgl, quality.render3D, near, hold])
 
   // Arm once the area is close to the viewport; stay armed (pausing handles off-screen time).
   useEffect(() => {
@@ -245,8 +252,16 @@ export function SceneCanvas({
   const showCanvas = want3D && armed && hostReady
   const active = inView && pageVisible
   const loop = active ? (reducedMotion ? 'demand' : frameloop) : 'never'
-  const probing = webgl === null && quality.render3D && !failed && !(stillOnReducedMotion && reducedMotion)
+  const probing = webgl === null && quality.render3D && !failed && !stillOnly
   const state = showCanvas ? (revealed ? 'live' : 'loading') : want3D || probing ? 'loading' : 'still'
+
+  const onStateChangeRef = useRef(onStateChange)
+  useEffect(() => {
+    onStateChangeRef.current = onStateChange
+  })
+  useEffect(() => {
+    onStateChangeRef.current?.(state)
+  }, [state])
 
   return (
     <div

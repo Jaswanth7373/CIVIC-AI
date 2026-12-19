@@ -116,12 +116,13 @@ function Chapter({ chapter, index, active, chapterRef }) {
       className="relative flex min-h-[min(46svh,24rem)] flex-col justify-start pb-10 pt-8 lg:min-h-[min(60svh,36rem)] lg:justify-center lg:py-14 lg:first:justify-start"
     >
       <div className="flex items-baseline gap-4">
-        {/* The "you are here" numeral: marking-700 on concrete (3.8:1), road yellow at night; the others ~3:1. */}
+        {/* The "you are here" numeral: marking-700 on concrete (3.8:1), road yellow at night; the others in ink-3
+            (4.8:1 light, well over 3:1 dark - large text needs 3:1; at 70% opacity they measured 2.8:1). */}
         <span
           aria-hidden
           className={cn(
             'font-display text-[2.75rem] font-black leading-none tracking-tight tabular transition-colors duration-500 ease-standard',
-            active ? 'text-marking-700 dark:text-marking-500' : 'text-ink-3/70 dark:text-ink-3/60',
+            active ? 'text-marking-700 dark:text-marking-500' : 'text-ink-3',
           )}
         >
           {String(index + 1).padStart(2, '0')}

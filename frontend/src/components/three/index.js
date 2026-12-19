@@ -23,6 +23,8 @@
 export { getWebGLSupport, peekWebGLSupport, probeWebGL, supportsWebGL } from './webgl'
 export { useSceneQuality } from './useSceneQuality'
 export { SceneCanvas } from './SceneCanvas'
+export { ScenePlayButton } from './ScenePlayButton'
+export { usePlay3D } from './usePlay3D'
 export { StreetScene } from './lazyScenes'
 export { StreetPoster } from './StreetPoster'
 export { CategoryObject } from './CategoryObject'
