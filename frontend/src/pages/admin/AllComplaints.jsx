@@ -9,7 +9,7 @@
  * - Quick chips: Critical / Unassigned / Overdue / Duplicates / Needs review, each with the live number of
  *   complaints it would show together with the other active filters (one `page_size=1` count per chip).
  * - Table, five columns: number + title + reported, category + department, officer, priority gauge + severity,
- *   status + SLA; priority sorts from its header, every order (date, severity...) from the sort control
+ *   status + SLA; date, priority and severity sort from the headers and from the sort control
  *   (`ordering` on the server); rows open /admin/complaints/:id. Phones get complaint cards.
  * - Map: the same filters on GET /complaints/map/ (lazy-loaded Leaflet panel).
  */
@@ -67,12 +67,15 @@ function PriorityCell({ complaint }) {
 /*
  * Ten fields in five columns (content diet, redesign phase 5): the reported date sits under the title, the
  * department under the category, the severity under the priority and the SLA countdown under the status.
- * Sorting by date or severity stays in the filter bar's sort control.
+ * The merged cells sort from their headers too: "Complaint · Reported" by date, "Priority · Severity" by either
+ * score (the filter bar's sort control offers the same orders).
  */
 const TABLE_COLUMNS = [
   {
     key: 'complaint',
     header: 'Complaint',
+    lead: 'Complaint',
+    sorts: [{ key: 'created_at', label: 'Reported' }],
     // The width cap sits on the inner block: browsers ignore max-width on table cells in automatic layout.
     render: (row) => (
       <div className="min-w-0 max-w-80">
@@ -103,8 +106,10 @@ const TABLE_COLUMNS = [
   {
     key: 'priority',
     header: 'Priority',
-    sortable: true,
-    sortKey: 'priority_score',
+    sorts: [
+      { key: 'priority_score', label: 'Priority' },
+      { key: 'severity_score', label: 'Severity' },
+    ],
     render: (row) => <PriorityCell complaint={row} />,
   },
   {

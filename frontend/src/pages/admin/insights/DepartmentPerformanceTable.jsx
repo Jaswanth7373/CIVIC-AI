@@ -4,8 +4,9 @@
  * sla_compliance (0-100), avg_rating, officer_count, active_workload}]`).
  *
  * Resolution rate and SLA compliance are percents with a bar each (green from 85%, yellow from 70%, orange
- * from 50%, red below - the words and the number always carry the value). Client-side sorting; phones get
- * one card per department.
+ * from 50%, red below - the words and the number always carry the value). Five columns (content diet): officers
+ * under the department, open and overdue under the total, the average time under the resolution rate; the merged
+ * headers sort by each value. Client-side sorting; phones get one card per department.
  *
  * Props:
  * - data, loading
@@ -20,6 +21,9 @@ import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn } from '@/utils/cn'
 import { formatHours, formatNumber } from '@/utils/format'
 import { formatPct, formatRating, percentTone, sortRows } from './insightUtils'
+
+/** "1 officer", "3 officers". */
+const plural = (count, noun) => `${formatNumber(count ?? 0)} ${noun}${Number(count) === 1 ? '' : 's'}`
 
 const ACCESSORS = {
   department: (row) => row.department?.name ?? '',
@@ -62,26 +66,52 @@ export function DepartmentPerformanceTable({ data, loading = false, className })
     {
       key: 'department',
       header: 'Department',
-      sortable: true,
-      render: (row) => <DepartmentBadge department={row.department} size="sm" />,
+      sorts: [
+        { key: 'department', label: 'Department' },
+        { key: 'officer_count', label: 'Officers' },
+      ],
+      render: (row) => (
+        <div className="flex flex-col items-start gap-1">
+          <DepartmentBadge department={row.department} size="sm" />
+          <span className="text-xs text-ink-3 tabular">
+            {plural(row.officer_count, 'officer')}, {plural(row.active_workload, 'active complaint')}
+          </span>
+        </div>
+      ),
     },
     {
       key: 'total',
       header: 'Complaints',
-      sortable: true,
+      sorts: [
+        { key: 'total', label: 'Complaints' },
+        { key: 'overdue', label: 'Overdue' },
+      ],
       align: 'right',
       render: (row) => (
         <span className="whitespace-nowrap tabular">
           <span className="block font-semibold text-ink">{formatNumber(row.total)}</span>
           <span className="block text-xs text-ink-3">{formatNumber(ACCESSORS.open(row))} open</span>
+          <span className={cn('block text-xs', row.overdue ? 'font-semibold text-signal-600 dark:text-signal-300' : 'text-ink-3')}>
+            {formatNumber(row.overdue)} overdue
+          </span>
         </span>
       ),
     },
     {
       key: 'resolution_rate',
       header: 'Resolution rate',
-      sortable: true,
-      render: (row) => <PercentMeter value={row.resolution_rate} label="Resolution rate" />,
+      sorts: [
+        { key: 'resolution_rate', label: 'Resolution rate' },
+        { key: 'avg_resolution_hours', label: 'Avg time' },
+      ],
+      render: (row) => (
+        <div>
+          <PercentMeter value={row.resolution_rate} label="Resolution rate" />
+          <p className="mt-1 text-xs text-ink-3 tabular">
+            Avg time {row.resolved ? formatHours(row.avg_resolution_hours) : '—'}
+          </p>
+        </div>
+      ),
     },
     {
       key: 'sla_compliance',
@@ -89,42 +119,7 @@ export function DepartmentPerformanceTable({ data, loading = false, className })
       sortable: true,
       render: (row) => <PercentMeter value={row.sla_compliance} label="SLA compliance" />,
     },
-    {
-      key: 'avg_resolution_hours',
-      header: 'Avg resolution',
-      sortable: true,
-      align: 'right',
-      hideOnMobile: true,
-      render: (row) => (
-        <span className="whitespace-nowrap tabular">{row.resolved ? formatHours(row.avg_resolution_hours) : '—'}</span>
-      ),
-    },
     { key: 'avg_rating', header: 'Rating', sortable: true, align: 'right', render: (row) => <Rating value={row.avg_rating} /> },
-    {
-      key: 'overdue',
-      header: 'Overdue',
-      sortable: true,
-      align: 'right',
-      hideOnMobile: true,
-      render: (row) => (
-        <span className={cn('tabular', row.overdue ? 'font-semibold text-signal-600 dark:text-signal-300' : 'text-ink-3')}>
-          {formatNumber(row.overdue)}
-        </span>
-      ),
-    },
-    {
-      key: 'officer_count',
-      header: 'Officers',
-      sortable: true,
-      align: 'right',
-      hideOnMobile: true,
-      render: (row) => (
-        <span className="whitespace-nowrap tabular">
-          <span className="block font-semibold text-ink">{formatNumber(row.officer_count)}</span>
-          <span className="block text-xs text-ink-3">{formatNumber(row.active_workload)} active</span>
-        </span>
-      ),
-    },
   ]
 
   return (

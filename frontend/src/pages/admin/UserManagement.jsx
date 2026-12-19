@@ -168,8 +168,11 @@ export default function UserManagement() {
     {
       key: 'joined',
       header: 'Joined',
-      sortable: true,
-      sortKey: 'date_joined',
+      // Two values in one cell, each sortable from the header: joining date and last sign-in.
+      sorts: [
+        { key: 'date_joined', label: 'Joined' },
+        { key: 'last_login', label: 'Signed in' },
+      ],
       hideOnMobile: true,
       render: (row) => (
         <span className="whitespace-nowrap">

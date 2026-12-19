@@ -3,8 +3,8 @@
  * complaint_title, citizen, rating, text, sentiment, sentiment_score, sentiment_confidence, department,
  * category, created_at}`), newest first, each row linking to its complaint.
  *
- * Desktop: a table (date, complaint, rating, sentiment with its -1..+1 score, the comment, category and
- * department). Phones: FeedbackCard per row. Rows open /admin/complaints/<id> (mouse and keyboard).
+ * Desktop: a five-column table (date, complaint, rating with the sentiment and its -1..+1 score under it, the
+ * comment, category and department). Phones: FeedbackCard per row. Rows open /admin/complaints/<id> (mouse and keyboard).
  *
  * Props:
  * - data: rows; loading
@@ -58,22 +58,22 @@ const COLUMNS = [
   },
   {
     key: 'rating',
-    header: 'Rating',
-    render: (row) => <StarRating value={Number(row.rating) || 0} readOnly size="sm" label="Rating" />,
-  },
-  {
-    key: 'sentiment',
-    header: 'Sentiment',
+    header: 'Rating and sentiment',
     render: (row) => {
       const meta = getSentimentMeta(row.sentiment)
       const score = signed(row.sentiment_score)
-      return meta ? (
-        <Badge tone={meta.tone} icon={meta.icon} size="sm">
-          {meta.label}
-          {score ? <span className="ml-1 font-bold tabular">{score}</span> : null}
-        </Badge>
-      ) : (
-        <span className="text-xs text-ink-3">Not analysed</span>
+      return (
+        <div className="flex flex-col items-start gap-1.5">
+          <StarRating value={Number(row.rating) || 0} readOnly size="sm" label="Rating" />
+          {meta ? (
+            <Badge tone={meta.tone} icon={meta.icon} size="sm">
+              {meta.label}
+              {score ? <span className="ml-1 font-bold tabular">{score}</span> : null}
+            </Badge>
+          ) : (
+            <span className="text-xs text-ink-3">Not analysed</span>
+          )}
+        </div>
       )
     },
   },

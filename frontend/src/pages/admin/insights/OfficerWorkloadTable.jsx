@@ -5,8 +5,10 @@
  *
  * Workload is "active / capacity" with the shared WorkloadBar, so it reads exactly like the officer list and the
  * officer's own dashboard: green while there is room, yellow "Near capacity" from 80 %, red "Over capacity" when
- * overloaded (more active complaints than capacity). Columns sort on the client (the list is complete); phones
- * get one card per officer.
+ * overloaded (more active complaints than capacity). Five columns (content diet): the department sits under the
+ * officer, availability under the workload, the 30-day count and average time under the resolved total; the
+ * merged headers sort by each value ("Officer · Department", "Resolved · Avg time"). Sorting is on the client
+ * (the list is complete); phones get one card per officer.
  *
  * Props:
  * - data, loading
@@ -80,27 +82,36 @@ export function OfficerWorkloadTable({ data, loading = false, className }) {
     {
       key: 'name',
       header: 'Officer',
-      sortable: true,
+      sorts: [
+        { key: 'name', label: 'Officer' },
+        { key: 'department', label: 'Department' },
+      ],
       render: (row) => (
-        <div className="flex min-w-44 items-center gap-2.5">
+        <div className="flex min-w-44 items-start gap-2.5">
           <Avatar src={row.officer?.avatar} name={row.officer?.full_name} size="sm" decorative />
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-ink">{row.officer?.full_name}</p>
-            <p className="truncate text-xs text-ink-3 tabular" title={row.officer?.designation || undefined}>
-              {row.officer?.employee_id || row.officer?.email}
-            </p>
+          <div className="min-w-0 space-y-1">
+            <div>
+              <p className="truncate font-semibold text-ink">{row.officer?.full_name}</p>
+              <p className="truncate text-xs text-ink-3 tabular" title={row.officer?.designation || undefined}>
+                {row.officer?.employee_id || row.officer?.email}
+              </p>
+            </div>
+            <DepartmentBadge department={row.department} size="sm" />
           </div>
         </div>
       ),
     },
     {
-      key: 'department',
-      header: 'Department',
+      key: 'utilization',
+      header: 'Workload',
       sortable: true,
-      hideOnMobile: true,
-      render: (row) => <DepartmentBadge department={row.department} size="sm" />,
+      render: (row) => (
+        <div className="space-y-1.5">
+          <Workload row={row} compact />
+          <Availability available={row.is_available} />
+        </div>
+      ),
     },
-    { key: 'utilization', header: 'Workload', sortable: true, render: (row) => <Workload row={row} compact /> },
     {
       key: 'critical_active',
       header: 'Critical',
@@ -117,24 +128,20 @@ export function OfficerWorkloadTable({ data, loading = false, className }) {
     {
       key: 'resolved_total',
       header: 'Resolved',
-      sortable: true,
+      sorts: [
+        { key: 'resolved_total', label: 'Resolved' },
+        { key: 'avg_resolution_hours', label: 'Avg time' },
+      ],
       align: 'right',
       render: (row) => (
         <span className="whitespace-nowrap tabular">
           <span className="block font-semibold text-ink">{formatNumber(row.resolved_total)}</span>
           <span className="block text-xs text-ink-3">{formatNumber(row.resolved_30d)} in 30 days</span>
+          <span className="block text-xs text-ink-3">Avg time {avgHours(row)}</span>
         </span>
       ),
     },
-    {
-      key: 'avg_resolution_hours',
-      header: 'Avg time',
-      sortable: true,
-      align: 'right',
-      render: (row) => <span className="whitespace-nowrap tabular">{avgHours(row)}</span>,
-    },
     { key: 'avg_rating', header: 'Rating', sortable: true, align: 'right', render: (row) => <Rating value={row.avg_rating} /> },
-    { key: 'is_available', header: 'Status', hideOnMobile: true, render: (row) => <Availability available={row.is_available} /> },
   ]
 
   return (

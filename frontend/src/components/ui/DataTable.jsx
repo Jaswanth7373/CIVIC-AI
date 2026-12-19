@@ -68,8 +68,12 @@ function defaultCell(value) {
 /**
  * Data table for list screens.
  *
- * - Columns: `{key, header, render(row, index), sortable, sortKey, align, className, headerClassName,
+ * - Columns: `{key, header, render(row, index), sortable, sortKey, sorts, align, className, headerClassName,
  *   hideOnMobile, width}`. Without `render` the value at `key` (dotted paths allowed) is shown.
+ * - A column that merges two values (e.g. "Joined" with the last sign-in under it) can sort by each: `sorts:
+ *   [{key, label}, ...]` replaces `header` / `sortKey` with one sort button per value ("Joined · Signed in").
+ *   `lead` (text) is shown before those buttons, for a column whose name is not one of them ("Complaint ·
+ *   Reported").
  * - Sorting is server-side: clicking a sortable header calls `onSortChange` with the next sort in the same
  *   format as `sort` - a Django ordering string ("priority_score" / "-priority_score", the default) or
  *   `{key, direction}`. A new column starts descending (newest / highest first), then toggles.
@@ -139,8 +143,7 @@ export function DataTable({
       ? { className: 'animate-row-in motion-reduce:animate-none', style: { animationDelay: `${index * 45}ms` } }
       : { className: undefined, style: undefined }
 
-  const toggleSort = (column) => {
-    const key = column.sortKey ?? column.key
+  const toggleSort = (key) => {
     const direction = sortState.key === key && sortState.direction === 'desc' ? 'asc' : 'desc'
     const objectFormat = sort !== null && typeof sort === 'object'
     onSortChange?.(objectFormat ? { key, direction } : direction === 'desc' ? `-${key}` : key)
@@ -227,10 +230,15 @@ export function DataTable({
               <thead className="bg-surface-2">
                 <tr className="border-b border-line">
                   {columns.map((column) => {
-                    const key = column.sortKey ?? column.key
-                    const active = column.sortable && sortState.key === key
+                    const sorts = onSortChange
+                      ? column.sorts?.length
+                        ? column.sorts
+                        : column.sortable
+                          ? [{ key: column.sortKey ?? column.key, label: column.header }]
+                          : []
+                      : []
+                    const active = sorts.some((option) => option.key === sortState.key)
                     const ariaSort = active ? (sortState.direction === 'desc' ? 'descending' : 'ascending') : undefined
-                    const SortIcon = active ? (sortState.direction === 'desc' ? ArrowDown : ArrowUp) : ChevronsUpDown
                     return (
                       <th
                         key={column.key}
@@ -244,21 +252,39 @@ export function DataTable({
                           column.headerClassName,
                         )}
                       >
-                        {column.sortable && onSortChange ? (
-                          <button
-                            type="button"
-                            onClick={() => toggleSort(column)}
-                            className={cn(
-                              'inline-flex items-center gap-1 rounded-sm transition-colors hover:text-ink',
-                              // Touch: a 44px target that fills the header cell's padding, so the row stays 44px.
-                              'pointer-coarse:-my-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
-                              active && 'text-ink',
-                              column.align === 'right' && 'flex-row-reverse',
-                            )}
-                          >
-                            {column.header}
-                            <SortIcon aria-hidden className={cn('size-3.5', !active && 'text-ink-3')} />
-                          </button>
+                        {sorts.length ? (
+                          // Values keep their reading order on right-aligned columns too; only each button's icon moves.
+                          <span className={cn('inline-flex items-center gap-1.5', column.align === 'right' && 'justify-end')}>
+                            {column.lead ? <span>{column.lead}</span> : null}
+                            {sorts.map((option, index) => {
+                              const on = sortState.key === option.key
+                              const SortIcon = on ? (sortState.direction === 'desc' ? ArrowDown : ArrowUp) : ChevronsUpDown
+                              return (
+                                <span key={option.key} className="inline-flex items-center gap-1.5">
+                                  {index > 0 || column.lead ? (
+                                    <span aria-hidden className="text-ink-3">
+                                      ·
+                                    </span>
+                                  ) : null}
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleSort(option.key)}
+                                    aria-pressed={sorts.length > 1 ? on : undefined}
+                                    className={cn(
+                                      'inline-flex items-center gap-1 rounded-sm transition-colors hover:text-ink',
+                                      // Touch: a 44px target that fills the header cell's padding, so the row stays 44px.
+                                      'pointer-coarse:-my-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+                                      on && 'text-ink',
+                                      column.align === 'right' && 'flex-row-reverse',
+                                    )}
+                                  >
+                                    {option.label}
+                                    <SortIcon aria-hidden className={cn('size-3.5', !on && 'text-ink-3')} />
+                                  </button>
+                                </span>
+                              )
+                            })}
+                          </span>
                         ) : (
                           column.header
                         )}

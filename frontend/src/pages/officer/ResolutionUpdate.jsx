@@ -14,6 +14,9 @@
  * Once a new after photo is chosen, the form previews the comparison the AI will make - the before photo
  * (the officer's, else the citizen's) against the new after photo - with the before / after wipe.
  *
+ * The form is three numbered steps (ResolveSteps): before photo, after photo, remarks. All stay open, so photos
+ * taken on site can be added in any order; each step ticks off once it has what it asks for.
+ *
  * Phones: the form's action row (Save evidence / Mark as resolved) sticks to the bottom of the screen while
  * the form is taller than the screen, so resolving never needs a scroll back down.
  */
@@ -51,6 +54,7 @@ import {
   latestEvent,
 } from './components/officerUtils'
 import { PhotoTipsCard } from './components/PhotoTipsCard'
+import { ResolveStep, ResolveSteps } from './components/ResolveSteps'
 import { useObjectUrl } from './components/useObjectUrl'
 import { useOfficerComplaint } from './components/useOfficerComplaint'
 import { WorkOrderSummaryCard } from './components/WorkOrderSummaryCard'
@@ -316,7 +320,7 @@ export default function ResolutionUpdate() {
 
   const showForm = canUpload && !statusPanel
   const formDescription = canResolve
-    ? 'Upload the before and after photos, describe the work, then mark the complaint as resolved.'
+    ? 'Three steps: the before photo, the after photo, and what was done. Then mark the complaint as resolved.'
     : 'Upload a clearer or newer photo, then run the AI verification again from the verification page.'
 
   return (
@@ -378,91 +382,105 @@ export default function ResolutionUpdate() {
                 description={formDescription}
               />
               <CardBody className="space-y-5">
-                <div className="grid gap-5 md:grid-cols-2">
-                  <FileDropzone
-                    label="Before photo"
-                    value={beforeFile}
-                    onChange={(file) => {
-                      setBeforeFile(file)
-                      setErrors((current) => ({ ...current, before_image: undefined, photos: undefined }))
-                    }}
-                    previewUrl={savedBefore ?? originalPhoto ?? undefined}
-                    accept={ACCEPT}
-                    maxSizeMB={maxImageMB}
-                    capture="environment"
-                    error={errors.before_image}
-                    disabled={busy !== null}
-                    hint={
-                      beforeFile
-                        ? 'New before photo, saved with the evidence.'
-                        : savedBefore
-                          ? 'Your uploaded before photo. Replace it if the site looked different.'
-                          : originalPhoto
-                            ? "The citizen's photo is used as the before photo unless you upload your own."
-                            : 'No before photo yet. Take one before the work starts.'
-                    }
-                  />
-                  <FileDropzone
-                    label="After photo"
-                    value={afterFile}
-                    onChange={(file) => {
-                      setAfterFile(file)
-                      setErrors((current) => ({ ...current, after_image: undefined, photos: undefined }))
-                    }}
-                    previewUrl={savedAfter?.after_image ?? undefined}
-                    accept={ACCEPT}
-                    maxSizeMB={maxImageMB}
-                    capture="environment"
-                    error={errors.after_image}
-                    disabled={busy !== null}
-                    hint={
-                      afterFile
-                        ? 'New after photo. The AI compares it with the before photo.'
-                        : savedAfter
-                          ? `After photo saved ${formatDateTime(savedAfter.uploaded_at)}. Replace it if needed.`
-                          : 'Take it from the same spot and angle as the before photo.'
-                    }
-                  />
-                </div>
-
-                {afterFileUrl && comparisonBefore ? (
-                  <section aria-labelledby="comparison-preview-heading" className="rounded-xl border border-line bg-surface-2 p-3 sm:p-4">
-                    <h3 id="comparison-preview-heading" className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-ink">
-                      <ScanEye aria-hidden className="size-4 text-ink-3" />
-                      What the AI will compare
-                    </h3>
-                    <BeforeAfterSlider
-                      key={afterFileUrl}
-                      before={comparisonBefore}
-                      after={afterFileUrl}
-                      alt={complaint.title || 'Complaint location'}
-                      aspect="16 / 9"
+                <ResolveSteps>
+                  <ResolveStep
+                    title="Before the work"
+                    done={Boolean(beforeFile || savedBefore || originalPhoto)}
+                    status={beforeFile ? 'new photo chosen' : savedBefore ? 'saved' : originalPhoto ? "citizen's photo in use" : 'needed'}
+                  >
+                    <FileDropzone
+                      label="Before photo"
+                      value={beforeFile}
+                      onChange={(file) => {
+                        setBeforeFile(file)
+                        setErrors((current) => ({ ...current, before_image: undefined, photos: undefined }))
+                      }}
+                      previewUrl={savedBefore ?? originalPhoto ?? undefined}
+                      accept={ACCEPT}
+                      maxSizeMB={maxImageMB}
+                      capture="environment"
+                      error={errors.before_image}
+                      disabled={busy !== null}
+                      hint={
+                        beforeFile
+                          ? 'New before photo, saved with the evidence.'
+                          : savedBefore
+                            ? 'Your uploaded before photo. Replace it if the site looked different.'
+                            : originalPhoto
+                              ? "The citizen's photo is used as the before photo unless you upload your own."
+                              : 'No before photo yet. Take one before the work starts.'
+                      }
                     />
-                  </section>
-                ) : null}
+                  </ResolveStep>
+                  <ResolveStep
+                    title="After the work"
+                    done={Boolean(afterFile || savedAfter)}
+                    status={afterFile ? 'new photo chosen' : savedAfter ? 'saved' : 'needed for the AI check'}
+                  >
+                    <FileDropzone
+                      label="After photo"
+                      value={afterFile}
+                      onChange={(file) => {
+                        setAfterFile(file)
+                        setErrors((current) => ({ ...current, after_image: undefined, photos: undefined }))
+                      }}
+                      previewUrl={savedAfter?.after_image ?? undefined}
+                      accept={ACCEPT}
+                      maxSizeMB={maxImageMB}
+                      capture="environment"
+                      error={errors.after_image}
+                      disabled={busy !== null}
+                      hint={
+                        afterFile
+                          ? 'New after photo. The AI compares it with the before photo.'
+                          : savedAfter
+                            ? `After photo saved ${formatDateTime(savedAfter.uploaded_at)}. Replace it if needed.`
+                            : 'Take it from the same spot and angle as the before photo.'
+                      }
+                    />
+
+                    {afterFileUrl && comparisonBefore ? (
+                      <section aria-labelledby="comparison-preview-heading" className="mt-4 rounded-xl border border-line bg-surface-2 p-3 sm:p-4">
+                        <h4 id="comparison-preview-heading" className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-ink">
+                          <ScanEye aria-hidden className="size-4 text-ink-3" />
+                          What the AI will compare
+                        </h4>
+                        <BeforeAfterSlider
+                          key={afterFileUrl}
+                          before={comparisonBefore}
+                          after={afterFileUrl}
+                          alt={complaint.title || 'Complaint location'}
+                          aspect="16 / 9"
+                        />
+                      </section>
+                    ) : null}
+                  </ResolveStep>
 
                 {canResolve ? (
-                  <FormField
-                    label="Resolution remarks"
-                    htmlFor="resolution-remarks"
-                    required
-                    error={errors.remarks}
-                    hint="What was done, materials used, anything the citizen should know. The citizen sees these remarks."
-                  >
-                    <Textarea
-                      ref={remarksRef}
-                      value={remarks}
-                      onChange={(event) => {
-                        setRemarks(event.target.value)
-                        if (errors.remarks) setErrors((current) => ({ ...current, remarks: undefined }))
-                      }}
-                      maxLength={REMARKS_MAX}
-                      rows={4}
-                      disabled={busy !== null}
-                      placeholder="What was repaired and how, the materials used, and when the site was safe again."
-                    />
-                  </FormField>
+                  <ResolveStep title="What was done" done={remarks.trim().length > 0} status={remarks.trim() ? undefined : 'required'}>
+                    <FormField
+                      label="Resolution remarks"
+                      htmlFor="resolution-remarks"
+                      required
+                      error={errors.remarks}
+                      hint="What was done, materials used, anything the citizen should know. The citizen sees these remarks."
+                    >
+                      <Textarea
+                        ref={remarksRef}
+                        value={remarks}
+                        onChange={(event) => {
+                          setRemarks(event.target.value)
+                          if (errors.remarks) setErrors((current) => ({ ...current, remarks: undefined }))
+                        }}
+                        maxLength={REMARKS_MAX}
+                        rows={4}
+                        disabled={busy !== null}
+                        placeholder="What was repaired and how, the materials used, and when the site was safe again."
+                      />
+                    </FormField>
+                  </ResolveStep>
                 ) : null}
+                </ResolveSteps>
 
                 {errors.photos || errors.non_field_errors ? <Alert tone="danger">{errors.photos || errors.non_field_errors}</Alert> : null}
 
