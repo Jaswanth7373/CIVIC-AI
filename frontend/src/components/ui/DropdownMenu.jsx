@@ -49,7 +49,9 @@ export function DropdownMenu({ trigger, items = [], align = 'end', side = 'botto
   const position = useAnchoredPosition(open, anchorRef, menuRef, { placement: `${side}-${align}`, offset: 6 })
 
   const focusTrigger = () => {
-    anchorRef.current?.querySelector('button, [href], [tabindex]:not([tabindex="-1"])')?.focus()
+    // preventScroll: the trigger often sits in a sticky header, and Chrome scrolls a plain focus() on it toward the
+    // header's place in the page (closing the theme menu moved the page up ~300px).
+    anchorRef.current?.querySelector('button, [href], [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true })
   }
 
   const close = (restoreFocus = false) => {

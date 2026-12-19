@@ -60,7 +60,8 @@ export function Popover({ trigger, children, label, placement = 'bottom-end', cl
   const close = useCallback(
     (restoreFocus = false) => {
       setOpen(false)
-      if (restoreFocus) anchorRef.current?.querySelector(TRIGGER_SELECTOR)?.focus()
+      // preventScroll: triggers in a sticky bar would otherwise scroll the page (see DropdownMenu).
+      if (restoreFocus) anchorRef.current?.querySelector(TRIGGER_SELECTOR)?.focus({ preventScroll: true })
     },
     [setOpen],
   )

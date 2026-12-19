@@ -13,8 +13,12 @@ export function LanguageSwitcher({ className }) {
       <select
         value={language}
         onChange={(event) => setLanguage(event.target.value)}
-        className="h-8 rounded-full border border-line-strong bg-surface px-2.5 text-xs text-ink hover:border-field pointer-coarse:h-11"
+        className="h-8 rounded-full border border-line-strong bg-surface px-2.5 text-xs text-ink [font-family:system-ui,sans-serif] hover:border-field pointer-coarse:h-11"
       >
+        {/* System font on the select: Chrome sizes it by measuring every option in the select's font, and in the
+            app's Noto stack the own-script names (हिन्दी, తెలుగు) made every page download the Devanagari and
+            Telugu web fonts (~224 KB) just for this control. Every supported OS ships both scripts; the interface
+            itself still uses Noto once Hindi or Telugu is chosen. */}
         {languages.map((item) => (
           <option key={item.code} value={item.code} lang={item.code}>
             {item.label}
