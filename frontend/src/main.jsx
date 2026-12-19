@@ -17,12 +17,15 @@ import './index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { installMagnetic } from './components/motion/magnetic'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
   </StrictMode>,
 )
+
+installMagnetic()
 
 /*
  * PWA: register the service worker in production builds only. In development it would cache Vite's dev

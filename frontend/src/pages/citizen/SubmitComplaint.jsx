@@ -51,6 +51,7 @@ import { ReportRail } from './components/report/ReportRail'
 import { ReportStepper } from './components/report/ReportStepper'
 import { EmergencyBanner } from './components/report/PhotoInsights'
 import { QueuedAnalysis } from './components/report/QueuedAnalysis'
+import { ReportReceived } from './components/report/ReportReceived'
 import { DetailsStep, LocationStep, PhotoStep, ReviewStep } from './components/report/ReportSteps'
 import {
   REPORT_STEPS,
@@ -338,6 +339,8 @@ export default function SubmitComplaint() {
     const lockStep = steps.findIndex((step) => step.key === (photoUrl ? 'image_analysis' : 'text_analysis'))
     const locked =
       phase === 'done' && (reducedMotion || !steps.length || revealed >= (lockStep >= 0 ? lockStep + 1 : steps.length))
+    // Signature moment: the "report received" landing, once the replay has shown every step.
+    const received = phase === 'done' && (reducedMotion || !steps.length || revealed >= steps.length)
     return (
       <>
         <PageHeader
@@ -363,6 +366,12 @@ export default function SubmitComplaint() {
             />
           </div>
           <div className="min-w-0 space-y-4">
+            {received ? (
+              <ReportReceived
+                category={summary.category ?? result?.ai_prediction?.category}
+                routed={Boolean(summary.department) && summary.routing_decision !== 'triage'}
+              />
+            ) : null}
             {phase === 'done' && summary.is_emergency ? (
               <EmergencyBanner
                 emergency={{ is_emergency: true, reasons: summary.emergency_reasons, safety_message: summary.safety_message }}

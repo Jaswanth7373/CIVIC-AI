@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useLatestLocation, useScrolled } from '@/components/motion/hooks'
 import { RouteTransition } from '@/components/motion/RouteTransition'
+import { SmoothScroll } from '@/components/motion/SmoothScroll'
 import { Stagger, StaggerItem } from '@/components/motion/Stagger'
 import { SPRING } from '@/components/motion/tokens'
 import { Button, Drawer, IconButton, Logo, PageLoader, ThemeToggle } from '@/components/ui'
@@ -131,7 +132,8 @@ function SiteFooter() {
  * - Everywhere else the header is sticky in the page flow as before (no overlap) and gains the raised
  *   elevation once content scrolls under it.
  *
- * Motion: the saffron underline slides between section links (it follows the link just clicked, even while
+ * Motion: wheel scrolling is smoothed with Lenis (SmoothScroll: mouse/trackpad only, off with reduced motion);
+ * the saffron underline slides between section links (it follows the link just clicked, even while
  * that page loads); the mobile menu (a bottom sheet on phones) lists its links one after another. Page changes
  * cross-fade with the View Transitions API where available while the header stays put (routeViewTransition.js);
  * otherwise, or when the next page is not ready at once, RouteTransition gives the page a short entrance and a
@@ -159,6 +161,7 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-base text-ink">
       <SkipLink />
+      <SmoothScroll />
       <header
         data-vt-part="site-header"
         data-overlay={overlay || undefined}

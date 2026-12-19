@@ -49,23 +49,33 @@ export function Button({
     </>
   )
   const inactive = disabled || loading
+  // Primary and accent buttons lean toward the mouse (components/motion/magnetic.js); full-width ones stay put.
+  const magnetic = (variant === 'primary' || variant === 'accent') && !fullWidth && !inactive ? '' : undefined
 
   if (to && !inactive) {
     return (
-      <Link ref={ref} to={to} className={classes} {...props}>
+      <Link ref={ref} to={to} className={classes} data-magnetic={magnetic} {...props}>
         {content}
       </Link>
     )
   }
   if (href && !inactive) {
     return (
-      <a ref={ref} href={href} className={classes} {...props}>
+      <a ref={ref} href={href} className={classes} data-magnetic={magnetic} {...props}>
         {content}
       </a>
     )
   }
   return (
-    <button ref={ref} type={type} className={classes} disabled={inactive} aria-busy={loading || undefined} {...props}>
+    <button
+      ref={ref}
+      type={type}
+      className={classes}
+      disabled={inactive}
+      aria-busy={loading || undefined}
+      data-magnetic={magnetic}
+      {...props}
+    >
       {content}
     </button>
   )

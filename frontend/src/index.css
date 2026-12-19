@@ -220,12 +220,20 @@
 
 /* Press feedback: a short squeeze, a springy release (--press-scale: 1 turns it off). */
 @utility pressable {
-  transition-property: color, background-color, border-color, box-shadow, scale;
+  transition-property: color, background-color, border-color, box-shadow, scale, translate;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-standard);
 
   &:active {
     scale: var(--press-scale, 0.97);
+  }
+}
+
+/* Magnetic buttons (components/motion/magnetic.js writes the two properties while the mouse hovers). */
+@layer components {
+  /* In a layer, so a button's own translate-* utility still wins. */
+  [data-magnetic] {
+    translate: var(--magnet-x, 0) var(--magnet-y, 0);
   }
 }
 
@@ -576,6 +584,45 @@
   }
 }
 
+/* Report received (signature moment 4, ReportReceived.jsx): drop, ripple, stamp - 700 ms, transform/opacity. */
+.report-received-drop {
+  animation: civic-received-drop var(--dur-slow) var(--ease-spring) both;
+}
+.report-received-ring {
+  position: absolute;
+  inset: 12%;
+  border-radius: 9999px;
+  border: 2px solid var(--c-primary);
+  opacity: 0;
+  animation: civic-received-ring var(--dur-slow) var(--ease-standard) 260ms both;
+}
+.report-received-ring-late {
+  border-color: var(--c-accent);
+  animation-delay: 380ms;
+}
+.report-received-check {
+  animation: civic-pop-in var(--dur-base) var(--ease-spring) 420ms both;
+}
+@keyframes civic-received-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-42%) rotate(-8deg) scale(0.9);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes civic-received-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
 @keyframes civic-pop-in {
   from {
     opacity: 0;
@@ -633,6 +680,18 @@
 }
 
 /* --- Accessibility guards --------------------------------------------------- */
+/* Lenis smooth wheel scrolling (public pages, components/motion/SmoothScroll.jsx). */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+html.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

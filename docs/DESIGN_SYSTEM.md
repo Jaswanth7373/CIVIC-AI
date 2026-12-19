@@ -139,6 +139,25 @@ The fonts are self-hosted through `@fontsource-variable` and imported in `main.j
 - `prefers-reduced-motion`: every animation and transition stops (`index.css` guard), the view transitions are off, and the 3D scenes show their still image.
 - Press feedback: the `pressable` utility, a 3% squeeze. No cursor followers on touch devices.
 
+**Signature moments (five, and only five, use `slow` / the spring):**
+1. **Landing scroll story:** the 3D street camera follows the scroll through report → analyse → prioritise → route → verify (`StoryScene`).
+2. **Page changes:** View Transitions cross-fade between pages while the header stays put; otherwise a short rise-in (`RouteTransition`).
+3. **Choosing a category:** the 3D object lifts and tilts on a spring (`CategoryPicker`, `CategoryObject`).
+4. **Report received:** after the AI replay, the category object drops in, two rings ripple out and a check stamps on (`ReportReceived`).
+5. **Your area:** on the citizen dashboard, counters count up and the complaint pins drop onto the 3D street one after another (`StatCard`, `AreaCard3D`).
+
+Anything else that moves is a micro-interaction (`fast` / `base`), never a show.
+
+**Smooth scrolling:** Lenis on the public pages only (`SmoothScroll` in `PublicLayout`). It smooths the mouse wheel only; touch, keyboard and scrollbar stay native. It is off with reduced motion, paused while a dialog locks the page, and dialogs, maps and nested scrollers keep native wheel scrolling. Dashboards never use it.
+
+**Micro-interactions:**
+- Magnetic primary and accent buttons: they lean up to 4 px toward a mouse (`magnetic.js`, one listener for the whole page). Never with touch, a pen without hover, keyboard focus, or reduced motion.
+- Press squeeze (`pressable`).
+- Input focus glow.
+- Skeleton sheen.
+- The status timeline's lane line filling step by step.
+- Pointer tilt on large cards (`TiltCard`).
+
 ## Components
 
 All components live in `components/ui`, `components/layout` and `components/complaints`. Each one has hover, focus-visible, active, disabled, loading and error states where they apply.

@@ -12,6 +12,8 @@
  * - RouteTransition    page entrance on pathname change + RouteProgress (lane-line loading bar)
  * - ScrollProgress     lane-line reading progress (landing)
  * - MaskReveal / RevealHeading  display-heading line reveals (landing and public pages only)
+ * - SmoothScroll       Lenis wheel smoothing (PublicLayout only; mouse/trackpad, off with reduced motion)
+ * - installMagnetic    (magnetic.js, called once in main.jsx) primary/accent buttons lean toward the mouse
  *
  * Hooks: usePrefersReducedMotion, useFinePointer, useInViewOnce, useScrolled, useElementScrollProgress, useLatestLocation,
  * useRouteLoading.
@@ -21,6 +23,7 @@ export { DrawPath } from './DrawPath'
 export { MaskReveal, RevealHeading } from './MaskReveal'
 export { RouteProgress, RouteTransition } from './RouteTransition'
 export { ScrollProgress } from './ScrollProgress'
+export { SmoothScroll } from './SmoothScroll'
 export { Stagger, StaggerItem } from './Stagger'
 export { TiltCard } from './TiltCard'
 export {
