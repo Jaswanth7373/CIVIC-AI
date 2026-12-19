@@ -14,6 +14,8 @@
  *   'department', 'date', 'ordering', 'flags' (default: all except 'flags')
  * - statusOptions: `[{value, label}]` (default every status)
  * - searchPlaceholder
+ * - collapsed: keep the search box + "Filters" drawer button at every width (a side drawer on desktop, the
+ *   bottom sheet below lg) instead of the full control row; for lists where filtering is occasional
  * - className
  *
  * Layout: from the lg breakpoint every control sits in one wrapping row above the list, with removable
@@ -71,10 +73,13 @@ export function ComplaintFilters({
   show = DEFAULT_SHOW,
   statusOptions = STATUS_OPTIONS,
   searchPlaceholder = 'Search number, title or address',
+  collapsed = false,
   className,
 }) {
   const filters = normalizeFilters(value, {})
-  const isDesktop = useMediaQuery(BREAKPOINTS.lg)
+  const isWide = useMediaQuery(BREAKPOINTS.lg)
+  // "Desktop" here means the inline control row; a collapsed bar uses the drawer at every width.
+  const isDesktop = isWide && !collapsed
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [customRange, setCustomRange] = useState(false)
 
@@ -361,7 +366,7 @@ export function ComplaintFilters({
         <Drawer
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
-          side="bottom"
+          side={isWide ? 'right' : 'bottom'}
           title="Filter complaints"
           description="Changes apply right away."
           footer={

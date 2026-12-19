@@ -7,7 +7,10 @@
  * - onOpen(notification): the row was chosen (mark read + follow its link); the whole row is the hit area
  * - onMarkRead(notification) / onDelete(notification): optional row actions (shown on the full page only)
  * - busy: 'read' | 'delete' | null - which row action is in flight (spinner on that button)
- * - compact: dashboard variant (smaller chip, no row actions, message clamped to one line)
+ * - compact: dashboard variant (smaller chip, no row actions)
+ *
+ * Every row is two short lines: the title with its time (and, on the full page, the row actions), then ONE
+ * line of message led by the complaint number and, for warning / critical, a level badge.
  * - entranceIndex: position in the first batch the list showed - the row fades in after a short cascade
  *   delay (first load only; later rows simply appear)
  *
@@ -42,9 +45,10 @@ export function NotificationItem({
   const level = NOTIFICATION_LEVEL_META[notification.level]
   const showLevel = level && (notification.level === 'warning' || notification.level === 'critical')
   const hasActions = !compact && (onMarkRead || onDelete)
-  // The type label only adds information when it differs from the title ("Department assigned" twice is noise).
-  const typeLabel = meta.label && meta.label.toLowerCase() !== String(notification.title ?? '').toLowerCase() ? meta.label : ''
-  const showMeta = !compact && (notification.complaint_number || showLevel || typeLabel || hasActions)
+  // Lead the message with the complaint number unless the message already names it.
+  const leadNumber =
+    !compact && notification.complaint_number && !String(notification.message ?? '').includes(notification.complaint_number)
+  const showLead = !compact && (leadNumber || showLevel)
 
   const entering = typeof entranceIndex === 'number'
   return (
@@ -104,28 +108,8 @@ export function NotificationItem({
                 unread ? 'scale-100 opacity-100' : 'scale-0 opacity-0',
               )}
             />
-          </span>
-        </div>
-        {notification.message ? (
-          <p className={cn('mt-0.5 text-ink-2', compact ? 'line-clamp-1 text-xs' : 'line-clamp-2 text-[13px] leading-relaxed')}>
-            {notification.message}
-          </p>
-        ) : null}
-        {showMeta ? (
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              {showLevel ? (
-                <Badge tone={level.tone} size="sm" icon={level.icon}>
-                  {level.label}
-                </Badge>
-              ) : null}
-              {typeLabel ? <span className="text-xs text-ink-3">{typeLabel}</span> : null}
-              {notification.complaint_number ? (
-                <span className="text-xs font-semibold text-ink-2 tabular">{notification.complaint_number}</span>
-              ) : null}
-            </div>
             {hasActions ? (
-              <div className="relative z-10 -my-1 ml-auto flex shrink-0 items-center gap-0.5 sm:opacity-70 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+              <span className="relative z-10 -my-1 flex items-center gap-0.5 sm:opacity-70 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                 {onMarkRead && unread ? (
                   <IconButton
                     icon={Check}
@@ -147,9 +131,24 @@ export function NotificationItem({
                     className="hover:text-signal-600 dark:hover:text-signal-300"
                   />
                 ) : null}
-              </div>
+              </span>
             ) : null}
-          </div>
+          </span>
+        </div>
+        {notification.message || showLead ? (
+          <p
+            title={notification.message || undefined}
+            className={cn('mt-0.5 truncate text-ink-2', compact ? 'text-xs' : 'text-[13px] leading-relaxed')}>
+            {showLevel && !compact ? (
+              <Badge tone={level.tone} size="sm" icon={level.icon} className="mr-1.5 align-[-2px]">
+                {level.label}
+              </Badge>
+            ) : null}
+            {leadNumber ? (
+              <span className="mr-1.5 font-semibold tabular">{notification.complaint_number}</span>
+            ) : null}
+            {notification.message}
+          </p>
         ) : null}
       </div>
     </li>

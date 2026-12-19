@@ -6,7 +6,8 @@
  * restores it; the dashboard tiles link straight into filtered views (e.g. ?status=accepted,in_progress).
  * Data: GET /api/complaints/ (scoped to the citizen by the server) with the same params; the table becomes
  * cards on phones. Sorting is done by the server: through the priority and date headers on wide screens, and
- * through the "Sort by" select in the filter drawer on phones and tablets.
+ * through the "Sort by" select in the filter drawer. Only the search box and a "Filters" button are shown at
+ * every width; the controls live in the drawer (right side on desktop, bottom sheet on phones).
  */
 import { FilterX, MapPin, MapPinPlus } from 'lucide-react'
 import { useEffect } from 'react'
@@ -20,7 +21,6 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { PaginationBar } from '@/pages/shared/components/PaginationBar'
 import { useApi } from '@/hooks/useApi'
 import { useRealtimeEvents } from '@/hooks/useRealtime'
-import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { categoryService } from '@/services/categoryService'
 import { complaintService } from '@/services/complaintService'
 import { DEFAULT_PAGE_SIZE } from '@/utils/constants'
@@ -28,10 +28,8 @@ import { getErrorStatus } from '@/utils/errors'
 import { formatNumber } from '@/utils/format'
 import { LINKED_NUMBER_COLUMN } from './components/complaintColumns'
 
-// On wide screens the table headers sort (priority, severity, date), so the sort select is only offered in the
-// phone / tablet filter drawer, where the list is shown as cards without headers.
-const FILTER_CONTROLS_WIDE = ['search', 'status', 'category', 'severity', 'priority', 'date']
-const FILTER_CONTROLS_NARROW = [...FILTER_CONTROLS_WIDE, 'ordering']
+// The drawer also offers "Sort by", which phones need (cards have no headers) and desktop can use too.
+const FILTER_CONTROLS = ['search', 'status', 'category', 'severity', 'priority', 'date', 'ordering']
 const COLUMNS = [LINKED_NUMBER_COLUMN, 'category', 'priority', 'status', 'date']
 
 export default function MyComplaints() {
@@ -40,7 +38,6 @@ export default function MyComplaints() {
   useRealtimeEvents((event) => event.complaint != null, () => refetch(), { throttleMs: 3000 })
   const { data: categories } = useApi(() => categoryService.list(), [])
   const { page, setPage } = list
-  const isDesktop = useMediaQuery(BREAKPOINTS.lg)
 
   // A page number from an old link can be past the end once complaints change: go back to the first page.
   const pageGone = getErrorStatus(error) === 404 && page > 1
@@ -100,7 +97,8 @@ export default function MyComplaints() {
         <ComplaintFilters
           {...list.bind}
           categories={Array.isArray(categories) ? categories : []}
-          show={isDesktop ? FILTER_CONTROLS_WIDE : FILTER_CONTROLS_NARROW}
+          show={FILTER_CONTROLS}
+          collapsed
         />
 
         {error && !data && !pageGone ? (
