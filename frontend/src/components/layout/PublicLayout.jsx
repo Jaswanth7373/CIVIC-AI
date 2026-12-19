@@ -52,6 +52,7 @@ function SiteFooter() {
       links: [
         { label: 'About', to: '/about' },
         { label: 'Contact', to: '/contact' },
+        { label: 'Photo credits', to: '/about#credits' },
       ],
     },
     {

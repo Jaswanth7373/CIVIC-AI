@@ -40,6 +40,7 @@ import { useConfig } from '@/hooks/useConfig'
 import { cn } from '@/utils/cn'
 import { MUTED_TEXT_AA } from './components/contrast'
 import { PageIntro } from './components/PageIntro'
+import { PhotoCredits } from './components/PhotoCredits'
 import { Section, SECTION_TITLE_CLASS, SectionHeading } from './components/Section'
 
 const PROBLEMS = [
@@ -451,6 +452,17 @@ export default function AboutPage() {
             When the AI runs its lightweight demo techniques instead of trained deep-learning models, every result says so
             with a Demo AI Mode label. AI results support decisions; officers and administrators can always override them.
           </p>
+        </div>
+      </Section>
+
+      <Section id="credits" labelledBy="credits-title" tone="surface">
+        <SectionHeading
+          id="credits-title"
+          title="Photo credits"
+          lead="Every photograph here is a real photo, used under the licence shown. Nothing is AI-generated; photos are only cropped, resized and colour-graded."
+        />
+        <div className="mt-8">
+          <PhotoCredits />
         </div>
       </Section>
     </div>
