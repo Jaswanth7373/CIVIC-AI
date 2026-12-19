@@ -1,4 +1,4 @@
-import { LayoutGroup, motion } from 'framer-motion'
+import { LayoutGroup, m as motion } from 'framer-motion'
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'

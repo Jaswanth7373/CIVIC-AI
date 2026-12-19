@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'

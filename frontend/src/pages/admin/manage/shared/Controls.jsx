@@ -12,7 +12,7 @@
  * Motion: chips and segments press in like every button (`pressable`); the selected segment's thumb slides to
  * the new choice on the indicator spring, under the labels. Reduced motion: instant.
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { useId } from 'react'
 import { SPRING } from '@/components/motion/tokens'
 import { Avatar } from '@/components/ui/Avatar'

@@ -21,7 +21,7 @@
  * counts with it, and the score's zone lights up in its full colour when the needle lands. Later changes
  * glide from the previous score. Reduced motion: the final reading at once.
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { useRef, useState } from 'react'
 import { withAlpha } from '@/components/charts/palette'
 import { CountUp } from '@/components/motion/CountUp'

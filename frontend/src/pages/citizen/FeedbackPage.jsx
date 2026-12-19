@@ -12,7 +12,7 @@
  * Motion: a rated request folds away and the remaining ones slide into its place (exit + layout animation);
  * the history arrives in a short cascade on first load. Reduced motion: changes happen at once.
  */
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { ClipboardList, MessageSquareText, RotateCcw, Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'

@@ -16,7 +16,7 @@
  * browser tab is hidden. A thin line along the front toast shows the time left. Toasts can be swiped away
  * sideways. Reduced motion: no sliding or scaling, only quick fades.
  */
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'

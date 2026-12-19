@@ -1,4 +1,4 @@
-import { LayoutGroup, motion } from 'framer-motion'
+import { LayoutGroup, m as motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { useLatestLocation } from '@/components/motion/hooks'
 import { SPRING } from '@/components/motion/tokens'

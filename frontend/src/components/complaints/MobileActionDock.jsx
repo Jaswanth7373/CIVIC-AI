@@ -27,7 +27,7 @@
  * Motion: it rises in with the panel spring and sinks away the same way (reduced motion: it simply appears and
  * disappears).
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { usePrefersReducedMotion } from '@/components/motion/hooks'
 import { SPRING } from '@/components/motion/tokens'

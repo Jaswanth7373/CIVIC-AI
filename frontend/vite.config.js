@@ -61,14 +61,21 @@ function serviceWorkerVersion() {
  *
  * `use-sync-external-store` is shared by @react-three/fiber (through zustand) and recharts (through react-redux).
  * Left unlisted, Rollup placed it in `charts`, so the `three` chunk imported `charts` and every 3D page (login, the
- * landing, the dashboard) downloaded recharts too. It is a tiny React shim, so it joins the eager `react` group.
+ * landing, the dashboard) downloaded recharts too. It gets a tiny group of its own: both lazy chunks import it, and
+ * neither drags the other in (the eager `react` group would put it in every page's first download for nothing). *
+ * date-fns has no group either: a group is one eager chunk, so the report form's date parser would be part of every
+ * page's start-up; left to Rollup, each function goes with the code that uses it.
+ *
+ * framer-motion has no group on purpose: the app renders its small `m` shell and loads the animation features
+ * (components/motion/features.js) lazily. A package-wide group would pull those features back into the first
+ * download, so Rollup splits the package itself: what start-up needs goes with the entry, the rest with features.
  */
 const VENDOR_CHUNKS = [
-  ['react', ['react/', 'react-dom/', 'react-router/', 'react-router-dom/', 'scheduler/', 'use-sync-external-store/']],
-  ['vendor', ['axios/', 'date-fns/', 'clsx/', 'tailwind-merge/']],
+  ['react', ['react/', 'react-dom/', 'react-router/', 'react-router-dom/', 'scheduler/']],
+  ['sync-store', ['use-sync-external-store/']],
+  ['vendor', ['axios/', 'clsx/', 'tailwind-merge/']],
   ['charts', ['recharts/']],
   ['maps', ['leaflet/', 'react-leaflet/', 'leaflet.markercluster/', '@react-leaflet/']],
-  ['motion', ['framer-motion/', 'motion-dom/', 'motion-utils/']],
   ['three', ['three/', '@react-three/']],
 ]
 

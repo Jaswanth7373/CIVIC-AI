@@ -35,7 +35,7 @@ export function AuthScene({ tagline, className }) {
         <SceneCanvas
           className="absolute inset-0"
           stillOnReducedMotion
-          fallback={<StreetPoster shot="calm" theme={resolvedTheme} sizes="(min-width: 1024px) 50vw, 100vw" />}
+          fallback={<StreetPoster shot="calm" theme={resolvedTheme} sizes="(min-width: 1024px) 50vw, 100vw" priority />}
         >
           <StreetScene stage="calm" theme={resolvedTheme} framing="auto" interactive />
         </SceneCanvas>

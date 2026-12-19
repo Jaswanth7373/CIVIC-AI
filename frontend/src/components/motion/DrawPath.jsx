@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { useRef } from 'react'
 import { useInViewOnce, usePrefersReducedMotion } from './hooks'
 import { DURATION, EASE } from './tokens'

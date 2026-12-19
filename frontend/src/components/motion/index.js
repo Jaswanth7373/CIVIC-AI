@@ -27,7 +27,6 @@ export { SmoothScroll } from './SmoothScroll'
 export { Stagger, StaggerItem } from './Stagger'
 export { TiltCard } from './TiltCard'
 export {
-  useElementScrollProgress,
   useFinePointer,
   useInViewOnce,
   useLatestLocation,
@@ -35,4 +34,5 @@ export {
   useRouteLoading,
   useScrolled,
 } from './hooks'
+export { useElementScrollProgress } from './elementScrollProgress'
 export { DURATION, EASE, SPRING, STAGGER, TRANSITION } from './tokens'

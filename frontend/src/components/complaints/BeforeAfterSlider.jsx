@@ -25,7 +25,7 @@
  * revealed ('showcase' first overshoots to 7%, then comes back). Any touch, drag or key press takes over at
  * once. Reduced motion: the divider simply rests at `initial`.
  */
-import { animate, motion, useMotionValue, useMotionValueEvent, useTransform } from 'framer-motion'
+import { animate, m as motion, useMotionValue, useMotionValueEvent, useTransform } from 'framer-motion'
 import { ChevronsLeftRight, ImageOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useInViewOnce, usePrefersReducedMotion } from '@/components/motion/hooks'

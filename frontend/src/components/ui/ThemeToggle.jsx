@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { useRef } from 'react'
 import { SPRING } from '@/components/motion/tokens'

@@ -7,14 +7,16 @@
 
 @layer components {
   /* --- 1. Auth shell ---------------------------------------------------------------------------------
-     Phones and tablets: the scene is a band under the header and the form sheet overlaps its lower edge.
-     Large screens: a tall window beside the form, sticky while the form scrolls. */
+       Phones and tablets: the scene is a band under the header and the form sheet overlaps its lower edge.
+       Large screens: a tall window beside the form, sticky while the form scrolls. */
+
   .pub-auth-window {
     position: relative;
     height: clamp(10.5rem, 30svh, 15rem);
   }
 
   /* Soft fade at the foot of the scene, behind its glass caption. */
+
   .pub-auth-scrim {
     pointer-events: none;
     position: absolute;
@@ -61,6 +63,7 @@
   }
 
   /* Landscape phones: a slim strip, so the title and the first field are on the first screen. */
+
   @media (max-width: 1023.98px) and (max-height: 32rem) {
     .pub-auth-window {
       height: clamp(4.5rem, 20svh, 7rem);
@@ -73,6 +76,7 @@
   }
 
   /* While a form is being sent: a soft light sweeps down the card, and a thin progress strip runs on top. */
+
   .pub-scan {
     pointer-events: none;
     position: absolute;
@@ -107,7 +111,8 @@
   }
 
   /* --- 2. Details ------------------------------------------------------------------------------------
-     Numbered steps of a sequence; the top fills with the accent once the step has been reached. */
+       Numbered steps of a sequence; the top fills with the accent once the step has been reached. */
+
   .pub-milestone {
     position: relative;
     display: inline-grid;
@@ -145,76 +150,12 @@
     position: relative;
   }
 
-  /* Architecture connectors: dashes flow in the direction of the calls while the diagram is on screen. */
-  .pub-flow-y {
-    background-image: repeating-linear-gradient(180deg, var(--c-line-strong) 0 6px, transparent 6px 11px);
-  }
-
-  .pub-flow-x {
-    background-image: repeating-linear-gradient(90deg, var(--c-line-strong) 0 6px, transparent 6px 11px);
-  }
-
-  [data-flowing="true"] .pub-flow-y {
-    background-image: repeating-linear-gradient(180deg, var(--c-primary) 0 6px, transparent 6px 11px);
-    animation: pub-flow-y 0.7s linear infinite;
-  }
-
-  [data-flowing="true"] .pub-flow-x {
-    background-image: repeating-linear-gradient(90deg, var(--c-primary) 0 6px, transparent 6px 11px);
-    animation: pub-flow-x 0.7s linear infinite;
-  }
-
-  /* Capability ticks stamp in as the role matrix enters the screen (armed by script only). */
-  [data-stamp-ready] .pub-stamp {
-    opacity: 0;
-    scale: 0.6;
-  }
-
-  [data-stamp-ready] [data-stamped="true"] .pub-stamp {
-    opacity: 1;
-    scale: 1;
-    transition:
-      opacity var(--dur-fast) var(--ease-standard),
-      scale var(--dur-base) var(--ease-spring);
-    transition-delay: calc(var(--stamp-delay, 0) * 1ms);
-  }
-
-  /* Role matrix column highlight (Features page role cards). */
-  .pub-matrix [data-col] {
-    transition: background-color var(--dur-base) var(--ease-standard);
-  }
-
-  .pub-matrix td[data-col] > * {
-    transition: opacity var(--dur-base) var(--ease-standard);
-  }
-
-  .pub-matrix[data-focus="citizen"] [data-col="citizen"],
-  .pub-matrix[data-focus="officer"] [data-col="officer"],
-  .pub-matrix[data-focus="admin"] [data-col="admin"] {
-    background-color: var(--c-primary-soft);
-  }
-
-  .pub-matrix[data-focus]:not([data-focus="citizen"]) td[data-col="citizen"] > *,
-  .pub-matrix[data-focus]:not([data-focus="officer"]) td[data-col="officer"] > *,
-  .pub-matrix[data-focus]:not([data-focus="admin"]) td[data-col="admin"] > * {
-    opacity: 0.32;
-  }
-
   /* --- 3. Reduced motion and forced colours ----------------------------------------------------------- */
+
   @media (prefers-reduced-motion: reduce) {
     .pub-scan,
     .pub-busy-lane::before {
       display: none;
-    }
-
-    [data-flowing="true"] .pub-flow-y,
-    [data-flowing="true"] .pub-flow-x {
-      animation: none;
-    }
-
-    [data-stamp-ready] .pub-stamp {
-      opacity: 1;
-      scale: 1;
     }
   }
 
@@ -235,17 +176,5 @@
 @keyframes pub-lane-run {
   to {
     transform: translateX(22px);
-  }
-}
-
-@keyframes pub-flow-y {
-  to {
-    background-position: 0 11px;
-  }
-}
-
-@keyframes pub-flow-x {
-  to {
-    background-position: 11px 0;
   }
 }

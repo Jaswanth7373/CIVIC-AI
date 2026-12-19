@@ -17,7 +17,7 @@
  * Motion: the first time the scale is seen, the marker sweeps up from zero to the score and the verdict's band
  * lights up when it lands (reduced motion: the final reading at once).
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { UserSearch } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useInViewOnce, usePrefersReducedMotion } from '@/components/motion/hooks'

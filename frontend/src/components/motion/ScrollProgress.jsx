@@ -1,4 +1,4 @@
-import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
+import { m as motion, useScroll, useSpring, useTransform } from 'framer-motion'
 import { createPortal } from 'react-dom'
 import { cn } from '@/utils/cn'
 import { usePrefersReducedMotion } from './hooks'

@@ -20,7 +20,7 @@
  * "Table" view - the same numbers as an accessible table, the twin every chart must have - and the card knows
  * it may keep the previous chart visible during a refetch.
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { ChartColumn, CloudOff, Table2 } from 'lucide-react'
 import { isValidElement, useCallback, useContext, useId, useMemo, useState } from 'react'
 import { SPRING } from '@/components/motion/tokens'

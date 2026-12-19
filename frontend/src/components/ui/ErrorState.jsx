@@ -1,6 +1,6 @@
 import { isValidElement } from 'react'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
-import { Illustration, RoadworksIllustration } from '@/components/illustrations'
+import { Illustration, RoadworksIllustration } from '@/components/illustrations/deferred'
 import { cn } from '@/utils/cn'
 import { getErrorMessage } from '@/utils/errors'
 import { Button } from './Button'

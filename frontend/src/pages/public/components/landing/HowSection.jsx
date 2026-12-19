@@ -14,7 +14,7 @@
  *
  * Props: categories (CategoryOut[] | null) - real category and department names for the scene's signs.
  */
-import { motion, motionValue } from 'framer-motion'
+import { m as motion, motionValue } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'

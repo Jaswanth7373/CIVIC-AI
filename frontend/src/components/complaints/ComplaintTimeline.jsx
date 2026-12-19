@@ -31,7 +31,7 @@
  * live update) get a short pop of their own. Reduced motion: the finished road, at once. The lane dashes are
  * revealed with clip-path, so they keep their real length while drawing.
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { ArrowRight, Bot, ChevronDown, EyeOff, Flag, UserRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { EASE } from '@/components/motion/tokens'

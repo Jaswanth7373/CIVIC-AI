@@ -18,7 +18,7 @@
  */
 import { Camera, LayoutDashboard, MapPinPlus } from 'lucide-react'
 import { useRef } from 'react'
-import { useElementScrollProgress } from '@/components/motion/hooks'
+import { useElementScrollProgress } from '@/components/motion/elementScrollProgress'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/hooks/useAuth'
 import { Container } from '../Section'

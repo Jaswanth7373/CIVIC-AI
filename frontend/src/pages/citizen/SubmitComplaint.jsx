@@ -25,7 +25,7 @@
  * the stepper's lane paints to it; nothing waits for an exit, so the form is usable at once. Reduced motion:
  * the step simply changes.
  */
-import { motion, useReducedMotion } from 'framer-motion'
+import { m as motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, Link2, MapPinPlus, Route, ScanSearch, UserCheck } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIScanOverlay } from '@/components/ai/AIScanOverlay'

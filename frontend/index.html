@@ -28,6 +28,31 @@
         if (dark) document.documentElement.classList.add('dark');
       } catch (e) {}
     </script>
+    <script>
+      // Start the first screen's still image now, in parallel with the app's code, instead of after it has run
+      // (it is the page's largest paint). Only where the shape the page will pick is known: the landing hero is
+      // the wide still from 400px up; the sign-in / register band is the wide still below 1024px. srcset and
+      // sizes match StreetPoster's <picture> exactly, so the browser reuses this download at any pixel density.
+      (function () {
+        try {
+          var path = location.pathname.replace(/\/+$/, '') || '/';
+          var w = window.innerWidth;
+          var shot = null, sizes = '100vw';
+          if (path === '/' && w >= 400) shot = 'hero';
+          else if ((path === '/login' || path === '/register') && w < 1024) { shot = 'calm'; sizes = '(min-width: 1024px) 50vw, 100vw'; }
+          if (!shot) return;
+          var base = '/images/scene/' + shot + '-' + (document.documentElement.classList.contains('dark') ? 'dark' : 'light') + '-wide-';
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.type = 'image/avif';
+          link.setAttribute('imagesrcset', base + '800.avif 800w, ' + base + '1600.avif 1600w');
+          link.setAttribute('imagesizes', sizes);
+          link.setAttribute('fetchpriority', 'high');
+          document.head.appendChild(link);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <noscript>

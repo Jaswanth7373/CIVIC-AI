@@ -1,6 +1,5 @@
 import { CircleHelp, TriangleAlert } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
-import { ConfirmContext } from '@/context/contexts'
+import { useRef } from 'react'
 import { cn } from '@/utils/cn'
 import { Button } from './Button'
 import { Modal } from './Modal'
@@ -72,51 +71,7 @@ export function ConfirmDialog({
   )
 }
 
-/**
- * Provides the promise-based `confirm()` used by `useConfirm()`. One dialog instance serves the whole app;
- * if a new confirmation is requested while one is open, the previous one resolves to false.
- */
-export function ConfirmProvider({ children }) {
-  const [request, setRequest] = useState(null)
-  const resolverRef = useRef(null)
-
-  const settle = useCallback((result) => {
-    resolverRef.current?.(result)
-    resolverRef.current = null
-    setRequest((current) => (current ? { ...current, open: false } : current))
-  }, [])
-
-  const confirm = useCallback((options = {}) => {
-    const normalized = typeof options === 'string' ? { message: options } : options
-    resolverRef.current?.(false)
-    return new Promise((resolve) => {
-      resolverRef.current = resolve
-      setRequest({
-        open: true,
-        title: normalized.title ?? 'Are you sure?',
-        message: normalized.message ?? normalized.description ?? '',
-        confirmLabel: normalized.confirmLabel ?? 'Confirm',
-        cancelLabel: normalized.cancelLabel ?? 'Cancel',
-        tone: normalized.tone ?? 'primary',
-      })
-    })
-  }, [])
-
-  return (
-    <ConfirmContext.Provider value={confirm}>
-      {children}
-      <ConfirmDialog
-        open={Boolean(request?.open)}
-        title={request?.title}
-        message={request?.message}
-        confirmLabel={request?.confirmLabel}
-        cancelLabel={request?.cancelLabel}
-        tone={request?.tone}
-        onConfirm={() => settle(true)}
-        onCancel={() => settle(false)}
-      />
-    </ConfirmContext.Provider>
-  )
-}
+// The provider lives in ./ConfirmProvider.jsx (it loads this dialog on first use); re-exported for old imports.
+export { ConfirmProvider } from './ConfirmProvider'
 
 export default ConfirmDialog

@@ -1,4 +1,4 @@
-import { LayoutGroup, motion } from 'framer-motion'
+import { LayoutGroup, m as motion } from 'framer-motion'
 import { CircleUserRound, ClipboardList, House, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'

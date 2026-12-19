@@ -22,7 +22,7 @@
  * (MotionValue[] - one per chapter, for the rail), className, hud (default true; false hides the chapter pill,
  * for a host that names the stage itself). (`categories` is accepted for the old call sites and not used.)
  */
-import { AnimatePresence, motion, useMotionValue } from 'framer-motion'
+import { AnimatePresence, m as motion, useMotionValue } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '@/components/motion/hooks'
 import { EASE } from '@/components/motion/tokens'

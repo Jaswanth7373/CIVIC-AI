@@ -17,7 +17,7 @@
  * current one, each completed disc pops as the lane reaches it, the current stage's ring lands and sends out
  * two soft "you are here" pulses, and the stages still ahead fade in. Reduced motion: the finished state.
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { Ban, Check, RotateCcw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { EASE } from '@/components/motion/tokens'

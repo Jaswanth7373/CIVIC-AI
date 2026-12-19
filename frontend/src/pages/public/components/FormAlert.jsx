@@ -8,7 +8,7 @@
  *
  * @param {{message?: string, title: string}} props the alert shows while `message` is non-empty
  */
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { usePrefersReducedMotion } from '@/components/motion/hooks'
 import { DURATION, EASE } from '@/components/motion/tokens'
 import { Alert } from '@/components/ui/Alert'

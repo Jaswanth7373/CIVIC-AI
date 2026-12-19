@@ -1,21 +1,24 @@
-import { LayoutGroup, motion } from 'framer-motion'
+import { LayoutGroup, m as motion } from 'framer-motion'
 import { LayoutDashboard, MapPinPlus, Menu } from 'lucide-react'
-import { Suspense, useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useLatestLocation, useScrolled } from '@/components/motion/hooks'
 import { RouteTransition } from '@/components/motion/RouteTransition'
 import { SmoothScroll } from '@/components/motion/SmoothScroll'
 import { Stagger, StaggerItem } from '@/components/motion/Stagger'
 import { SPRING } from '@/components/motion/tokens'
-import { Button, Drawer, IconButton, Logo, PageLoader, ThemeToggle } from '@/components/ui'
+import { Button, IconButton, Logo, PageLoader, ThemeToggle } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
 import { LanguageSwitcher } from './LanguageSwitcher'
-import { PUBLIC_NAV_LINKS } from './navigation'
+import { PUBLIC_NAV_LINKS } from './publicNav'
 import { RouteAnnouncer } from './RouteAnnouncer'
 import { RouteViewTransitionGate } from './RouteViewTransitionGate'
 import { useRouteViewTransitions } from './routeViewTransition'
 import { SkipLink } from './SkipLink'
+
+// The phone menu's drawer is fetched when the menu is first opened, not with every public page.
+const Drawer = lazy(() => import('@/components/ui/Drawer').then((module) => ({ default: module.Drawer })))
 
 const ROLE_AREA = /^\/(citizen|officer|admin)(\/|$)/
 /** Paths rendered by this layout: everything outside the role dashboards. */
@@ -151,6 +154,8 @@ export function PublicLayout() {
   const location = useLocation()
   const { pathname: latestPath } = useLatestLocation()
   const [menuKey, setMenuKey] = useState(null)
+  // Mount the drawer from the first opening on (it stays mounted so closing it animates).
+  const [menuUsed, setMenuUsed] = useState(false)
   const scrolled = useScrolled(8)
   const menuOpen = menuKey === location.key
   const showReport = !isAuthenticated || role === 'citizen'
@@ -228,54 +233,61 @@ export function PublicLayout() {
               label="Open menu"
               className="lg:hidden"
               aria-expanded={menuOpen}
-              onClick={() => setMenuKey(location.key)}
+              onClick={() => {
+                setMenuUsed(true)
+                setMenuKey(location.key)
+              }}
             />
           </div>
         </div>
       </header>
 
-      <Drawer open={menuOpen} onClose={() => setMenuKey(null)} side="right" size="sm" title="Menu">
-        <nav aria-label="Mobile">
-          <Stagger as="ul" className="flex flex-col gap-1" y={8} step={0.04}>
-            {PUBLIC_NAV_LINKS.map((link, index) => (
-              <StaggerItem as="li" key={link.to} index={index}>
-                <NavLink
-                  to={link.to}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex min-h-11 items-center rounded-lg px-3 text-base font-semibold transition-colors',
-                      isActive ? 'bg-primary-soft text-primary-ink' : 'text-ink hover:bg-sunken',
-                    )
-                  }
-                >
-                  {link.label}
-                </NavLink>
-              </StaggerItem>
-            ))}
-          </Stagger>
-        </nav>
-        <div className="mt-6 flex flex-col gap-2 border-t border-line pt-6">
-          {showReport ? (
-            <Button to="/citizen/report" leftIcon={MapPinPlus} size="lg" fullWidth>
-              Report an issue
-            </Button>
-          ) : null}
-          {isAuthenticated ? (
-            <Button variant="outline" to={homePath} leftIcon={LayoutDashboard} size="lg" fullWidth>
-              Dashboard
-            </Button>
-          ) : (
-            <>
-              <Button variant="outline" to="/login" size="lg" fullWidth>
-                Log in
-              </Button>
-              <Button variant="ghost" to="/register" size="lg" fullWidth>
-                Create an account
-              </Button>
-            </>
-          )}
-        </div>
-      </Drawer>
+      {menuUsed ? (
+        <Suspense fallback={null}>
+          <Drawer open={menuOpen} onClose={() => setMenuKey(null)} side="right" size="sm" title="Menu">
+            <nav aria-label="Mobile">
+              <Stagger as="ul" className="flex flex-col gap-1" y={8} step={0.04}>
+                {PUBLIC_NAV_LINKS.map((link, index) => (
+                  <StaggerItem as="li" key={link.to} index={index}>
+                    <NavLink
+                      to={link.to}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex min-h-11 items-center rounded-lg px-3 text-base font-semibold transition-colors',
+                          isActive ? 'bg-primary-soft text-primary-ink' : 'text-ink hover:bg-sunken',
+                        )
+                      }
+                    >
+                      {link.label}
+                    </NavLink>
+                  </StaggerItem>
+                ))}
+              </Stagger>
+            </nav>
+            <div className="mt-6 flex flex-col gap-2 border-t border-line pt-6">
+              {showReport ? (
+                <Button to="/citizen/report" leftIcon={MapPinPlus} size="lg" fullWidth>
+                  Report an issue
+                </Button>
+              ) : null}
+              {isAuthenticated ? (
+                <Button variant="outline" to={homePath} leftIcon={LayoutDashboard} size="lg" fullWidth>
+                  Dashboard
+                </Button>
+              ) : (
+                <>
+                  <Button variant="outline" to="/login" size="lg" fullWidth>
+                    Log in
+                  </Button>
+                  <Button variant="ghost" to="/register" size="lg" fullWidth>
+                    Create an account
+                  </Button>
+                </>
+              )}
+            </div>
+          </Drawer>
+        </Suspense>
+      ) : null}
 
       <main
         id="main-content"

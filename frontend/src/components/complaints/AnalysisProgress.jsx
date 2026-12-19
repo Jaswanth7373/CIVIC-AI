@@ -30,7 +30,7 @@
  * yellow; the work order then arrives with its lane marking drawing across the header and its findings in a
  * short cascade (category, priority needle, severity, department, officer, duplicates).
  */
-import { motion, useReducedMotion } from 'framer-motion'
+import { m as motion, useReducedMotion } from 'framer-motion'
 import {
   Building2,
   CircleCheck,

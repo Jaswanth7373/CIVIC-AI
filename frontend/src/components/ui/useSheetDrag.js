@@ -22,8 +22,9 @@
  * @param {1|-1} [options.direction=1] dismiss direction along the axis (-1: a left drawer swiped left)
  * @returns {{panelProps: object, handleProps: object, dim: import('framer-motion').MotionValue<number>}}
  */
-import { animate, useDragControls, useMotionValue, useTransform } from 'framer-motion'
+import { useDragControls, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect } from 'react'
+import { loadAnimate } from '@/components/motion/loadAnimate'
 import { SPRING } from '@/components/motion/tokens'
 
 const INTERACTIVE = 'button, a[href], input, select, textarea, [role="button"], [contenteditable="true"]'
@@ -75,19 +76,21 @@ export function useSheetDrag({ enabled, open, onDismiss, panelRef, axis = 'y', d
           closed = true
           onDismiss?.()
         }
-        animate(offset, (size + 8) * direction, {
-          type: 'spring',
-          stiffness: 420,
-          damping: 41,
-          velocity: speed * direction,
-          restDelta: 1,
-          onUpdate: (value) => {
-            follow(value)
-            if (Number(value) * direction >= size) close()
-          },
-        }).then(close)
+        loadAnimate().then(({ animate }) =>
+          animate(offset, (size + 8) * direction, {
+            type: 'spring',
+            stiffness: 420,
+            damping: 41,
+            velocity: speed * direction,
+            restDelta: 1,
+            onUpdate: (value) => {
+              follow(value)
+              if (Number(value) * direction >= size) close()
+            },
+          }).then(close),
+        )
       } else {
-        animate(offset, 0, { ...SPRING.panel, onUpdate: follow })
+        loadAnimate().then(({ animate }) => animate(offset, 0, { ...SPRING.panel, onUpdate: follow }))
       }
     },
   }
@@ -97,6 +100,8 @@ export function useSheetDrag({ enabled, open, onDismiss, panelRef, axis = 'y', d
       if (event.pointerType === 'mouse' && event.button !== 0) return
       // Buttons and fields inside the grab zone (the close button, a header action) keep their own behaviour.
       if (axis === 'y' && event.target instanceof Element && event.target.closest(INTERACTIVE)) return
+      // The release animation's code (not part of the first download) starts loading as the drag begins.
+      loadAnimate()
       controls.start(event)
     },
     // The browser must not pan the page from the grab zone; a side drawer still scrolls its list vertically.

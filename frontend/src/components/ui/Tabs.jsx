@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { useId, useRef } from 'react'
 import { SPRING } from '@/components/motion/tokens'
 import { cn } from '@/utils/cn'

@@ -10,18 +10,17 @@
  * visible while a page chunk loads. Each area has a pathless child route with `errorElement`, which keeps the
  * layout on screen when a page crashes; the root errorElement is the last resort.
  */
-import { MotionConfig } from 'framer-motion'
+import { LazyMotion, MotionConfig } from 'framer-motion'
 import { Suspense, lazy } from 'react'
 import { Navigate, Outlet, RouterProvider, createBrowserRouter, useParams } from 'react-router-dom'
 import {
-  DashboardLayout,
   GuestRoute,
   ProtectedRoute,
   PublicLayout,
   RouteErrorBoundary,
   ScrollToTop,
 } from '@/components/layout'
-import { ConfirmProvider } from '@/components/ui/ConfirmDialog'
+import { ConfirmProvider } from '@/components/ui/ConfirmProvider'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { AuthProvider } from '@/context/AuthContext'
 import { ConfigProvider } from '@/context/ConfigContext'
@@ -31,6 +30,7 @@ import { I18nProvider } from '@/context/I18nContext'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { ToastProvider } from '@/context/ToastContext'
 import { setNavigator } from '@/services/api'
+import { STORAGE_KEYS, storage } from '@/utils/storage'
 
 /* ---- Public pages ---- */
 /** /citizen/complaints/:id/track -> the details page's updates (tracking merged into it, redesign phase 5). */
@@ -38,6 +38,15 @@ function TrackRedirect() {
   const { id } = useParams()
   return <Navigate to={`/citizen/complaints/${id}#timeline`} replace />
 }
+
+// The signed-in shell (sidebar, top bar, command palette, notification bell) is its own chunk, so public pages do
+// not download it. With a saved session it starts loading at once, in parallel with the entry, instead of after it.
+// Animation features (layout, drag, gestures) are fetched after start-up; components use the small `m` shell.
+const loadMotionFeatures = () => import('@/components/motion/features').then((module) => module.default)
+
+const loadDashboardLayout = () => import('@/components/layout/DashboardLayout')
+const DashboardLayout = lazy(loadDashboardLayout)
+if (storage.get(STORAGE_KEYS.refreshToken) || storage.get(STORAGE_KEYS.accessToken)) loadDashboardLayout()
 
 const LandingPage = lazy(() => import('@/pages/public/LandingPage'))
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'))
@@ -191,6 +200,7 @@ setNavigator((to) => router.navigate(to, { replace: true }))
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures}>
       <ThemeProvider>
         <I18nProvider>
         <ConfigProvider>
@@ -208,6 +218,7 @@ export default function App() {
         </ConfigProvider>
         </I18nProvider>
       </ThemeProvider>
+      </LazyMotion>
     </MotionConfig>
   )
 }

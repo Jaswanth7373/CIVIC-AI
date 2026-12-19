@@ -35,11 +35,7 @@ import {
   Users,
 } from 'lucide-react'
 
-export const PUBLIC_NAV_LINKS = Object.freeze([
-  { label: 'How it works', to: '/how-it-works' },
-  { label: 'About', to: '/about' },
-  { label: 'Contact', to: '/contact' },
-])
+export { PUBLIC_NAV_LINKS } from './publicNav'
 
 const notifications = (role) => ({ label: 'Notifications', to: `/${role}/notifications`, icon: Bell, badge: 'notifications' })
 const profile = (role) => ({ label: 'Profile', to: `/${role}/profile`, icon: CircleUserRound })

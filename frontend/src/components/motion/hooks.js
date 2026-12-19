@@ -9,18 +9,16 @@
  *   With reduced motion it is true from the start, so reveal-style components render their final state.
  * - useScrolled(threshold): true while the window is scrolled past `threshold` px (glass-on-scroll bars).
  *   Re-renders only when the answer changes, not on every scroll event; scroll position is read once per frame.
- * - useElementScrollProgress(ref): 0..1 as the element scrolls out of the top of the window (0 when its top is
- *   at the top of the window, 1 when its bottom is) - useScroll({ target, offset: ['start start', 'end start'] })
- *   without the target, whose timeline framer-motion caches per element forever (every visit of a page would
- *   keep its detached DOM alive).
+ * - useElementScrollProgress(ref): in ./elementScrollProgress.js (it needs framer-motion's scroll tracking, which only
+ *   the landing hero uses, so it stays out of the start-up code).
  * - useLatestLocation(): the location being navigated to (or the current one) - for indicators that should
  *   respond to a click at once.
  * - useRouteLoading(): true while a navigation has started but its page has not been shown yet - React Router
  *   commits navigations in a transition, so while a lazy page chunk downloads the old page stays on screen and
  *   nothing else would tell the user that their click was received.
  */
-import { MotionConfigContext, useInView, useMotionValue, useScroll } from 'framer-motion'
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { MotionConfigContext, useInView } from 'framer-motion'
+import { useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { UNSAFE_DataRouterContext, useLocation } from 'react-router-dom'
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 
@@ -83,53 +81,6 @@ export function useScrolled(threshold = 8) {
     }
   }, [threshold])
   return scrolled
-}
-
-/**
- * How far `ref`'s element has scrolled out of the top of the window, as a MotionValue from 0 (its top at the top
- * of the window) to 1 (its bottom at the top of the window) - the same as framer-motion's
- * `useScroll({ target: ref, offset: ['start start', 'end start'] }).scrollYProgress`.
- *
- * Built on the document's scroll (`useScroll()` without a target) and the element's measured box: framer-motion
- * caches a scroll timeline per `target` element in a module-level map that is never cleared, so a target would
- * keep its page's whole detached DOM in memory after every visit. The box is measured before paint and again
- * when the element or the page resizes; the value updates with the scroll, never re-rendering React.
- *
- * @param {import('react').RefObject<Element>} ref
- * @returns {import('framer-motion').MotionValue<number>}
- */
-export function useElementScrollProgress(ref) {
-  const { scrollY } = useScroll()
-  const progress = useMotionValue(0)
-  const box = useRef({ top: 0, height: 1 })
-
-  useLayoutEffect(() => {
-    const node = ref.current
-    if (!node) return undefined
-    const update = () => {
-      const { top, height } = box.current
-      progress.set(Math.min(1, Math.max(0, (scrollY.get() - top) / height)))
-    }
-    const measure = () => {
-      const rect = node.getBoundingClientRect()
-      box.current = { top: rect.top + window.scrollY, height: Math.max(1, rect.height) }
-      update()
-    }
-    measure()
-    const unsubscribe = scrollY.on('change', update)
-    // The element's own size, and the page's (content loading above it moves it down).
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
-    observer?.observe(node)
-    observer?.observe(document.body)
-    window.addEventListener('resize', measure)
-    return () => {
-      unsubscribe()
-      observer?.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [ref, scrollY, progress])
-
-  return progress
 }
 
 const noSubscription = () => () => {}

@@ -20,7 +20,7 @@
  * new scan) slide in at their place; an alert that leaves the list - acknowledged while acknowledged alerts are
  * hidden - folds away and the rows below close up. Reduced motion: rows simply appear and disappear.
  */
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { Check, MapPinned, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { CategoryBadge, SeverityBadge } from '@/components/complaints'

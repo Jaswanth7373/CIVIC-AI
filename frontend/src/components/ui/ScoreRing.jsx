@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { useRef } from 'react'
 import { CountUp } from '@/components/motion/CountUp'
 import { useInViewOnce, usePrefersReducedMotion } from '@/components/motion/hooks'

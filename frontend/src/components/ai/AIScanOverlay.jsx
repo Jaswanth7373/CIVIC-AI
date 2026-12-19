@@ -25,7 +25,7 @@
  * region ("Scanning the photo", "Issue located: Roads / Potholes"). Reduced motion: no sweep or travel - the
  * scan shows a still frame, and the result is shown in its final position at once.
  */
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { ScanSearch } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { usePrefersReducedMotion } from '@/components/motion/hooks'

@@ -24,7 +24,7 @@
  * photos on one band - and the similarity panel sits between the photos, joined to both by short lane-line
  * connectors that draw in once the reports have converged: one road from report to report through the evidence.
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { Check, CopyCheck, CopyX, ImageOff, MapPin, X } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'

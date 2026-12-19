@@ -1,4 +1,4 @@
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, m as motion } from 'framer-motion'
 import { Bell, ClipboardList, CornerDownLeft, MapPinPlus, Moon, RefreshCw, Search, Sun } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'

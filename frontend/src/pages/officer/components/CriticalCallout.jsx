@@ -12,7 +12,7 @@
  * the stop sign sends out two soft warning rings (once; none with reduced motion) - the words carry the
  * message, the rings only draw the eye to it.
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { ChevronRight, ClipboardCheck, MapPin, Siren } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { SLAIndicator } from '@/components/complaints/SLAIndicator'

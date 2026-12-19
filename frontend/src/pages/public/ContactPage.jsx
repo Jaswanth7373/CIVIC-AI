@@ -12,7 +12,7 @@
  * one after another on their first load.
  */
 import { Mail, MapPinPlus, Phone, Send, Siren } from 'lucide-react'
-import { AnimatePresence, motion, useAnimate } from 'framer-motion'
+import { AnimatePresence, m as motion, useAnimate } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { DepartmentBadge } from '@/components/complaints/DepartmentBadge'
 import { DrawPath } from '@/components/motion/DrawPath'

@@ -15,7 +15,7 @@
  * Motion: the selected option's raised thumb slides to the new choice on the indicator spring (shared layout,
  * like the app's tab and navigation markers); with reduced motion it simply moves.
  */
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { useId, useRef } from 'react'
 import { SPRING } from '@/components/motion/tokens'
 import { cn } from '@/utils/cn'

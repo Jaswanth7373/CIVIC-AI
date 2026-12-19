@@ -1,6 +1,6 @@
 import { House, RefreshCw } from 'lucide-react'
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom'
-import { DeadEndIllustration, DetourIllustration, RoadworksIllustration } from '@/components/illustrations'
+import { DeadEndIllustration, DetourIllustration, RoadworksIllustration } from '@/components/illustrations/deferred'
 import { Button } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 

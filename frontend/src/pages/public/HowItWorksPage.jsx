@@ -25,7 +25,7 @@
  * list this page already loads. The monitor's own sign counts the twelve stages, like the index (the scene's
  * five-chapter sign is hidden here). Decorative (aria-hidden); phones and tablets keep the text only.
  */
-import { AnimatePresence, LayoutGroup, motion, motionValue } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, m as motion, motionValue } from 'framer-motion'
 import { ArrowRight, Camera, ChevronDown, ScanSearch, Send, ShieldCheck, Waypoints } from 'lucide-react'
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
