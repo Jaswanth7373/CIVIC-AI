@@ -1,22 +1,11 @@
 /**
  * Helpers for the landing page's live AI demo (POST /api/ai/demo/, public, nothing is stored).
  *
- * - `runHeroDemo()` posts the bundled sample photo + description once per page load and shares the result
- *   (one request even when React StrictMode mounts the hero twice, or the visitor navigates away and back);
- *   `{force: true}` runs a fresh request (the "Try again" button).
+ * - `SAMPLE_PHOTOS` / `sampleFile()`: the bundled sample photos a visitor can send from the demo dialog.
  * - `retryAfterSeconds(error)` reads how long a rate-limited (429) visitor has to wait.
  * - `routeFor(categories, category)` resolves the department a category is routed to, from the public
  *   /categories/ list (CategoryOut carries `department_detail` and `effective_sla_hours`).
  */
-import { aiService } from '@/services/aiService'
-
-/** The photo and description the hero work order analyses on load (public/samples/pothole.jpg). */
-export const HERO_SAMPLE = Object.freeze({
-  src: '/samples/pothole.jpg',
-  filename: 'pothole.jpg',
-  alt: 'Sample report photo: a large pothole on an asphalt road beside a yellow lane marking',
-  description: 'Large pothole in the middle of the road near the bus stop. Two-wheelers are swerving to avoid it.',
-})
 
 /** Sample photos visitors can send from the "Try your own photo" dialog (public/samples/). */
 export const SAMPLE_PHOTOS = Object.freeze([
@@ -32,25 +21,6 @@ export async function sampleFile({ src, filename }) {
   if (!response.ok) throw new Error('The sample photo could not be loaded. Reload the page and try again.')
   const blob = await response.blob()
   return new File([blob], filename, { type: blob.type || 'image/jpeg' })
-}
-
-let heroResult = null
-let heroRequest = null
-
-/** Analyse the hero sample with the real engine; cached for the page load unless `force`. */
-export function runHeroDemo({ force = false } = {}) {
-  if (heroResult && !force) return Promise.resolve(heroResult)
-  if (heroRequest && !force) return heroRequest
-  heroRequest = sampleFile(HERO_SAMPLE)
-    .then((image) => aiService.demo({ image, description: HERO_SAMPLE.description }))
-    .then((result) => {
-      heroResult = result
-      return result
-    })
-    .finally(() => {
-      heroRequest = null
-    })
-  return heroRequest
 }
 
 /**
@@ -83,11 +53,4 @@ export function routeFor(categories, category) {
     secondary: match.secondary_department_detail ?? null,
     slaHours: match.effective_sla_hours ?? match.sla_hours ?? null,
   }
-}
-
-/** Ratio 0..1 -> "75%" (null-safe, rounds like the engine's own explanations). */
-export function percent(value) {
-  const number = Number(value)
-  if (value === null || value === undefined || !Number.isFinite(number)) return '—'
-  return `${Math.round(number * 100)}%`
 }

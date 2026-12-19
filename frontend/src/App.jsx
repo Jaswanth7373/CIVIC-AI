@@ -35,7 +35,6 @@ import { setNavigator } from '@/services/api'
 /* ---- Public pages ---- */
 const LandingPage = lazy(() => import('@/pages/public/LandingPage'))
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'))
-const FeaturesPage = lazy(() => import('@/pages/public/FeaturesPage'))
 const HowItWorksPage = lazy(() => import('@/pages/public/HowItWorksPage'))
 const ContactPage = lazy(() => import('@/pages/public/ContactPage'))
 const LoginPage = lazy(() => import('@/pages/public/LoginPage'))
@@ -129,7 +128,8 @@ const router = createBrowserRouter([
             children: [
               { index: true, element: <LandingPage /> },
               { path: 'about', element: <AboutPage /> },
-              { path: 'features', element: <FeaturesPage /> },
+              // Features was merged into How it works (redesign phase 5); old links still land on the right page.
+              { path: 'features', element: <Navigate to="/how-it-works" replace /> },
               { path: 'how-it-works', element: <HowItWorksPage /> },
               { path: 'contact', element: <ContactPage /> },
               {

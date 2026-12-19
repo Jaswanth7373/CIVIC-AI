@@ -1,21 +1,16 @@
 /**
- * "How CivicAI Works" - a pinned scroll story. The fifteen stops of a complaint's life (landingContent) are read in
- * five chapters while a 3D city beside them follows along: a citizen's pin drops onto a street, the AI scan
- * crosses it, issues rise as priority columns, routing arcs fly to the departments, and the fixed issues turn
- * green. The reader's scroll drives the scene (no timers).
+ * "How CivicAI Works" - a pinned scroll story in five chapters (storyChapters.js), one sentence each, while the
+ * 3D street beside them follows along: a citizen's pin drops onto the street, the AI scan crosses it, issues
+ * rise as priority columns, the right department is lit, and the fixed issues turn green. The reader's scroll
+ * drives the scene (no timers). The full pipeline is on /how-it-works ("Learn more").
  *
  * Layout
- * - Large screens and landscape phones: the chapters on the left, the scene pinned on the right (sticky, the full
- *   window height). The track runs on past the last chapter (bottom padding on the list), so the scene stays
- *   pinned until chapter 5 has been read - the payoff, every issue verified - and then fades out as the reader
- *   moves on, instead of sliding away under the header mid-chapter.
- * - Phones and tablets: the scene is a band pinned under the header; the chapters scroll beneath it, each sized
- *   to its content (no tall empty stops).
- * - Each chapter is a numbered list of its stops on a lane line, which fills with road-marking yellow as that
- *   chapter is read. The stops keep their numbers 1-15 (the sequence is real).
+ * - Large screens and landscape phones: the chapters on the left, the scene pinned on the right (sticky). The
+ *   track runs on past the last chapter, so the scene stays pinned until chapter 5 has been read, then fades.
+ * - Phones and tablets: the scene is a band pinned under the header; the chapters scroll beneath it.
  *
  * One passive scroll listener measures the five chapters against a reading line once per frame and writes
- * MotionValues (stage progress, rail, lane fills, the outro fade) - React only re-renders when the chapter changes.
+ * MotionValues (stage progress, the outro fade) - React only re-renders when the chapter changes.
  *
  * Props: categories (CategoryOut[] | null) - real category and department names for the scene's signs.
  */
@@ -25,7 +20,6 @@ import { Button } from '@/components/ui/Button'
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { Container } from '../Section'
-import { LIFECYCLE_STOPS } from './landingContent'
 import { LandingHeading } from './LandingSection'
 import { STORY_CHAPTERS } from './storyChapters'
 import { StoryScene } from './StoryScene'
@@ -111,7 +105,7 @@ function useStoryScroll(chapterRefs, sideBySide) {
   return { active, values }
 }
 
-function Chapter({ chapter, index, active, fill, chapterRef }) {
+function Chapter({ chapter, index, active, chapterRef }) {
   const titleId = `how-chapter-${chapter.key}`
   return (
     // Phones and tablets: sized to the content, from the top (the band above already holds the eye). Large
@@ -119,7 +113,7 @@ function Chapter({ chapter, index, active, fill, chapterRef }) {
     <li
       ref={chapterRef}
       aria-labelledby={titleId}
-      className="relative flex min-h-[min(46svh,24rem)] flex-col justify-start pb-10 pt-8 lg:min-h-[min(80svh,52rem)] lg:justify-center lg:py-14 lg:first:justify-start"
+      className="relative flex min-h-[min(46svh,24rem)] flex-col justify-start pb-10 pt-8 lg:min-h-[min(60svh,36rem)] lg:justify-center lg:py-14 lg:first:justify-start"
     >
       <div className="flex items-baseline gap-4">
         {/* The "you are here" numeral: marking-700 on concrete (3.8:1), road yellow at night; the others ~3:1. */}
@@ -137,30 +131,7 @@ function Chapter({ chapter, index, active, fill, chapterRef }) {
         </h3>
       </div>
 
-      <div className="relative mt-7 pl-1">
-        {/* The chapter's stretch of road: a grey lane line that fills with yellow as the chapter is read. */}
-        <span aria-hidden className="absolute bottom-5 left-[1.375rem] top-5 w-[3px] -translate-x-1/2 overflow-hidden rounded-full">
-          <span className="absolute inset-0 bg-[repeating-linear-gradient(to_bottom,var(--c-line-strong)_0_10px,transparent_10px_18px)]" />
-          <motion.span className="lane-line absolute inset-0 origin-top" style={{ scaleY: fill }} />
-        </span>
-        <ol className="relative space-y-6">
-          {chapter.stops.map((stopIndex) => {
-            const stop = LIFECYCLE_STOPS[stopIndex]
-            return (
-              <li key={stop.title} className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-x-3.5">
-                <span className="relative grid size-9 place-items-center justify-self-center rounded-full bg-white font-display text-[15px] font-extrabold text-asphalt-900 shadow-[0_0_0_3px_var(--color-asphalt-900)] tabular dark:shadow-[0_0_0_3px_var(--color-asphalt-600)]">
-                  <span className="sr-only">Stop </span>
-                  {stopIndex + 1}
-                </span>
-                <div className="min-w-0 pt-1">
-                  <h4 className="font-display text-base font-bold leading-snug text-ink sm:text-[17px]">{stop.title}</h4>
-                  <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{stop.detail}</p>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </div>
+      <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-2">{chapter.summary}</p>
     </li>
   )
 }
@@ -177,10 +148,10 @@ export function HowSection({ categories = null }) {
         <LandingHeading
           id="how-title"
           title="How CivicAI Works"
-          lead={`Every report travels the same road: ${LIFECYCLE_STOPS.length} stops from a citizen's phone to the city's dashboards. Each stop is a real step of the platform, and the citizen can follow the complaint along the way.`}
+          lead="Five steps from your phone to a fixed street. Scroll to follow one report."
           actions={
-            <Button variant="outline" to="/how-it-works">
-              Read the technical walkthrough
+            <Button variant="link" to="/how-it-works">
+              Learn more
             </Button>
           }
         />
@@ -208,7 +179,6 @@ export function HowSection({ categories = null }) {
               chapter={chapter}
               index={index}
               active={index === active}
-              fill={values.chapters[index]}
               chapterRef={(node) => {
                 chapterRefs.current[index] = node
               }}

@@ -1,5 +1,6 @@
 /**
- * "Demo accounts" helper on the login page: seeded accounts to try each role. Each account is one large button
+ * "Try a demo account" on the login page, closed by default (a native disclosure: keyboard and screen readers
+ * work as-is): seeded accounts to try each role. Each account is one large button
  * (the whole row is the target): pressing it copies the email and password into the login form - it does not
  * log in by itself, so the visitor still sees and submits the real form. The login page then flashes the two
  * fields it filled, so the eye follows the values. The account currently in the form is marked with the yellow
@@ -9,7 +10,7 @@
  * Props: accounts ([{role, email, password, description}]), onPick(account), activeEmail (the email
  * currently in the form, to mark the chosen account).
  */
-import { Building2, Check, HardHat, UserRound } from 'lucide-react'
+import { Building2, Check, ChevronDown, HardHat, UserRound } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import { ROLE_LABELS } from '@/utils/constants'
 
@@ -21,12 +22,13 @@ export function DemoAccounts({ accounts, onPick, activeEmail }) {
   const chosen = activeEmail?.trim().toLowerCase()
 
   return (
-    <section aria-labelledby="demo-accounts-title">
-      <h2 id="demo-accounts-title" className="font-display text-lg font-bold text-ink">
-        Demo accounts
-      </h2>
-      <p className="mt-1 text-sm text-ink-2">Seeded accounts from the demo data. Fill one in, then log in to see that role's workspace.</p>
-      <ul className="mt-4 grid gap-2.5">
+    <details className="group/demo rounded-xl border border-line bg-surface">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-display text-base font-bold text-ink [&::-webkit-details-marker]:hidden">
+        <span id="demo-accounts-title">Try a demo account</span>
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-3 transition-transform duration-150 group-open/demo:rotate-180" />
+      </summary>
+      <p className="px-4 text-sm text-ink-2">Pick a role to fill in the form, then log in.</p>
+      <ul className="mt-4 grid gap-2.5 px-4">
         {list.map((account) => {
           const Icon = ROLE_ICONS[account.role] ?? UserRound
           const roleLabel = ROLE_LABELS[account.role] ?? account.role
@@ -83,11 +85,11 @@ export function DemoAccounts({ accounts, onPick, activeEmail }) {
           )
         })}
       </ul>
-      <p className="mt-4 text-xs leading-relaxed text-ink-3">
+      <p className="mt-4 px-4 pb-4 text-xs leading-relaxed text-ink-3">
         Shown because this deployment runs with demo data. Officer and administrator accounts are created by the city
         administration, never by sign-up.
       </p>
-    </section>
+    </details>
   )
 }
 

@@ -43,7 +43,6 @@ function SiteFooter() {
     {
       title: 'Platform',
       links: [
-        { label: 'Features', to: '/features' },
         { label: 'How it works', to: '/how-it-works' },
         { label: 'Report an issue', to: '/citizen/report' },
       ],

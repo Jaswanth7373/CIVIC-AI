@@ -1,26 +1,37 @@
 /**
- * The "How CivicAI Works" scroll story: the fifteen lifecycle stops (landingContent.LIFECYCLE_STOPS, unchanged and
- * still numbered 1-15) grouped into five chapters, one per beat of the 3D street (components/three StreetScene):
- * report -> analyze -> prioritize -> route -> verify.
- *
- * A chapter starts at the stop index `from` and runs to the next chapter's start (the last one to the end of the
- * lifecycle), so every stop is shown exactly once and in order, whatever the lifecycle list contains.
+ * The landing's scroll story: five chapters, one per beat of the 3D street (components/three StreetScene):
+ * report -> analyze -> prioritize -> route -> verify. One sentence each (content diet, redesign phase 5); the
+ * full step-by-step pipeline lives on the How it works page.
  */
-import { LIFECYCLE_STOPS } from './landingContent'
-
-const CHAPTERS = [
-  { key: 'report', stage: 'report', title: 'A citizen reports it', from: 0 },
-  { key: 'analyze', stage: 'analyze', title: 'The AI reads it', from: 2 },
-  { key: 'prioritize', stage: 'prioritize', title: 'It gets a priority', from: 6 },
-  { key: 'route', stage: 'route', title: 'The right department gets it', from: 8 },
-  { key: 'verify', stage: 'verify', title: 'The fix is checked', from: 10 },
-]
-
-export const STORY_CHAPTERS = Object.freeze(
-  CHAPTERS.map((chapter, index) => {
-    const end = CHAPTERS[index + 1]?.from ?? LIFECYCLE_STOPS.length
-    const stops = []
-    for (let stop = chapter.from; stop < end; stop += 1) stops.push(stop)
-    return Object.freeze({ ...chapter, stops: Object.freeze(stops) })
-  }),
-)
+export const STORY_CHAPTERS = Object.freeze([
+  {
+    key: 'report',
+    stage: 'report',
+    title: 'You report it',
+    summary: 'A photo, a line about the problem and a pin on the map. That is all it takes.',
+  },
+  {
+    key: 'analyze',
+    stage: 'analyze',
+    title: 'The AI reads it',
+    summary: 'It looks at the photo and the words together and works out what the problem is.',
+  },
+  {
+    key: 'prioritize',
+    stage: 'prioritize',
+    title: 'It gets a priority',
+    summary: 'Danger, location and how many people it affects decide how urgent it is.',
+  },
+  {
+    key: 'route',
+    stage: 'route',
+    title: 'The right team gets it',
+    summary: 'It goes straight to the department and the officer who can fix it.',
+  },
+  {
+    key: 'verify',
+    stage: 'verify',
+    title: 'The fix is checked',
+    summary: 'Before and after photos are compared, and you have the last word.',
+  },
+].map(Object.freeze))

@@ -12,7 +12,7 @@
  * passes over the card; a failed attempt jolts the card and errors ease in under their fields. Reduced motion
  * keeps every state, without the movement.
  */
-import { Bell, Check, Circle, MapPinPlus, Route, Star, UserPlus } from 'lucide-react'
+import { Check, Circle, UserPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
@@ -21,7 +21,6 @@ import { FormField } from '@/components/ui/FormField'
 import { Input } from '@/components/ui/Input'
 import { toneBar } from '@/components/ui/tones'
 import { useAuth } from '@/hooks/useAuth'
-import { useConfig } from '@/hooks/useConfig'
 import { useToast } from '@/hooks/useToast'
 import { cn } from '@/utils/cn'
 import { getErrorMessage, getErrorStatus, getFieldErrors } from '@/utils/errors'
@@ -100,7 +99,6 @@ function PasswordHints({ password, checks, strength }) {
 
 export default function RegisterPage() {
   const { register } = useAuth()
-  const { reopenWindowDays } = useConfig()
   const toast = useToast()
   const [searchParams] = useSearchParams()
   const next = searchParams.get('next')
@@ -174,17 +172,6 @@ export default function RegisterPage() {
 
   const emailLooksValid = !errors.email && EMAIL_PATTERN.test(values.email.trim())
 
-  const benefits = [
-    { icon: MapPinPlus, title: 'Report in under a minute', text: 'A photo, a sentence and a pin on the map. The AI fills in the rest.' },
-    { icon: Route, title: 'Follow every step', text: 'See who has your complaint and what happened to it, on one timeline.' },
-    { icon: Bell, title: 'Hear about changes', text: 'Get a notification when it is assigned, resolved or verified.' },
-    {
-      icon: Star,
-      title: 'Have the last word',
-      text: `Rate the fix, and reopen the complaint within ${reopenWindowDays} days if it did not hold.`,
-    },
-  ]
-
   return (
     <AuthShell
       title="Create your account"
@@ -199,27 +186,6 @@ export default function RegisterPage() {
             Log in
           </Link>
         </p>
-      }
-      aside={
-        <section aria-labelledby="account-benefits-title">
-          <h2 id="account-benefits-title" className="font-display text-lg font-bold text-ink">
-            What your account is for
-          </h2>
-          <ul className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-            {benefits.map((benefit) => (
-              <li key={benefit.title} className="flex gap-3.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sunken text-ink-2">
-                  <benefit.icon aria-hidden className="size-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-semibold leading-snug text-ink">{benefit.title}</p>
-                  <p className="mt-0.5 text-sm text-ink-2">{benefit.text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 text-xs text-ink-3">Officer and administrator accounts are created by the city administration.</p>
-        </section>
       }
     >
       <form onSubmit={submit} noValidate className="space-y-5">

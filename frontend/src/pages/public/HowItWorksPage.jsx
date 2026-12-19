@@ -26,7 +26,7 @@
  * five-chapter sign is hidden here). Decorative (aria-hidden); phones and tablets keep the text only.
  */
 import { AnimatePresence, LayoutGroup, motion, motionValue } from 'framer-motion'
-import { ArrowRight, Waypoints } from 'lucide-react'
+import { ArrowRight, Camera, ChevronDown, ScanSearch, Send, ShieldCheck, Waypoints } from 'lucide-react'
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
@@ -42,6 +42,7 @@ import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { categoryService } from '@/services/categoryService'
 import { cn } from '@/utils/cn'
 import { formatHours } from '@/utils/format'
+import { ROLE_DESCRIPTIONS } from './components/authUtils'
 import { formatWeight, useEngineSettings } from './components/engineSettings'
 import { MUTED_TEXT_AA } from './components/contrast'
 import { StoryScene } from './components/landing/StoryScene'
@@ -355,6 +356,57 @@ function PipelineMonitor({ story, categories }) {
   )
 }
 
+/** The four steps everyone needs (content diet): the technical stages are behind "Learn more". */
+const STEPS = [
+  { icon: Camera, title: 'Report', text: 'Take a photo, add a line about the problem and drop a pin on the map.' },
+  { icon: ScanSearch, title: 'The AI understands it', text: 'It reads the photo and the words together, then sets the category, severity and priority.' },
+  { icon: Send, title: 'The right team gets it', text: 'The complaint goes to the department and officer who can fix it, with a deadline.' },
+  { icon: ShieldCheck, title: 'The fix is checked', text: 'Before and after photos are compared, and the citizen rates the fix or reopens it.' },
+]
+
+const ROLES = [
+  { key: 'citizen', title: 'Citizens' },
+  { key: 'officer', title: 'Field officers' },
+  { key: 'admin', title: 'Administrators' },
+]
+
+function FourSteps() {
+  return (
+    <section aria-labelledby="steps-title" className="border-t border-line bg-surface">
+      <Container className="py-12 sm:py-16">
+        <h2 id="steps-title" className="sr-only">
+          The four steps
+        </h2>
+        <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((step, index) => {
+            const Icon = step.icon
+            return (
+              <li key={step.title}>
+                <span className="grid size-11 place-items-center rounded-full bg-primary-soft text-primary-ink">
+                  <Icon aria-hidden className="size-5" />
+                </span>
+                <h3 className="mt-4 font-display text-lg font-bold text-ink">
+                  <span className="mr-2 text-ink-3 tabular">{index + 1}</span>
+                  {step.title}
+                </h3>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">{step.text}</p>
+              </li>
+            )
+          })}
+        </ol>
+        <dl className="mt-12 grid gap-6 border-t border-line pt-8 sm:grid-cols-3">
+          {ROLES.map((role) => (
+            <div key={role.key}>
+              <dt className="font-semibold text-ink">{role.title}</dt>
+              <dd className="mt-1 text-sm text-ink-2">{ROLE_DESCRIPTIONS[role.key]}</dd>
+            </div>
+          ))}
+        </dl>
+      </Container>
+    </section>
+  )
+}
+
 export default function HowItWorksPage() {
   const location = useLocation()
   const wide = useMediaQuery(BREAKPOINTS.lg)
@@ -370,6 +422,9 @@ export default function HowItWorksPage() {
 
   const routing = useApi(() => categoryService.list(), [])
   const routingSettled = !routing.loading
+  // The technical walkthrough is behind "Learn more"; a deep link to one of its stages opens it.
+  const [detailOpen, setDetailOpen] = useState(() => Boolean(location.hash))
+  if (location.hash && !detailOpen) setDetailOpen(true)
 
   // Deep links (#officer-assignment): scroll once the page has rendered, and again when the live routing
   // table above the target has loaded and changed the page height.
@@ -385,23 +440,33 @@ export default function HowItWorksPage() {
         scene="verify"
         icon={Waypoints}
         title="How it works"
-        lead="A technical walkthrough of the CivicAI pipeline: what happens to a report at every stage, and the formulas the engines use."
-        aside={
-          <div className="rounded-xl border border-line bg-surface-2 p-5">
-            <p className="text-sm font-semibold text-ink">{live ? 'Live values' : 'Default values'}</p>
-            <p className="mt-1 text-sm text-ink-2">
-              {loading
-                ? 'Loading the settings of this deployment.'
-                : live
-                  ? 'The weights and thresholds below are the current settings of this deployment.'
-                  : 'The weights and thresholds below are the documented defaults. Administrators can tune them; signed-in users see the live values.'}
-            </p>
-            <DemoModeBadge className="mt-3" />
-          </div>
-        }
+        lead="Four steps from a photo to a fixed street. Officers and administrators see the same complaint from their side."
       />
+      <FourSteps />
 
       <div className="border-t border-line bg-bg">
+        <Container className="flex flex-wrap items-center justify-between gap-4 py-8">
+          <div className="max-w-2xl">
+            <h2 className="font-display text-xl font-bold text-ink">The technical detail</h2>
+            <p className="mt-1 text-sm text-ink-2">
+              Twelve stages and the formulas the engines use,{' '}
+              {loading ? 'with this deployment\'s settings.' : live ? 'with this deployment\'s live settings.' : 'with the documented default settings.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={detailOpen}
+            aria-controls="technical-walkthrough"
+            onClick={() => setDetailOpen((open) => !open)}
+            className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-5 text-sm font-semibold text-ink hover:bg-surface-2"
+          >
+            {detailOpen ? 'Hide the detail' : 'Learn more'}
+            <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150', detailOpen && 'rotate-180')} />
+          </button>
+        </Container>
+      </div>
+
+      <div id="technical-walkthrough" hidden={!detailOpen} className="border-t border-line bg-bg">
         <Container className="grid gap-10 py-10 sm:py-14 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[20rem_minmax(0,1fr)] xl:gap-14">
           <aside className="hidden lg:block">
             <div className="sticky top-24 space-y-6">
