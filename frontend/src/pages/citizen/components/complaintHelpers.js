@@ -14,7 +14,8 @@ export const STATUS_GROUP_LINKS = Object.freeze({
 })
 
 export const complaintPath = (id) => `/citizen/complaints/${id}`
-export const trackingPath = (id) => `/citizen/complaints/${id}/track`
+/** The complaint's updates on its details page (the old /track page merged into it; that URL redirects here). */
+export const trackingPath = (id) => `/citizen/complaints/${id}#timeline`
 
 /** The citizen's original photo of a complaint (ComplaintDetail.images, falling back to the list thumbnail). */
 export function primaryPhoto(complaint) {

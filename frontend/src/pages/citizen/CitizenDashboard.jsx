@@ -1,22 +1,17 @@
 /**
- * Citizen dashboard (/citizen/dashboard).
+ * Citizen dashboard (/citizen/dashboard). Content diet (redesign phase 5): one main action and one glance.
+ * - The hero: greeting, one sentence on what is open, "Report an issue" (the screen's one primary action) and one
+ *   secondary action (rate waiting fixes, else follow the active complaint, else the list).
+ * - Your area: the 3D street with your open complaints as pins (AreaCard3D), and three counters (pending, in
+ *   progress, resolved), each a link to the filtered list. Counters and pins are signature moment 5.
+ * - Your latest complaint and where it stands (ActiveComplaintPanel), then a link to all of them.
+ * Civic points live on the profile, notifications behind the bell, the full list under "My complaints".
  *
- * One request - GET /api/analytics/dashboard/ (citizen shape) - feeds the whole screen: the hero (greeting,
- * a one-sentence summary of what is open, the next action) with the four status-group counters floating on
- * its edge (each a link to the matching filtered list), the resolved complaints waiting for a rating, the
- * active complaint with its compact timeline, civic points, the latest notifications and the five most
- * recent complaints. Nothing on the page is computed from fixed numbers; empty states invite the next action
- * ("Report an issue"), and the yellow road-marking "Report an issue" button is the screen's main action.
- *
- * Motion: the counters count up once their numbers arrive. The panels below arrive in one short cascade when
- * the data comes quickly; on a slow connection skeletons show after 300 ms and the content then replaces them
- * without a second animation (useSkeletonGate). With reduced motion everything is simply there.
+ * One request: GET /api/analytics/dashboard/ (citizen shape). Reduced motion: everything is simply there.
  */
-import { CircleCheck, ClipboardList, Construction, Hourglass, MapPin, MapPinPlus, Route, Star } from 'lucide-react'
-import { ComplaintTable } from '@/components/complaints/ComplaintTable'
+import { CircleCheck, ClipboardList, Construction, Hourglass, MapPinPlus, Route, Star } from 'lucide-react'
 import { StaggerItem } from '@/components/motion/Stagger'
 import { Button } from '@/components/ui/Button'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { StatCard } from '@/components/ui/StatCard'
@@ -28,10 +23,9 @@ import { firstNameOf, greetingFor, todayLabel } from '@/pages/shared/components/
 import { useSkeletonGate } from '@/pages/shared/components/useSkeletonGate'
 import { analyticsService } from '@/services/analyticsService'
 import { cn } from '@/utils/cn'
-import { LINKED_NUMBER_COLUMN } from './components/complaintColumns'
 import { STATUS_GROUP_LINKS, trackingPath } from './components/complaintHelpers'
 import { AreaCard3D } from './components/AreaCard3D'
-import { ActiveComplaintPanel, CivicPointsPanel, FeedbackRequestsStrip, LatestUpdatesPanel } from './components/DashboardPanels'
+import { ActiveComplaintPanel } from './components/DashboardPanels'
 
 function describeTotals(totals) {
   if (!totals) return 'Your reports, where each one stands, and what needs your attention.'
@@ -107,18 +101,7 @@ export default function CitizenDashboard() {
         }
       >
         {failed ? null : (
-          <section aria-label="Complaint counts" className="app-tiles grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-            <div className="min-w-0">
-              <StatCard
-                label="Total"
-                value={totals?.total ?? null}
-                icon={ClipboardList}
-                to={STATUS_GROUP_LINKS.all}
-                loading={pending}
-                hint={totals?.rejected ? `Including ${totals.rejected} rejected` : 'Every complaint you have filed'}
-                className={TILE_CLASS}
-              />
-            </div>
+          <section aria-label="Complaint counts" className="app-tiles grid grid-cols-3 gap-2.5 sm:gap-3">
             <div className="min-w-0">
               <StatCard
                 label="Pending"
@@ -162,55 +145,17 @@ export default function CitizenDashboard() {
       {failed ? (
         <ErrorState title="Your dashboard could not be loaded" error={error} onRetry={refetch} />
       ) : (
-        <Cascade ready={gate.cascade} className={cn('space-y-5', gate.waiting && 'invisible')} delay={0.12}>
-          {data?.feedback_requests?.length ? (
-            <StaggerItem index={0}>
-              <FeedbackRequestsStrip requests={data.feedback_requests} />
+        <Cascade ready={gate.cascade} className={cn('space-y-3', gate.waiting && 'invisible')} delay={0.12}>
+          <StaggerItem index={0}>
+            <ActiveComplaintPanel active={data?.active_complaint} loading={pending} />
+          </StaggerItem>
+          {data && !pending ? (
+            <StaggerItem index={1} className="flex justify-end">
+              <Button variant="link" size="sm" to={STATUS_GROUP_LINKS.all}>
+                View all your complaints
+              </Button>
             </StaggerItem>
           ) : null}
-
-          <StaggerItem index={1} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <ActiveComplaintPanel active={data?.active_complaint} loading={pending} />
-            <div className="min-w-0 space-y-5">
-              <CivicPointsPanel points={data?.civic_points} loading={pending} />
-              <LatestUpdatesPanel notifications={data?.notifications} loading={pending} />
-            </div>
-          </StaggerItem>
-
-          <StaggerItem index={2} as="section" aria-labelledby="recent-complaints-heading" className="min-w-0">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 id="recent-complaints-heading" className="font-display text-base font-bold text-ink">
-                Recent complaints
-              </h2>
-              <Button variant="link" size="sm" to={STATUS_GROUP_LINKS.all}>
-                View all complaints
-              </Button>
-            </div>
-            <ComplaintTable
-              complaints={data?.recent_complaints ?? []}
-              loading={pending}
-              basePath="/citizen/complaints"
-              columns={[LINKED_NUMBER_COLUMN, 'category', 'priority', 'status', 'date']}
-              caption="Your five most recent complaints"
-              // `relative` makes the table frame the containing block of the sr-only labels inside cells that
-              // are scrolled out of view, so they are clipped instead of widening the page.
-              className="relative"
-              empty={
-                <EmptyState
-                  bordered={false}
-                  compact
-                  icon={MapPin}
-                  title="No complaints yet"
-                  description="Report your first issue with a photo and a short description. It takes about a minute."
-                  action={
-                    <Button leftIcon={MapPinPlus} to="/citizen/report">
-                      Report an issue
-                    </Button>
-                  }
-                />
-              }
-            />
-          </StaggerItem>
         </Cascade>
       )}
     </>

@@ -1,11 +1,10 @@
 /**
  * Panels of the citizen dashboard (GET /api/analytics/dashboard/, citizen shape):
  * - ActiveComplaintPanel: the complaint still being worked on, with its compact lane-line timeline
- * - FeedbackRequestsStrip: resolved complaints waiting for the citizen's rating, each with a "Rate the fix" CTA
- * - CivicPointsPanel: the citizen's civic points and how they are earned (the backend's award rules)
- * - LatestUpdatesPanel: the five newest notifications; choosing one marks it read and opens its complaint
+ * - ComplaintThumb: a complaint's photo, or a plate in its category colour (also used by the report and feedback
+ *   pages)
  */
-import { Award, BellOff, Building2, CalendarClock, MapPin, MapPinPlus, Route, Star, UserRound } from 'lucide-react'
+import { Building2, CalendarClock, MapPin, MapPinPlus, Route, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ComplaintTimeline } from '@/components/complaints/ComplaintTimeline'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
@@ -13,19 +12,14 @@ import { PriorityBadge } from '@/components/complaints/PriorityBadge'
 import { SLAIndicator } from '@/components/complaints/SLAIndicator'
 import { StatusBadge } from '@/components/complaints/StatusBadge'
 import { readableInk, safeColor } from '@/components/charts/palette'
-import { CountUp } from '@/components/motion/CountUp'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { NotificationItem } from '@/pages/shared/components/NotificationItem'
-import { useOpenNotification } from '@/pages/shared/components/useOpenNotification'
 import { cn } from '@/utils/cn'
-import { formatDate, formatDateTime, formatNumber, timeAgo } from '@/utils/format'
+import { formatDate, formatDateTime } from '@/utils/format'
 import { getIcon, renderIcon } from '@/utils/icons'
 import { complaintPath, placeLabel, trackingPath } from './complaintHelpers'
-
-const formatWhole = (value) => formatNumber(value)
 
 /** Complaint photo, or a plate in the category colour with its icon when there is no photo. */
 export function ComplaintThumb({ complaint, size = 'md', className }) {
@@ -181,157 +175,6 @@ export function ActiveComplaintPanel({ active, loading }) {
           <ComplaintTimeline events={timeline} status={complaint.status} compact maxEvents={4} />
         </div>
       </CardBody>
-    </Card>
-  )
-}
-
-export function FeedbackRequestsStrip({ requests }) {
-  const list = Array.isArray(requests) ? requests.filter((item) => item?.complaint) : []
-  if (!list.length) return null
-  const shown = list.slice(0, 4)
-  const more = list.length - shown.length
-  const count = list.length
-  return (
-    <section aria-labelledby="feedback-requests-heading" className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-marking-50 text-marking-700 dark:bg-marking-500/15 dark:text-marking-300">
-          <Star aria-hidden className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 id="feedback-requests-heading" className="font-display text-base font-bold text-ink">
-            {count === 1 ? '1 fix is waiting for your rating' : `${count} fixes are waiting for your rating`}
-          </h2>
-          <p className="mt-0.5 text-sm text-ink-2">Your rating closes the complaint and tells the department how the work went.</p>
-        </div>
-        {more > 0 ? (
-          <Button variant="link" size="sm" to="/citizen/feedback" className="hidden shrink-0 sm:inline-flex">
-            See all {count}
-          </Button>
-        ) : null}
-      </div>
-      <ul className={cn('mt-4 grid min-w-0 gap-2', shown.length > 1 ? 'md:grid-cols-2' : 'max-w-2xl')}>
-        {shown.map(({ complaint, resolved_at: resolvedAt }) => (
-          <li
-            key={complaint.id}
-            className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 rounded-lg border border-line bg-surface-2 p-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
-          >
-            <ComplaintThumb complaint={complaint} size="sm" />
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-ink-3 tabular">{complaint.complaint_number}</p>
-              <p className="truncate text-sm font-semibold text-ink" title={complaint.title}>
-                {complaint.title}
-              </p>
-              {resolvedAt ? (
-                <p className="text-xs text-ink-3">
-                  Resolved{' '}
-                  <time dateTime={resolvedAt} title={formatDateTime(resolvedAt)}>
-                    {timeAgo(resolvedAt)}
-                  </time>
-                </p>
-              ) : null}
-            </div>
-            <Button
-              size="sm"
-              variant="secondary"
-              leftIcon={Star}
-              to={`/citizen/feedback?complaint=${complaint.id}`}
-              className="col-span-2 sm:col-span-1"
-            >
-              Rate the fix
-              <span className="sr-only"> for {complaint.complaint_number}</span>
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {more > 0 ? (
-        <Button variant="link" size="sm" to="/citizen/feedback" className="mt-3 sm:hidden">
-          See all {count} feedback requests
-        </Button>
-      ) : null}
-    </section>
-  )
-}
-
-const POINT_RULES = [
-  { label: 'Each issue you report', points: 10 },
-  { label: 'Each fix that is verified', points: 15 },
-  { label: 'Each resolution you rate', points: 5 },
-]
-
-export function CivicPointsPanel({ points, loading }) {
-  return (
-    <Card className="p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-ink-2">Civic points</p>
-          {loading ? (
-            <Skeleton className="mt-2 h-9 w-24" />
-          ) : (
-            <CountUp
-              as="p"
-              value={Number(points) || 0}
-              format={formatWhole}
-              className="mt-2 font-display text-4xl font-extrabold leading-none tracking-tight text-ink tabular"
-            />
-          )}
-        </div>
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sign-50 text-sign-700 dark:bg-sign-500/15 dark:text-sign-300">
-          <Award aria-hidden className="size-5" />
-        </span>
-      </div>
-      <dl className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm">
-        {POINT_RULES.map((rule) => (
-          <div key={rule.label} className="flex items-baseline justify-between gap-3">
-            <dt className="text-ink-2">{rule.label}</dt>
-            <dd className="font-semibold text-ink tabular">+{rule.points}</dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
-  )
-}
-
-export function LatestUpdatesPanel({ notifications, loading }) {
-  const open = useOpenNotification()
-  const list = Array.isArray(notifications) ? notifications : []
-  return (
-    <Card>
-      <CardHeader
-        title="Latest updates"
-        actions={
-          <Button variant="link" size="sm" to="/citizen/notifications">
-            View all
-          </Button>
-        }
-      />
-      {loading ? (
-        <ul aria-hidden className="divide-y divide-line">
-          {[0, 1, 2].map((index) => (
-            <li key={index} className="flex gap-3 px-4 py-3">
-              <Skeleton circle className="size-8 shrink-0" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3.5 w-2/3" />
-                <Skeleton className="h-3 w-full" />
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : list.length ? (
-        <ul className="divide-y divide-line">
-          {list.map((notification) => (
-            <NotificationItem key={notification.id} notification={notification} onOpen={open} compact />
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          bordered={false}
-          compact
-          icon={BellOff}
-          titleAs="p"
-          title="No updates yet"
-          description="Every step of your complaints, from AI analysis to the fix, is announced here."
-        />
-      )}
     </Card>
   )
 }

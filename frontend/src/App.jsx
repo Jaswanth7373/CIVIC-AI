@@ -12,7 +12,7 @@
  */
 import { MotionConfig } from 'framer-motion'
 import { Suspense, lazy } from 'react'
-import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router-dom'
+import { Navigate, Outlet, RouterProvider, createBrowserRouter, useParams } from 'react-router-dom'
 import {
   DashboardLayout,
   GuestRoute,
@@ -33,6 +33,12 @@ import { ToastProvider } from '@/context/ToastContext'
 import { setNavigator } from '@/services/api'
 
 /* ---- Public pages ---- */
+/** /citizen/complaints/:id/track -> the details page's updates (tracking merged into it, redesign phase 5). */
+function TrackRedirect() {
+  const { id } = useParams()
+  return <Navigate to={`/citizen/complaints/${id}#timeline`} replace />
+}
+
 const LandingPage = lazy(() => import('@/pages/public/LandingPage'))
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'))
 const HowItWorksPage = lazy(() => import('@/pages/public/HowItWorksPage'))
@@ -47,7 +53,6 @@ const CitizenDashboard = lazy(() => import('@/pages/citizen/CitizenDashboard'))
 const SubmitComplaint = lazy(() => import('@/pages/citizen/SubmitComplaint'))
 const MyComplaints = lazy(() => import('@/pages/citizen/MyComplaints'))
 const ComplaintDetails = lazy(() => import('@/pages/citizen/ComplaintDetails'))
-const ComplaintTracking = lazy(() => import('@/pages/citizen/ComplaintTracking'))
 const FeedbackPage = lazy(() => import('@/pages/citizen/FeedbackPage'))
 
 /* ---- Officer ---- */
@@ -150,7 +155,8 @@ const router = createBrowserRouter([
         { path: 'report', element: <SubmitComplaint /> },
         { path: 'complaints', element: <MyComplaints /> },
         { path: 'complaints/:id', element: <ComplaintDetails /> },
-        { path: 'complaints/:id/track', element: <ComplaintTracking /> },
+        // Tracking merged into the details page (redesign phase 5): old links land on its updates.
+        { path: 'complaints/:id/track', element: <TrackRedirect /> },
         { path: 'feedback', element: <FeedbackPage /> },
       ]),
       roleArea('officer', [

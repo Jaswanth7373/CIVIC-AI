@@ -32,6 +32,10 @@ export const ADDRESS_FIELDS = Object.freeze([
   { key: 'pincode', label: 'PIN code', maxLength: 10, autoComplete: 'postal-code' },
 ])
 
+/**
+ * Three steps (content diet, redesign phase 5): the photo; the issue and the place on one screen (what is wrong
+ * - the AI has usually suggested it from the photo by then - and the pin); then check and submit.
+ */
 export const REPORT_STEPS = Object.freeze([
   {
     key: 'photo',
@@ -41,25 +45,20 @@ export const REPORT_STEPS = Object.freeze([
   },
   {
     key: 'details',
-    label: 'Details',
-    title: 'Describe what is wrong',
-    description: 'A few sentences are enough. Say what you see and why it is a problem.',
-  },
-  {
-    key: 'location',
-    label: 'Location',
-    title: 'Mark where it is',
-    description: 'Drop the pin on the exact spot. The address is filled in from the map.',
+    label: 'Issue & place',
+    title: 'What is wrong, and where',
+    description: 'A sentence about the problem, then drop the pin on the exact spot.',
   },
   {
     key: 'review',
-    label: 'Review',
+    label: 'Submit',
     title: 'Check and submit',
-    description: 'Make sure everything is right. The AI analyses the report as soon as you submit.',
+    description: 'The AI analyses the report as soon as you submit.',
   },
 ])
 
-export const STEP_INDEX = Object.freeze({ photo: 0, details: 1, location: 2, review: 3 })
+/** `details` and `location` are one step (both validated together); the names stay for the field map below. */
+export const STEP_INDEX = Object.freeze({ photo: 0, details: 1, location: 1, review: 2 })
 
 /** Which wizard step owns each API field, so server errors send the citizen to the right place. */
 const FIELD_STEP = {

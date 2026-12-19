@@ -513,6 +513,11 @@ export default function SubmitComplaint() {
                   />
                 ) : null}
                 {step === STEP_INDEX.location ? (
+                  <h3 className="mb-3 mt-8 border-t border-line pt-6 font-display text-base font-bold text-ink">
+                    {t('Where is it?')}
+                  </h3>
+                ) : null}
+                {step === STEP_INDEX.location ? (
                   <LocationStep
                     form={form}
                     errors={errors}

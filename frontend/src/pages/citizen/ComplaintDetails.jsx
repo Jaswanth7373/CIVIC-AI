@@ -9,14 +9,16 @@
  *
  * Actions come strictly from `allowed_actions`: edit (dialog), delete (confirmation), reopen (dialog with a
  * required reason) and feedback (inline FeedbackForm -> POST /api/feedback/, which closes the complaint;
- * `suggest_reopen` in the answer offers to reopen it). "Track progress" opens the live tracking view.
+ * `suggest_reopen` in the answer offers to reopen it). This page is also the live tracker (redesign phase 5
+ * merged /track into it): realtime events and a 30 s poll keep it fresh, and "Track progress" / old /track links
+ * jump to the updates (#timeline) with what happens next.
  * On phones the page's next action (give feedback once the fix is in, otherwise follow it live) also floats
  * in a dock at the bottom of the screen, once the header's own button has scrolled out of view.
  */
 import { useReducedMotion } from 'framer-motion'
 import { Ban, BrainCircuit, Copy, Gauge, ImageOff, Pencil, RotateCcw, Route, ShieldCheck, Star, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AIAnalysisPanel } from '@/components/ai/AIAnalysisPanel'
 import { ImageWithBoxes } from '@/components/ai/ImageWithBoxes'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
@@ -34,6 +36,7 @@ import { VerificationResult } from '@/components/complaints/VerificationResult'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useApi } from '@/hooks/useApi'
@@ -52,6 +55,8 @@ import { EditComplaintModal, ReopenComplaintModal } from './components/Complaint
 import { ComplaintMetaRow, LocationCard, StatusFacts } from './components/ComplaintPanels'
 import { ComplaintPageSkeleton, ComplaintNotFound } from './components/ComplaintPageStates'
 import { complaintPath, isOpenStatus, latestEvent, primaryPhoto, trackingPath } from './components/complaintHelpers'
+import { NextStep } from './components/NextStep'
+import { useComplaintPolling } from './components/useComplaintPolling'
 import { useOwnComplaintIds } from './components/useOwnComplaintIds'
 
 function Fact({ label, children }) {
@@ -74,6 +79,8 @@ export default function ComplaintDetails() {
   const { data, error, refetch, setData } = useApi(() => complaintService.get(id), [id])
   // Live: status changes, assignment, AI analysis and escalations of this complaint reload it.
   useRealtimeEvents((event) => String(event.complaint) === String(id), () => refetch())
+  // Safety net under realtime: re-read every 30 s while the tab is visible (this page is also the live tracker).
+  useComplaintPolling(id, refetch)
   // While another complaint loads (e.g. after following a duplicate link), never show the previous one.
   const complaint = data && String(data.id) === String(id) ? data : null
   const { data: categoryData } = useApi(() => categoryService.list(), [])
@@ -88,6 +95,14 @@ export default function ComplaintDetails() {
   // The header's own copies of the dock's actions: the phone dock only appears once they have scrolled away.
   const feedbackActionRef = useRef(null)
   const trackActionRef = useRef(null)
+
+  // "/track" links (and the old tracking page) land on #timeline: scroll there once the complaint has rendered.
+  const location = useLocation()
+  const loaded = Boolean(complaint)
+  useEffect(() => {
+    if (!loaded || location.hash !== '#timeline') return
+    document.getElementById('timeline')?.scrollIntoView({ block: 'start' })
+  }, [loaded, location.hash, location.key])
 
   const duplicates = complaint?.duplicates ?? []
   const hasDuplicateInfo = Boolean(duplicates.length || complaint?.duplicate_of)
@@ -340,47 +355,37 @@ export default function ComplaintDetails() {
               </Card>
             ) : null}
 
-            <Card>
-              <CardHeader
-                icon={BrainCircuit}
-                title="AI analysis"
-                description="How the AI classified this complaint and scored its severity."
-              />
-              <CardBody>
-                <AIAnalysisPanel prediction={prediction} categories={categories} />
-              </CardBody>
-            </Card>
+            {original ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-2 px-3 py-2.5 text-sm text-ink-2">
+                <span>Merged into the earlier report</span>
+                {ownIds.has(original.id) ? (
+                  <Link to={complaintPath(original.id)} className="font-semibold text-primary-ink tabular hover:underline">
+                    {original.complaint_number}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-ink tabular">{original.complaint_number}</span>
+                )}
+                <StatusBadge status={original.status} label={original.status_display} size="sm" />
+                <span className="text-ink-3">Updates continue on the original report.</span>
+              </div>
+            ) : null}
 
-            {hasDuplicateInfo ? (
-              <Card>
-                <CardHeader
-                  icon={Copy}
-                  title="Possible duplicates"
-                  description="Reports the AI linked to this one because they look like the same problem nearby."
-                />
-                <CardBody className="space-y-4">
-                  {original ? (
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-2 px-3 py-2.5 text-sm text-ink-2">
-                      <span>Merged into the earlier report</span>
-                      {ownIds.has(original.id) ? (
-                        <Link to={complaintPath(original.id)} className="font-semibold text-primary-ink tabular hover:underline">
-                          {original.complaint_number}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-ink tabular">{original.complaint_number}</span>
-                      )}
-                      <StatusBadge status={original.status} label={original.status_display} size="sm" />
-                      <span className="text-ink-3">Updates continue on the original report.</span>
-                    </div>
-                  ) : null}
-                  {duplicates.length ? (
-                    <DuplicatePanel
-                      duplicates={duplicates}
-                      basePath={allDuplicatesOwn ? '/citizen/complaints' : undefined}
-                    />
-                  ) : null}
-                </CardBody>
-              </Card>
+            <Disclosure
+              icon={BrainCircuit}
+              title="How the AI read it"
+              description="Why it chose this category, and how it scored the severity."
+            >
+              <AIAnalysisPanel prediction={prediction} categories={categories} />
+            </Disclosure>
+
+            {duplicates.length ? (
+              <Disclosure
+                icon={Copy}
+                title={`Possible duplicates (${duplicates.length})`}
+                description="Reports that look like the same problem nearby."
+              >
+                <DuplicatePanel duplicates={duplicates} basePath={allDuplicatesOwn ? '/citizen/complaints' : undefined} />
+              </Disclosure>
             ) : null}
           </div>
 
@@ -400,17 +405,11 @@ export default function ComplaintDetails() {
 
             <LocationCard complaint={complaint} />
 
-            <Card>
-              <CardHeader
-                title="Updates"
-                actions={
-                  <Button variant="link" size="sm" to={trackingPath(complaint.id)}>
-                    Live tracking
-                  </Button>
-                }
-              />
-              <CardBody>
-                <ComplaintTimeline events={timeline} status={complaint.status} compact maxEvents={5} />
+            <Card id="timeline" className="scroll-mt-20">
+              <CardHeader title="Updates" description="Live: this page refreshes as things happen." />
+              <CardBody className="space-y-4">
+                <NextStep timeline={timeline} status={complaint.status} />
+                <ComplaintTimeline events={timeline} status={complaint.status} compact />
               </CardBody>
             </Card>
           </div>
