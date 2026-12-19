@@ -10,9 +10,9 @@
  * - useSceneQuality({ max }): device tier ('high' | 'medium' | 'low'), DPR range and feature switches; lowered at
  *   runtime when the frame rate drops.
  * - <SceneCanvas className fallback label onReady frameloop interactive maxTier>: the only place a canvas is made.
- * - <CityScene stage categories progress interactive theme framing openingAt />: the procedural district (inside
- *   SceneCanvas). OPENING: the timing of its establishing shot (city/opening.js), for the page that cues with it.
- * - <CityFallback stage theme categories framing plates className />: the same district as an SVG still.
+ * - <StreetScene stage progress pins theme framing interactive />: the Indian street diorama (inside SceneCanvas;
+ *   street/). <StreetPoster shot theme />: its pre-rendered still (the fallback). <CategoryObject kind />: a
+ *   tactile render of a category's 3D model (an image: no WebGL).
  * - <CityPulse3D clusters onSelect loading className />: the admin "City pulse" of real hotspot clusters.
  *
  * Start-up never produces a long main-thread task: the world is built in idle slices before the canvas mounts, the
@@ -23,7 +23,8 @@
 export { getWebGLSupport, peekWebGLSupport, probeWebGL, supportsWebGL } from './webgl'
 export { useSceneQuality } from './useSceneQuality'
 export { SceneCanvas } from './SceneCanvas'
-export { CityScene } from './lazyScenes'
-export { OPENING } from './city/opening'
-export { CityFallback } from './CityFallback'
+export { StreetScene } from './lazyScenes'
+export { StreetPoster } from './StreetPoster'
+export { CategoryObject } from './CategoryObject'
+export { objectKind } from './categoryKinds'
 export { CityPulse3D } from './CityPulse3D'

@@ -56,8 +56,8 @@ function lazyComponent(load, name) {
 /** The R3F <Canvas> host used by SceneCanvas (renderer, frame monitor, scene context). */
 export const SceneCanvasHost = lazyComponent(() => import('./SceneCanvasHost.jsx'), 'SceneCanvasHost')
 
-/** The procedural district (render inside SceneCanvas). */
-export const CityScene = lazyComponent(() => import('./city/CityScene.jsx'), 'CityScene')
+/** The Indian street diorama (render inside SceneCanvas; see street/StreetScene.jsx). */
+export const StreetScene = lazyComponent(() => import('./street/StreetScene.jsx'), 'StreetScene')
 
 /** The admin "City pulse" columns scene (rendered by CityPulse3D). */
 export const PulseScene = lazyComponent(() => import('./pulse/PulseScene.jsx'), 'PulseScene')

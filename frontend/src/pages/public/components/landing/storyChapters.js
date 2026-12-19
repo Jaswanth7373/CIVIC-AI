@@ -1,6 +1,6 @@
 /**
  * The "How CivicAI Works" scroll story: the fifteen lifecycle stops (landingContent.LIFECYCLE_STOPS, unchanged and
- * still numbered 1-15) grouped into five chapters, one per stage of the 3D city (components/three CityScene):
+ * still numbered 1-15) grouped into five chapters, one per beat of the 3D street (components/three StreetScene):
  * report -> analyze -> prioritize -> route -> verify.
  *
  * A chapter starts at the stop index `from` and runs to the next chapter's start (the last one to the end of the

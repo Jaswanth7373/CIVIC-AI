@@ -90,7 +90,7 @@ function offsetWithin(node, ancestor) {
  * at the back of the district to stay under the header while every issue sign clears the card (within limits, so
  * the city never turns into a miniature). Also
  * writes `--gantry-drop` on the section (the height of the gantry's post, from its arm down to the bottom of the
- * hero). Returns the scene's composition string "x y zoom" (see CityScene `framing`), or 'auto' (the scene's own
+ * hero). Returns the scene's composition string "x y zoom" (see StreetScene `framing`), or 'auto' (the scene's own
  * framing) on phones and tablets and until measured.
  *
  * Measured before paint (so the still's first frame already has the final composition), then on resize only
