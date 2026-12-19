@@ -1,5 +1,5 @@
 import { LayoutGroup, motion } from 'framer-motion'
-import { Bell, CircleUserRound, ClipboardList, House, Plus } from 'lucide-react'
+import { CircleUserRound, ClipboardList, House, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useLatestLocation } from '@/components/motion/hooks'
@@ -10,17 +10,18 @@ import { cn } from '@/utils/cn'
 
 const TABS = [
   { label: 'Home', to: '/citizen/dashboard', icon: House },
-  { label: 'Complaints', to: '/citizen/complaints', icon: ClipboardList },
+  { label: 'Complaints', to: '/citizen/complaints', icon: ClipboardList, also: ['/citizen/feedback'] },
   { label: 'Report', to: '/citizen/report', icon: Plus, primary: true },
-  { label: 'Alerts', to: '/citizen/notifications', icon: Bell, badge: true },
   { label: 'Profile', to: '/citizen/profile', icon: CircleUserRound },
 ]
 
 const isActivePath = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`)
+const isActiveTab = (pathname, tab) => [tab.to, ...(tab.also ?? [])].some((to) => isActivePath(pathname, to))
 
 /**
- * App-style bottom tab bar for citizens on phones (hidden from the md breakpoint up): Home, Complaints,
- * a raised yellow "Report" button in the thumb zone, Alerts (with an unread dot) and Profile.
+ * App-style bottom tab bar for citizens on phones (hidden from the md breakpoint up): four tabs - Home,
+ * Complaints, a raised green "Report" button in the right-thumb zone, and Profile. Notifications are behind the
+ * bell in the top bar.
  * Respects the iOS home-indicator safe area.
  *
  * On the report page itself the raised button settles into the bar as a flat "Report" tab (the current page,
@@ -52,10 +53,10 @@ export function MobileTabBar() {
       className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-18px_rgb(15_22_23/0.35)] backdrop-blur-xl backdrop-saturate-150 md:hidden dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_-12px_32px_-16px_rgb(0_0_0/0.8)]"
     >
       <LayoutGroup id="mobile-tab-bar">
-        <ul className="mx-auto grid max-w-lg grid-cols-5">
+        <ul className="mx-auto grid max-w-lg grid-cols-4">
           {TABS.map((tab) => {
             const Icon = tab.icon
-            const active = isActivePath(pathname, tab.to)
+            const active = isActiveTab(pathname, tab)
             if (tab.primary && !reporting) {
               return (
                 // Its own key: the raised button and the flat tab never reuse each other's elements.

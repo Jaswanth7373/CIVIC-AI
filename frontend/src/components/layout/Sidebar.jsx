@@ -1,6 +1,7 @@
 import { LayoutGroup, motion } from 'framer-motion'
-import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useLatestLocation } from '@/components/motion/hooks'
 import { SPRING } from '@/components/motion/tokens'
 import { Avatar, IconButton, Logo, Tooltip } from '@/components/ui'
@@ -27,18 +28,20 @@ function NavFade({ side }) {
   )
 }
 
-function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }) {
+function SidebarLink({ item: source, active, current, collapsed, badgeCount, onNavigate, nested = false }) {
   const { t } = useI18n()
   const item = { ...source, label: t(source.label) }
   const Icon = item.icon
   const badge = item.badge === 'notifications' ? badgeCount : 0
   const link = (
-    <NavLink
+    <Link
       to={item.to}
       onClick={onNavigate}
+      aria-current={current ? 'page' : undefined}
       aria-label={collapsed ? (badge ? `${item.label}, ${badge} unread` : item.label) : undefined}
       className={cn(
         'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150 ease-standard pointer-coarse:min-h-11',
+        nested && !collapsed && 'pl-9',
         active ? 'text-ink' : 'text-ink-2 hover:bg-sidebar-2 hover:text-ink',
         collapsed && 'justify-center px-0',
       )}
@@ -82,7 +85,7 @@ function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }
           </span>
         )
       ) : null}
-    </NavLink>
+    </Link>
   )
   return collapsed ? (
     <Tooltip content={item.label} side="right" className="w-full">
@@ -94,10 +97,62 @@ function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }
 }
 
 /**
+ * "More" (administrators): a disclosure for the rarely used pages. It starts open while one of its pages is shown. In the icon-only rail its pages are listed as icons under a hairline instead (a disclosure with no
+ * label would only hide them).
+ */
+function MoreItem({ item, activeTo, currentTo, collapsed, badgeCount, onNavigate }) {
+  const { t } = useI18n()
+  const listId = useId()
+  const holdsActive = item.children.some((child) => child.to === activeTo)
+  const [openByUser, setOpenByUser] = useState(null)
+  const open = openByUser ?? holdsActive
+  const links = item.children.map((child) => (
+    <li key={child.to}>
+      <SidebarLink
+        item={child}
+        active={child.to === activeTo}
+        current={child.to === currentTo}
+        collapsed={collapsed}
+        badgeCount={badgeCount}
+        onNavigate={onNavigate}
+        nested
+      />
+    </li>
+  ))
+  if (collapsed) {
+    return (
+      <>
+        <li aria-hidden className="mx-auto my-2 h-px w-8 bg-line" />
+        {links}
+      </>
+    )
+  }
+  const Icon = item.icon
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpenByUser(!open)}
+        className="group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-sidebar-2 hover:text-ink pointer-coarse:min-h-11"
+      >
+        <Icon aria-hidden className="size-[18px] shrink-0 text-ink-3 group-hover:text-ink-2" />
+        <span className="min-w-0 flex-1 truncate text-left">{t(item.label)}</span>
+        <ChevronDown aria-hidden className={cn('size-4 shrink-0 text-ink-3 transition-transform duration-150', open && 'rotate-180')} />
+      </button>
+      <ul id={listId} hidden={!open} className="mt-0.5 space-y-0.5">
+        {links}
+      </ul>
+    </li>
+  )
+}
+
+/**
  * Dashboard navigation rail on the paper surface: role-specific groups from navigation.js, the active item on a
  * soft green pill with a short saffron marker, unread notification count, and the signed-in user.
- * Rhythm: 32px items and tight group spacing, so the longest list (administrators: 14 items in 7 groups) fits a
- * 900px tall laptop screen; on shorter screens the list scrolls and a fade at its edge shows that there is more.
+ * Short lists (citizens 4 items, officers 4, administrators 7 with a "More" disclosure); on short screens the list
+ * scrolls and a fade at its edge shows that there is more.
  *
  * Motion: the active pill and its marker slide to the
  * clicked item on a critically damped spring. They follow the location being navigated to, so they move the
@@ -114,9 +169,12 @@ function SidebarLink({ item: source, active, collapsed, badgeCount, onNavigate }
 export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse, onNavigate, onClose, className }) {
   const { user, role, homePath } = useAuth()
   const { unreadCount } = useNotifications()
-  const { pathname } = useLatestLocation()
+  const latest = useLatestLocation()
+  const location = useLocation()
   const groups = NAVIGATION[role] ?? []
-  const activeTo = findActiveNavItem(role, pathname)?.item.to
+  // The pill follows the location being navigated to; aria-current describes the page on screen.
+  const activeTo = findActiveNavItem(role, latest.pathname, latest.search)?.item?.to
+  const currentTo = findActiveNavItem(role, location.pathname, location.search)?.item?.to
   const isCollapsed = variant === 'rail' && collapsed
   const [navRef, navEdges] = useScrollEdges({ axis: 'y' })
 
@@ -157,17 +215,30 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
                 ) : null}
                 {group.label && isCollapsed && index > 0 ? <div aria-hidden className="mx-auto mb-3 h-px w-8 bg-line" /> : null}
                 <ul className="space-y-0.5">
-                  {group.items.map((item) => (
-                    <li key={item.to}>
-                      <SidebarLink
+                  {group.items.map((item) =>
+                    item.children ? (
+                      <MoreItem
+                        key={item.label}
                         item={item}
-                        active={item.to === activeTo}
+                        activeTo={activeTo}
+                        currentTo={currentTo}
                         collapsed={isCollapsed}
                         badgeCount={unreadCount}
                         onNavigate={onNavigate}
                       />
-                    </li>
-                  ))}
+                    ) : (
+                      <li key={item.to}>
+                        <SidebarLink
+                          item={item}
+                          active={item.to === activeTo}
+                          current={item.to === currentTo}
+                          collapsed={isCollapsed}
+                          badgeCount={unreadCount}
+                          onNavigate={onNavigate}
+                        />
+                      </li>
+                    ),
+                  )}
                 </ul>
               </div>
             ))}

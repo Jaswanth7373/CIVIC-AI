@@ -10,6 +10,7 @@ import { MobileTabBar } from './MobileTabBar'
 import { OutboxSync } from './OutboxSync'
 import { RouteAnnouncer } from './RouteAnnouncer'
 import { RouteViewTransitionGate } from './RouteViewTransitionGate'
+import { SectionTabs } from './SectionTabs'
 import { useRouteViewTransitions } from './routeViewTransition'
 import { Sidebar } from './Sidebar'
 import { SkipLink } from './SkipLink'
@@ -99,6 +100,7 @@ export function DashboardLayout() {
               'print:max-w-none print:p-0 print:[--safe-gutter:0px]',
             )}
           >
+            <SectionTabs />
             <Suspense fallback={<PageLoader variant="page" />}>
               <RouteViewTransitionGate />
               <RouteTransition>

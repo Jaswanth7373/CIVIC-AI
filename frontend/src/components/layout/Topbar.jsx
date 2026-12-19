@@ -120,9 +120,11 @@ function Breadcrumb({ role, active, roomy }) {
     <div className={cn('ml-1 hidden min-w-0 flex-1 items-center gap-1.5 lg:ml-0', roomy ? 'sm:flex' : 'lg:flex')}>
       {active ? (
         <>
-          <span className={cn('hidden truncate text-sm text-ink-3', roomy ? 'md:inline' : 'xl:inline')}>{active.group ?? portal}</span>
+          <span className={cn('hidden truncate text-sm text-ink-3', roomy ? 'md:inline' : 'xl:inline')}>
+            {active.item && active.item !== active.page ? active.item.label : (active.group ?? portal)}
+          </span>
           <ChevronRight aria-hidden className={cn('hidden size-3.5 shrink-0 text-ink-3', roomy ? 'md:block' : 'xl:block')} />
-          <span className="truncate font-display text-[15px] font-bold text-ink">{active.item.label}</span>
+          <span className="truncate font-display text-[15px] font-bold text-ink">{active.page.label}</span>
         </>
       ) : (
         <span className="truncate font-display text-[15px] font-bold text-ink">{portal}</span>
@@ -150,7 +152,7 @@ export function Topbar({ onMenuClick }) {
   const location = useLocation()
   const [searchParams] = useSearchParams()
   const palette = useCommandPalette()
-  const active = findActiveNavItem(role, location.pathname)
+  const active = findActiveNavItem(role, location.pathname, location.search)
   const scrolled = useScrolled(4)
   const canSearch = role === 'officer' || role === 'admin'
   // Re-mount the search box when the list's ?search= changes, so its text always matches the list it filters.

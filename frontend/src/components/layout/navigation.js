@@ -1,7 +1,15 @@
 /**
- * Navigation structure for the public site and the three role dashboards (BUILD_SPEC 5.5).
- * The Sidebar, Topbar title and MobileTabBar all read from here, so a route is renamed in one place.
- * `badge: 'notifications'` shows the unread notification count on that item.
+ * Navigation structure for the public site and the three role dashboards.
+ * The Sidebar, Topbar title, SectionTabs and the command palette all read from here, so a route is renamed in
+ * one place.
+ *
+ * Content diet (redesign phase 5): citizens see 4 items, officers 4, administrators 7. No route was removed:
+ * - `tabs`: pages merged under one item appear as tabs at the top of each of them (SectionTabs), and the
+ *   item stays active on every tab.
+ * - `children`: the administrators' "More" item opens a short list of rarely used pages.
+ * - `also`: other paths that keep an item active (e.g. the citizen's feedback page under "My complaints").
+ * - Notifications live behind the bell in the top bar (and in the palette), not in the sidebar.
+ * - An item's `to` may carry a query (`/officer/complaints?view=map`): it is active only when that query matches.
  */
 import {
   Bell,
@@ -10,32 +18,31 @@ import {
   CircleUserRound,
   ClipboardList,
   Copy,
+  Ellipsis,
   FileText,
   HardHat,
+  House,
   LayoutDashboard,
+  ListChecks,
+  Map as MapIcon,
   MapPinned,
   MapPinPlus,
   MessageSquareText,
   ScrollText,
   Settings,
   Star,
+  Sun,
   Users,
 } from 'lucide-react'
 
 export const PUBLIC_NAV_LINKS = Object.freeze([
-  { label: 'Features', to: '/features' },
   { label: 'How it works', to: '/how-it-works' },
   { label: 'About', to: '/about' },
   { label: 'Contact', to: '/contact' },
 ])
 
-const account = (role) => ({
-  label: 'Account',
-  items: [
-    { label: 'Notifications', to: `/${role}/notifications`, icon: Bell, badge: 'notifications' },
-    { label: 'Profile', to: `/${role}/profile`, icon: CircleUserRound },
-  ],
-})
+const notifications = (role) => ({ label: 'Notifications', to: `/${role}/notifications`, icon: Bell, badge: 'notifications' })
+const profile = (role) => ({ label: 'Profile', to: `/${role}/profile`, icon: CircleUserRound })
 
 /** Sidebar groups per role. Groups without a label render as a plain list. */
 export const NAVIGATION = Object.freeze({
@@ -43,12 +50,15 @@ export const NAVIGATION = Object.freeze({
     {
       label: null,
       items: [
-        { label: 'Dashboard', to: '/citizen/dashboard', icon: LayoutDashboard },
+        { label: 'Home', to: '/citizen/dashboard', icon: House },
         { label: 'Report an issue', to: '/citizen/report', icon: MapPinPlus },
-        { label: 'My complaints', to: '/citizen/complaints', icon: ClipboardList },
-        { label: 'Feedback', to: '/citizen/feedback', icon: Star },
-        { label: 'Notifications', to: '/citizen/notifications', icon: Bell, badge: 'notifications' },
-        { label: 'Profile', to: '/citizen/profile', icon: CircleUserRound },
+        {
+          label: 'My complaints',
+          to: '/citizen/complaints',
+          icon: ClipboardList,
+          also: [{ label: 'Feedback', to: '/citizen/feedback', icon: Star }],
+        },
+        profile('citizen'),
       ],
     },
   ],
@@ -56,51 +66,67 @@ export const NAVIGATION = Object.freeze({
     {
       label: null,
       items: [
-        { label: 'Dashboard', to: '/officer/dashboard', icon: LayoutDashboard },
-        { label: 'Assigned complaints', to: '/officer/complaints', icon: ClipboardList },
-        { label: 'Notifications', to: '/officer/notifications', icon: Bell, badge: 'notifications' },
-        { label: 'Profile', to: '/officer/profile', icon: CircleUserRound },
+        { label: 'Today', to: '/officer/dashboard', icon: Sun },
+        { label: 'Jobs', to: '/officer/complaints', icon: ListChecks },
+        { label: 'Map', to: '/officer/complaints?view=map', icon: MapIcon },
+        profile('officer'),
       ],
     },
   ],
   admin: [
-    { label: 'Overview', items: [{ label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard }] },
     {
-      label: 'Operations',
+      label: null,
       items: [
-        { label: 'All complaints', to: '/admin/complaints', icon: ClipboardList },
-        { label: 'Duplicates', to: '/admin/duplicates', icon: Copy },
-        { label: 'Hotspot map', to: '/admin/hotspots', icon: MapPinned },
-      ],
-    },
-    {
-      label: 'People',
-      items: [
-        { label: 'Users', to: '/admin/users', icon: Users },
-        { label: 'Officers', to: '/admin/officers', icon: HardHat },
-      ],
-    },
-    {
-      label: 'Organisation',
-      items: [{ label: 'Departments & categories', to: '/admin/departments', icon: Building2 }],
-    },
-    {
-      label: 'Insights',
-      items: [
-        { label: 'AI analytics', to: '/admin/ai-analytics', icon: BrainCircuit },
-        { label: 'Feedback analytics', to: '/admin/feedback', icon: MessageSquareText },
-        { label: 'Reports', to: '/admin/reports', icon: FileText },
-      ],
-    },
-    {
-      label: 'System',
-      items: [
+        { label: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard },
+        {
+          label: 'Complaints',
+          to: '/admin/complaints',
+          icon: ClipboardList,
+          tabs: [
+            { label: 'All complaints', to: '/admin/complaints', icon: ClipboardList },
+            { label: 'Duplicates', to: '/admin/duplicates', icon: Copy },
+          ],
+        },
+        { label: 'Hotspots', to: '/admin/hotspots', icon: MapPinned },
+        {
+          label: 'Officers & departments',
+          to: '/admin/officers',
+          icon: HardHat,
+          tabs: [
+            { label: 'Officers', to: '/admin/officers', icon: HardHat },
+            { label: 'Departments & categories', to: '/admin/departments', icon: Building2 },
+          ],
+        },
+        {
+          label: 'Reports',
+          to: '/admin/reports',
+          icon: FileText,
+          tabs: [
+            { label: 'Reports', to: '/admin/reports', icon: FileText },
+            { label: 'AI analytics', to: '/admin/ai-analytics', icon: BrainCircuit },
+            { label: 'Feedback', to: '/admin/feedback', icon: MessageSquareText },
+          ],
+        },
         { label: 'Settings', to: '/admin/settings', icon: Settings },
-        { label: 'Audit logs', to: '/admin/audit-logs', icon: ScrollText },
+        {
+          label: 'More',
+          icon: Ellipsis,
+          children: [
+            { label: 'Users', to: '/admin/users', icon: Users },
+            { label: 'Audit logs', to: '/admin/audit-logs', icon: ScrollText },
+            profile('admin'),
+          ],
+        },
       ],
     },
-    account('admin'),
   ],
+})
+
+/** Pages reachable from the top bar rather than the sidebar (titles and the palette still need them). */
+const EXTRA_PAGES = Object.freeze({
+  citizen: [notifications('citizen')],
+  officer: [notifications('officer')],
+  admin: [notifications('admin')],
 })
 
 export const ROLE_PORTAL_LABELS = Object.freeze({
@@ -109,16 +135,53 @@ export const ROLE_PORTAL_LABELS = Object.freeze({
   admin: 'Administration',
 })
 
-/**
- * The nav item that owns `pathname` (exact match or a sub-path, e.g. /admin/complaints/12 -> "All complaints"),
- * with its group label. Returns null when nothing matches.
- */
-export function findActiveNavItem(role, pathname = '') {
-  let best = null
+/** Every page of a role, once: `{ page, item, group }` (item = the sidebar entry that owns the page, or null). */
+export function rolePages(role) {
+  const out = []
+  const seen = new Set()
+  const add = (page, item, group) => {
+    if (!page.to || seen.has(page.to)) return
+    seen.add(page.to)
+    out.push({ page, item, group })
+  }
   for (const group of NAVIGATION[role] ?? []) {
     for (const item of group.items) {
-      const matches = pathname === item.to || pathname.startsWith(`${item.to}/`)
-      if (matches && (!best || item.to.length > best.item.to.length)) best = { group: group.label, item }
+      add(item, item, group.label)
+      for (const page of [...(item.tabs ?? []), ...(item.children ?? []), ...(item.also ?? [])]) {
+        add(page, item.children ? page : item, group.label)
+      }
+    }
+  }
+  for (const page of EXTRA_PAGES[role] ?? []) add(page, null, null)
+  return out
+}
+
+/** Does `to` (a path, optionally with a query) match this location? Returns the match length (0 = no match). */
+function matchLength(to, pathname, search) {
+  const [path, query] = to.split('?')
+  if (pathname !== path && !pathname.startsWith(`${path}/`)) return 0
+  if (query) {
+    const wanted = new URLSearchParams(query)
+    const actual = new URLSearchParams(search)
+    for (const [key, value] of wanted) if (actual.get(key) !== value) return 0
+  }
+  return to.length
+}
+
+/**
+ * The page that owns the location (exact match or a sub-path: /admin/complaints/12 -> "All complaints"), with
+ * the sidebar item that should be highlighted and the group label: `{ group, item, page }`. `item` is the
+ * sidebar entry (for a "More" child, the child itself); null when the page is reached from the top bar. Returns
+ * null when nothing matches. The longest match wins, so a query-specific item beats the plain path.
+ */
+export function findActiveNavItem(role, pathname = '', search = '') {
+  let best = null
+  let bestLength = 0
+  for (const entry of rolePages(role)) {
+    const length = matchLength(entry.page.to, pathname, search)
+    if (length > bestLength) {
+      best = entry
+      bestLength = length
     }
   }
   return best

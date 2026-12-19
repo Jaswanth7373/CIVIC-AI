@@ -3,7 +3,7 @@
  * table as the sidebar), matching a typed query against them, and the per-user list of recently opened items
  * (localStorage, through utils/storage, which already survives private mode and blocked storage).
  */
-import { NAVIGATION } from '@/components/layout/navigation'
+import { rolePages } from '@/components/layout/navigation'
 import { storage } from '@/utils/storage'
 
 /** How many recently opened pages / complaints the palette remembers per user. */
@@ -37,17 +37,22 @@ export function shortcutLabel() {
 
 /** The pages of `role` as palette commands: `{ id, kind: 'page', label, sub, to, icon, keywords }`. */
 export function pageCommands(role) {
-  return (NAVIGATION[role] ?? []).flatMap((group) =>
-    group.items.map((item) => ({
-      id: `page:${item.to}`,
+  // Every page, including tabs, "More" and the top-bar pages: the palette is how power users jump anywhere.
+  return rolePages(role).map(({ page, item, group }) => {
+    const section = item && item !== page ? item.label : group
+    const [path] = page.to.split('?')
+    return {
+      id: `page:${page.to}`,
       kind: 'page',
-      label: item.label,
-      sub: group.label ?? null,
-      to: item.to,
-      icon: item.icon,
-      keywords: [group.label, PAGE_KEYWORDS[item.to.split('/').pop()]].filter(Boolean).join(' '),
-    })),
-  )
+      label: page.label,
+      sub: section ?? null,
+      to: page.to,
+      icon: page.icon,
+      keywords: [section, PAGE_KEYWORDS[path.split('/').pop()], page.to.includes('view=map') ? 'map pins' : null]
+        .filter(Boolean)
+        .join(' '),
+    }
+  })
 }
 
 function normalise(text) {
