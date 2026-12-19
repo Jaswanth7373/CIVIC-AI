@@ -183,28 +183,26 @@ export default function OfficerManagement() {
     />
   )
 
+  // Content diet (redesign phase 5): five columns - the department and zone sit under the officer, the average
+  // time under the resolved count, the actions menu next to the availability switch. Every sort is kept.
   const columns = [
     {
       key: 'officer',
       header: 'Officer',
       sortable: true,
       sortKey: 'user__first_name',
-      className: 'max-w-64',
+      className: 'max-w-72',
       render: (row) => (
-        <PersonCell
-          name={officerName(row)}
-          avatar={row.user?.avatar}
-          secondary={[row.employee_id, row.designation].filter(Boolean).join(', ') || row.user?.email}
-        />
-      ),
-    },
-    {
-      key: 'department',
-      header: 'Department',
-      render: (row) => (
-        <div className="flex flex-col items-start gap-1">
-          <DepartmentBadge department={row.department} size="sm" emptyLabel="No department" />
-          {row.zone ? <span className="max-w-48 truncate text-xs text-ink-3" title={row.zone}>{row.zone}</span> : null}
+        <div className="min-w-0">
+          <PersonCell
+            name={officerName(row)}
+            avatar={row.user?.avatar}
+            secondary={[row.employee_id, row.designation].filter(Boolean).join(', ') || row.user?.email}
+          />
+          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <DepartmentBadge department={row.department} size="sm" emptyLabel="No department" />
+            {row.zone ? <span className="max-w-48 truncate text-xs text-ink-3" title={row.zone}>{row.zone}</span> : null}
+          </div>
         </div>
       ),
     },
@@ -223,14 +221,14 @@ export default function OfficerManagement() {
       align: 'right',
       sortable: true,
       sortKey: 'stat_resolved_count',
-      render: (row) => <span className="font-semibold tabular">{formatNumber(row.resolved_count ?? 0)}</span>,
-    },
-    {
-      key: 'time',
-      header: 'Avg. time',
-      align: 'right',
-      hideOnMobile: true,
-      render: (row) => <span className="whitespace-nowrap tabular">{formatHours(row.avg_resolution_hours)}</span>,
+      render: (row) => (
+        <span className="whitespace-nowrap">
+          <span className="block font-semibold tabular">{formatNumber(row.resolved_count ?? 0)}</span>
+          <span className="block text-xs text-ink-3 tabular" title="Average resolution time">
+            {formatHours(row.avg_resolution_hours)} avg.
+          </span>
+        </span>
+      ),
     },
     {
       key: 'rating',
@@ -243,25 +241,24 @@ export default function OfficerManagement() {
     {
       key: 'available',
       header: 'Available',
-      render: (row) =>
-        row.user?.is_active === false ? (
-          <Badge tone="neutral" size="sm" dot>
-            Deactivated
-          </Badge>
-        ) : (
-          <Switch
-            checked={Boolean(row.is_available)}
-            disabled={pendingId === row.id}
-            onCheckedChange={(checked) => toggleAvailability(row, checked)}
-            aria-label={`${officerName(row)} available for new assignments`}
-          />
-        ),
-    },
-    {
-      key: 'actions',
-      header: <span className="sr-only">Actions</span>,
       align: 'right',
-      render: actionsMenu,
+      render: (row) => (
+        <div className="flex items-center justify-end gap-2">
+          {row.user?.is_active === false ? (
+            <Badge tone="neutral" size="sm" dot>
+              Deactivated
+            </Badge>
+          ) : (
+            <Switch
+              checked={Boolean(row.is_available)}
+              disabled={pendingId === row.id}
+              onCheckedChange={(checked) => toggleAvailability(row, checked)}
+              aria-label={`${officerName(row)} available for new assignments`}
+            />
+          )}
+          {actionsMenu(row)}
+        </div>
+      ),
     },
   ]
 

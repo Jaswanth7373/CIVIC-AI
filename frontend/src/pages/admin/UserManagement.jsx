@@ -128,6 +128,8 @@ export default function UserManagement() {
     }
   }
 
+  // Content diet (redesign phase 5): five columns - the account status under the role, civic points under the
+  // complaint count, the last sign-in under the join date (phone stays in the details drawer).
   const columns = [
     {
       key: 'name',
@@ -137,12 +139,15 @@ export default function UserManagement() {
       className: 'max-w-72',
       render: (row) => <PersonCell name={row.full_name || row.email} avatar={row.avatar} secondary={row.email} />,
     },
-    { key: 'role', header: 'Role', render: (row) => <RoleBadge role={row.role} /> },
     {
-      key: 'phone',
-      header: 'Phone',
-      hideOnMobile: true,
-      render: (row) => (row.phone ? <span className="whitespace-nowrap tabular">{row.phone}</span> : <span className="text-ink-3">—</span>),
+      key: 'role',
+      header: 'Role',
+      render: (row) => (
+        <div className="flex flex-col items-start gap-1">
+          <RoleBadge role={row.role} />
+          <ActiveBadge active={row.is_active} />
+        </div>
+      ),
     },
     {
       key: 'complaints',
@@ -154,16 +159,11 @@ export default function UserManagement() {
         <span className="whitespace-nowrap">
           <span className="font-semibold tabular">{formatNumber(row.complaint_count ?? 0)}</span>
           <span className="block text-[11px] text-ink-3">{row.role === 'officer' ? 'assigned' : 'reported'}</span>
+          {row.role === 'citizen' ? (
+            <span className="block text-[11px] text-ink-3 tabular">{formatNumber(row.civic_points ?? 0)} civic points</span>
+          ) : null}
         </span>
       ),
-    },
-    {
-      key: 'points',
-      header: 'Civic points',
-      align: 'right',
-      hideOnMobile: true,
-      render: (row) =>
-        row.role === 'citizen' ? <span className="font-semibold tabular">{formatNumber(row.civic_points ?? 0)}</span> : <span className="text-ink-3">—</span>,
     },
     {
       key: 'joined',
@@ -172,27 +172,25 @@ export default function UserManagement() {
       sortKey: 'date_joined',
       hideOnMobile: true,
       render: (row) => (
-        <time dateTime={row.date_joined} className="whitespace-nowrap tabular">
-          {formatDate(row.date_joined)}
-        </time>
+        <span className="whitespace-nowrap">
+          <time dateTime={row.date_joined} className="block tabular">
+            {formatDate(row.date_joined)}
+          </time>
+          <span className="block text-xs text-ink-3">
+            {row.last_login ? (
+              <>
+                Signed in{' '}
+                <time dateTime={row.last_login} title={formatDateTime(row.last_login)}>
+                  {timeAgo(row.last_login)}
+                </time>
+              </>
+            ) : (
+              'Never signed in'
+            )}
+          </span>
+        </span>
       ),
     },
-    {
-      key: 'login',
-      header: 'Last sign-in',
-      sortable: true,
-      sortKey: 'last_login',
-      hideOnMobile: true,
-      render: (row) =>
-        row.last_login ? (
-          <time dateTime={row.last_login} title={formatDateTime(row.last_login)} className="whitespace-nowrap text-ink-2">
-            {timeAgo(row.last_login)}
-          </time>
-        ) : (
-          <span className="text-ink-3">Never</span>
-        ),
-    },
-    { key: 'status', header: 'Status', render: (row) => <ActiveBadge active={row.is_active} /> },
     {
       key: 'actions',
       header: <span className="sr-only">Actions</span>,

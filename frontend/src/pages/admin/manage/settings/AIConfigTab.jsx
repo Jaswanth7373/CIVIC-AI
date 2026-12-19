@@ -6,13 +6,15 @@
  * open complaint with the new weights and reports `recalculated` / `recalculation_failed`. Changes are
  * audit-logged with the old and new values. The form keeps a dirty state against the saved configuration,
  * offers "Discard changes", and shows the weights as a live 100-point stacked bar and the level thresholds as
- * a zone scale in the level colours.
+ * a zone scale in the level colours. The other sections sit under "Advanced settings" (closed unless one of
+ * their fields has an error).
  */
-import { RotateCcw, Save, Sigma } from 'lucide-react'
+import { RotateCcw, Save, Settings2, Sigma } from 'lucide-react'
 import { useState } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { FormField } from '@/components/ui/FormField'
 import { Input } from '@/components/ui/Input'
@@ -106,6 +108,7 @@ function ConfigForm({ config, onSaved }) {
   const errors = { ...validateConfig(values), ...serverErrors }
   const dirty = changedKeys(values, config)
   const valid = Object.keys(validateConfig(values)).length === 0
+  const advancedError = CONFIG_SECTIONS.some((section) => section.fields.some((field) => errors[field.key]))
 
   const change = (key, value) => {
     setValues((current) => ({ ...current, [key]: value }))
@@ -202,29 +205,37 @@ function ConfigForm({ config, onSaved }) {
         </CardBody>
       </Card>
 
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        {CONFIG_SECTIONS.map((section) => (
-          <Card key={section.id} className={cn(section.id === 'duplicates' && 'xl:row-span-2')}>
-            <CardHeader title={section.title} description={section.description} />
-            <CardBody className="grid gap-4 sm:grid-cols-2">
-              {section.fields.map((field) =>
-                field.kind === 'boolean' ? (
-                  <Switch
-                    key={field.key}
-                    checked={Boolean(values[field.key])}
-                    onCheckedChange={(checked) => change(field.key, checked)}
-                    label={field.label}
-                    description={field.hint}
-                    className="sm:col-span-2"
-                  />
-                ) : (
-                  <NumberInput key={field.key} field={field} value={values[field.key]} onChange={change} error={errors[field.key]} />
-                ),
-              )}
-            </CardBody>
-          </Card>
-        ))}
-      </div>
+      {/* Content diet: the fine-tuning sections sit closed under "Advanced settings"; an error inside opens them. */}
+      <Disclosure
+        title="Advanced settings"
+        icon={Settings2}
+        description="Multimodal fusion, duplicate detection, hotspots, resolution verification and automation."
+        defaultOpen={advancedError}
+      >
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+          {CONFIG_SECTIONS.map((section) => (
+            <Card key={section.id} className={cn(section.id === 'duplicates' && 'xl:row-span-2')}>
+              <CardHeader title={section.title} description={section.description} />
+              <CardBody className="grid gap-4 sm:grid-cols-2">
+                {section.fields.map((field) =>
+                  field.kind === 'boolean' ? (
+                    <Switch
+                      key={field.key}
+                      checked={Boolean(values[field.key])}
+                      onCheckedChange={(checked) => change(field.key, checked)}
+                      label={field.label}
+                      description={field.hint}
+                      className="sm:col-span-2"
+                    />
+                  ) : (
+                    <NumberInput key={field.key} field={field} value={values[field.key]} onChange={change} error={errors[field.key]} />
+                  ),
+                )}
+              </CardBody>
+            </Card>
+          ))}
+        </div>
+      </Disclosure>
 
       <div
         className={cn(

@@ -136,7 +136,7 @@ export function OfficerComplaintTable({
       render: (row) => (
         <div className="flex flex-col items-start gap-1">
           <PriorityBadge level={row.priority_level} score={row.priority_score} size="sm" />
-          <SeverityBadge severity={row.severity} size="sm" />
+          <SeverityBadge severity={row.severity} size="sm" withLabel className="whitespace-nowrap" />
         </div>
       ),
     },

@@ -14,14 +14,11 @@
  * "Run checks now" runs the SLA breach check and the hotspot scan immediately; while it runs, the AI scan band
  * sweeps the key figures and the City pulse.
  *
- * First screen: the command band - a night panel (dark in both themes) whose large figures are what needs
- * action now (open critical complaints, complaints past their SLA, pending complaints, each a deep link to the
- * list behind it), with the whole picture (total, in progress, resolved, resolution time, rating) as compact
- * readouts beside them. Then (desktop) where complaints concentrate (City pulse), how activity moves (trend)
- * next to what the hotspot scan flagged, what needs action now (critical complaints), then what and who
- * (categories, departments), the lifecycle and how serious it is, and how fast and how well it was resolved.
- * Phones lead with action: key figures, critical complaints, hotspot alerts, City pulse, trend - and the
- * eight distribution charts wait behind "More analytics".
+ * First screen (content diet, redesign phase 5): the command band - a night panel (dark in both themes) whose
+ * ONE large figure is what needs action now (open critical complaints past their deadline, counted by the
+ * complaint list with the same filters as its deep link), with three supporting figures (critical open, past
+ * deadline, resolved); then where complaints concentrate (City pulse, 3D or map) and how activity moves (trend).
+ * The hotspot alerts, the recent critical list and the eight distribution charts wait behind "More analytics".
  *
  * Coming back: the responses are cached per filter (stale-while-revalidate, useCachedApi), so a return to the
  * dashboard paints the last figures at once and refreshes them silently; the entrances (scan pass and
@@ -38,15 +35,12 @@ import {
   CircleCheck,
   ClipboardList,
   ClockAlert,
-  Construction,
   FileText,
   Hourglass,
   MapPin,
   RefreshCw,
   ScanSearch,
   Siren,
-  Star,
-  Timer,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
@@ -72,6 +66,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useToast } from '@/hooks/useToast'
 import { analyticsService } from '@/services/analyticsService'
+import { complaintService } from '@/services/complaintService'
 import { cn } from '@/utils/cn'
 import { LEVEL_META, STATUS_META } from '@/utils/constants'
 import { getErrorMessage } from '@/utils/errors'
@@ -96,7 +91,6 @@ import { KpiStrip } from './insights/KpiStrip'
 import { LevelCounts } from './insights/LevelCounts'
 import { PanelUnavailable } from './insights/PanelUnavailable'
 import { SegmentedControl } from './insights/SegmentedControl'
-import { SplitBar } from './insights/SplitBar'
 import { useCachedApi, useSessionIntro } from './insights/useCachedApi'
 import { useInsightFilters, useReferenceData } from './insights/useInsightFilters'
 import '@/styles/admin.css'
@@ -107,9 +101,6 @@ const PERIODS = [
   { value: 'week', label: 'Week', days: 182, adjective: 'Weekly' },
   { value: 'month', label: 'Month', days: 365, adjective: 'Monthly' },
 ]
-
-/** Average rating with one decimal ("3.9"), also while it counts up. */
-const ratingText = (value) => Number(value).toFixed(1)
 
 /**
  * "Complaint" cell of the critical list: number, title (up to two lines) and the area underneath, instead of a
@@ -140,7 +131,7 @@ const CRITICAL_COMPLAINT_COLUMN = {
   },
 }
 
-const CRITICAL_COLUMNS = [CRITICAL_COMPLAINT_COLUMN, 'category', 'priority', 'officer', 'sla', 'action']
+const CRITICAL_COLUMNS = [CRITICAL_COMPLAINT_COLUMN, 'priority', 'officer', 'sla', 'action']
 
 /** Alerts carry their dominant category; the department filter follows the category's routing. */
 function filterAlerts(alerts, params, categories) {
@@ -155,38 +146,6 @@ function filterAlerts(alerts, params, categories) {
     if (params.department && String(departmentOf.get(category?.id) ?? '') !== String(params.department)) return false
     return true
   })
-}
-
-/** Complaints outside the pending / in progress / resolved groups (rejected or withdrawn). */
-function rejectedOf(totals) {
-  const total = Number(totals?.total) || 0
-  return Math.max(0, total - (totals?.pending ?? 0) - (totals?.in_progress ?? 0) - (Number(totals?.resolved) || 0))
-}
-
-/**
- * Thin 100% bar under the total: the share of pending / in progress / resolved / rejected complaints, in the
- * same colours as the department chart (the readouts next to it carry the numbers). `mode` is the surface it
- * sits on - 'dark' in the command band, whatever the page theme.
- */
-function StatusGroupBar({ totals, mode }) {
-  const total = Number(totals?.total) || 0
-  if (!total) return null
-  const resolvedCount = Number(totals.resolved) || 0
-  const rejected = rejectedOf(totals)
-  return (
-    <SplitBar
-      size="sm"
-      legend={false}
-      label="Complaints by status group"
-      className="mb-2 max-w-80"
-      segments={[
-        { key: 'pending', label: 'Pending', value: totals.pending, color: markColor(STATUS_META.assigned.color, mode) },
-        { key: 'in_progress', label: 'In progress', value: totals.in_progress, color: STATUS_META.in_progress.color },
-        { key: 'resolved', label: 'Resolved', value: resolvedCount, color: markColor(STATUS_META.resolved.color, mode) },
-        { key: 'rejected', label: 'Rejected', value: rejected, color: STATUS_META.rejected.color },
-      ]}
-    />
-  )
 }
 
 /**
@@ -256,7 +215,6 @@ export default function AdminDashboard() {
   const toast = useToast()
   const theme = useChartTheme()
   const wide = useMediaQuery(BREAKPOINTS.sm)
-  const phone = !useMediaQuery(BREAKPOINTS.md)
   // Entrances (scan pass, count-ups, panel rises, chart draws) play on the first visit of the session only.
   const intro = useSessionIntro('admin-dashboard')
   const { filters, params, setFilters, reset, activeCount } = useInsightFilters()
@@ -278,6 +236,12 @@ export default function AdminDashboard() {
   const sentiment = useCachedApi('sentiment', () => analyticsService.sentiment(params), [params])
   const hotspots = useCachedApi('hotspots', () => analyticsService.hotspots(params), [params])
   const alerts = useCachedApi('alerts', () => analyticsService.alerts(), [])
+  // The main number: the complaint list's own count for the same filters as its deep link (no new endpoint).
+  const criticalOverdue = useCachedApi(
+    'critical-overdue',
+    () => complaintService.list({ ...params, priority_level: 'critical', is_overdue: 'true', page_size: 1 }),
+    [params],
+  )
   const requests = [
     { api: overview, part: 'key figures' },
     { api: categories, part: 'categories' },
@@ -286,6 +250,7 @@ export default function AdminDashboard() {
     { api: sentiment, part: 'sentiment' },
     { api: hotspots, part: 'hotspots' },
     { api: alerts, part: 'hotspot alerts' },
+    { api: criticalOverdue, part: 'the critical count' },
   ]
 
   const data = overview.data
@@ -349,63 +314,37 @@ export default function AdminDashboard() {
   const quiet = (api) => outage && Boolean(api.error) && !api.data
 
   /* ---- derived chart data ------------------------------------------------------------------------------ */
+  // Content diet (redesign phase 5): ONE main number - open critical complaints past their deadline - and three
+  // supporting figures. Total, average resolution time and rating live under Reports.
   const kpis = [
-    // What needs action now: the large figures that lead the command band.
+    {
+      key: 'critical_overdue',
+      label: 'Critical and past deadline',
+      value: criticalOverdue.data?.count,
+      icon: ClockAlert,
+      tone: 'red',
+      primary: true,
+      alert: (criticalOverdue.data?.count ?? 0) > 0,
+      hint: 'Open critical complaints beyond their resolution deadline: assign these first',
+      to: complaintsHref(params, { priority_level: 'critical', is_overdue: 'true' }),
+    },
     {
       key: 'critical',
-      label: 'Critical',
+      label: 'Critical open',
       value: totals?.critical,
       icon: Siren,
       tone: 'red',
-      primary: true,
-      alert: (totals?.critical ?? 0) > 0,
       hint: 'Open with critical priority',
       to: complaintsHref(params, { priority_level: 'critical', status: STATUS_GROUP_PARAM.open }),
     },
     {
       key: 'overdue',
-      label: 'Past SLA',
+      label: 'Past deadline',
       value: totals?.overdue,
-      icon: ClockAlert,
-      tone: 'orange',
-      primary: true,
-      alert: (totals?.overdue ?? 0) > 0,
-      hint: 'Open beyond their resolution deadline',
-      to: complaintsHref(params, { is_overdue: 'true' }),
-    },
-    {
-      key: 'pending',
-      label: 'Pending',
-      value: totals?.pending,
       icon: Hourglass,
-      tone: 'blue',
-      primary: true,
-      alert: (totals?.pending ?? 0) > 0,
-      hint: 'Submitted, assigned or reopened',
-      to: complaintsHref(params, { status: STATUS_GROUP_PARAM.pending }),
-    },
-    // The whole picture: compact readouts.
-    {
-      key: 'total',
-      label: 'Total complaints',
-      value: totals?.total,
-      icon: ClipboardList,
-      hint: totals ? (
-        <>
-          <StatusGroupBar totals={totals} mode="dark" />
-          {`${formatNumber(totals.reopened ?? 0)} reopened, ${formatNumber(rejectedOf(totals))} rejected`}
-        </>
-      ) : null,
-      to: complaintsHref(params),
-    },
-    {
-      key: 'in_progress',
-      label: 'In progress',
-      value: totals?.in_progress,
-      icon: Construction,
-      tone: 'yellow',
-      hint: 'Accepted or work under way',
-      to: complaintsHref(params, { status: STATUS_GROUP_PARAM.in_progress }),
+      tone: 'orange',
+      hint: 'Open beyond their deadline',
+      to: complaintsHref(params, { is_overdue: 'true' }),
     },
     {
       key: 'resolved',
@@ -415,33 +354,6 @@ export default function AdminDashboard() {
       tone: 'green',
       hint: total ? `${formatPct((totals.resolved / total) * 100)} of all complaints` : 'Resolved, verified or closed',
       to: complaintsHref(params, { status: STATUS_GROUP_PARAM.resolved }),
-    },
-    {
-      key: 'resolution',
-      label: 'Average resolution time',
-      value: data ? (data.avg_resolution_hours ? Number(data.avg_resolution_hours) : '—') : null,
-      format: formatHours,
-      icon: Timer,
-      hint: data
-        ? data.avg_resolution_hours
-          ? `${formatPct(data.sla_compliance)} resolved within SLA`
-          : 'Nothing resolved yet'
-        : null,
-    },
-    {
-      key: 'rating',
-      label: 'Average rating',
-      value: data ? (Number(data.avg_rating) ? Number(data.avg_rating) : '—') : null,
-      format: ratingText,
-      unit: data?.avg_rating ? '/ 5' : null,
-      icon: Star,
-      tone: 'yellow',
-      hint: data
-        ? data.feedback_count
-          ? `${formatPct(data.satisfaction_rate)} satisfied, ${countLabel(data.feedback_count, 'rating')}`
-          : 'No ratings yet'
-        : null,
-      to: withFilters('/admin/feedback', params),
     },
   ]
 
@@ -893,7 +805,7 @@ export default function AdminDashboard() {
                     variant="command"
                     heading="Needs action now"
                     items={kpis}
-                    loading={overview.loading && !data}
+                    loading={(overview.loading && !data) || (criticalOverdue.loading && !criticalOverdue.data)}
                     error={data ? null : overview.error}
                     onRetry={overview.refetch}
                     scanning={running}
@@ -916,14 +828,18 @@ export default function AdminDashboard() {
                       ) : null
                     }
                   />
-                ) : phone ? (
-                  // Phones: what needs action first - the critical list, the alerts - then where, then when.
+                ) : (
+                  // Content diet: the live 3D / map view and one trend chart; the hotspot alerts, the critical list
+                  // and the eight distribution charts wait behind one disclosure.
                   <>
-                    <PanelRow rise={intro} className="mt-4" items={[{ key: 'critical', node: criticalPanel }]} />
-                    <PanelRow rise={intro} className="mt-4 flex flex-col" items={[{ key: 'alerts', className: 'flex flex-col', node: alertsPanel }]} />
-                    <PanelRow rise={intro} className="mt-4" items={[{ key: 'pulse', node: pulsePanel }]} />
-                    <PanelRow rise={intro} className="mt-4 flex flex-col" items={[{ key: 'trend', className: 'flex flex-col', node: trendPanel }]} />
-                    {/* The eight distribution charts wait behind one disclosure, so the phone page stays short. */}
+                    <PanelRow
+                      rise={intro}
+                      className="mt-4 grid gap-4 2xl:grid-cols-2"
+                      items={[
+                        { key: 'pulse', className: 'min-w-0', node: pulsePanel },
+                        { key: 'trend', className: 'flex min-w-0 flex-col', node: trendPanel },
+                      ]}
+                    />
                     <Button
                       variant="outline"
                       className="mt-4 w-full [&[aria-expanded=true]_svg:last-child]:rotate-180"
@@ -932,25 +848,23 @@ export default function AdminDashboard() {
                       aria-controls="dashboard-more-analytics"
                       onClick={() => setMoreOpen((open) => !open)}
                     >
-                      More analytics
+                      {moreOpen ? 'Fewer analytics' : 'More analytics: alerts, critical list, distributions'}
                     </Button>
                     <div id="dashboard-more-analytics" hidden={!moreOpen}>
-                      {moreOpen ? analyticsRows : null}
+                      {moreOpen ? (
+                        <>
+                          <PanelRow
+                            rise={false}
+                            className="mt-4 grid gap-4 xl:grid-cols-12"
+                            items={[
+                              { key: 'critical', className: 'min-w-0 xl:col-span-8', node: criticalPanel },
+                              { key: 'alerts', className: 'flex min-w-0 flex-col xl:col-span-4', node: alertsPanel },
+                            ]}
+                          />
+                          {analyticsRows}
+                        </>
+                      ) : null}
                     </div>
-                  </>
-                ) : (
-                  <>
-                    <PanelRow rise={intro} className="mt-4" items={[{ key: 'pulse', node: pulsePanel }]} />
-                    <PanelRow
-                      rise={intro}
-                      className="mt-4 grid gap-4 xl:grid-cols-12"
-                      items={[
-                        { key: 'trend', className: 'flex min-w-0 flex-col xl:col-span-8', node: trendPanel },
-                        { key: 'alerts', className: 'flex min-w-0 flex-col xl:col-span-4', node: alertsPanel },
-                      ]}
-                    />
-                    <PanelRow rise={intro} className="mt-4" items={[{ key: 'critical', node: criticalPanel }]} />
-                    {analyticsRows}
                   </>
                 )}
               </>

@@ -111,6 +111,8 @@ export function DepartmentsTab() {
     />
   )
 
+  // Content diet (redesign phase 5): five columns - the status beside the code, the officer and category counts
+  // under the complaint numbers.
   const columns = [
     {
       key: 'name',
@@ -120,7 +122,12 @@ export function DepartmentsTab() {
           <IconPlate icon={row.icon} color={row.color} />
           <span className="min-w-0">
             <span className="block truncate font-semibold text-ink">{row.name}</span>
-            <span className="block text-xs text-ink-3 tabular">{row.code}</span>
+            <span className="flex items-center gap-1.5 text-xs text-ink-3 tabular">
+              {row.code}
+              <Badge tone={row.is_active ? 'green' : 'neutral'} size="sm" dot>
+                {row.is_active ? 'Active' : 'Inactive'}
+              </Badge>
+            </span>
           </span>
         </span>
       ),
@@ -136,14 +143,6 @@ export function DepartmentsTab() {
       ),
     },
     { key: 'contacts', header: 'Contacts', hideOnMobile: true, className: 'max-w-56', render: (row) => <Contacts department={row} /> },
-    { key: 'officers', header: 'Officers', align: 'right', render: (row) => <span className="font-semibold tabular">{formatNumber(row.officer_count)}</span> },
-    {
-      key: 'categories',
-      header: 'Categories',
-      align: 'right',
-      hideOnMobile: true,
-      render: (row) => <span className="font-semibold tabular">{formatNumber(row.category_count)}</span>,
-    },
     {
       key: 'complaints',
       header: 'Open / total',
@@ -152,16 +151,10 @@ export function DepartmentsTab() {
         <span className="whitespace-nowrap tabular">
           <span className="font-semibold text-ink">{formatNumber(row.open_complaints)}</span>
           <span className="text-ink-3"> / {formatNumber(row.total_complaints)}</span>
+          <span className="block text-xs text-ink-3">
+            {formatNumber(row.officer_count)} officers, {formatNumber(row.category_count)} categories
+          </span>
         </span>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (row) => (
-        <Badge tone={row.is_active ? 'green' : 'neutral'} size="sm" dot>
-          {row.is_active ? 'Active' : 'Inactive'}
-        </Badge>
       ),
     },
     {

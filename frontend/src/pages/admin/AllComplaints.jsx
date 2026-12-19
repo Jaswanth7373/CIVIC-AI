@@ -8,9 +8,9 @@
  *   sort order (ComplaintFilters), plus the assigned officer.
  * - Quick chips: Critical / Unassigned / Overdue / Duplicates / Needs review, each with the live number of
  *   complaints it would show together with the other active filters (one `page_size=1` count per chip).
- * - Table: number + title, category + department, officer, priority gauge, severity, status + SLA, reported
- *   (ten fields in seven columns so a row fits a 1440 px screen); priority, severity and date sort on the
- *   server (`ordering`); rows open /admin/complaints/:id. Phones get complaint cards.
+ * - Table, five columns: number + title + reported, category + department, officer, priority gauge + severity,
+ *   status + SLA; priority sorts from its header, every order (date, severity...) from the sort control
+ *   (`ordering` on the server); rows open /admin/complaints/:id. Phones get complaint cards.
  * - Map: the same filters on GET /complaints/map/ (lazy-loaded Leaflet panel).
  */
 import { ClipboardList, List, Map as MapIcon, SearchX } from 'lucide-react'
@@ -22,6 +22,7 @@ import {
   ComplaintTable,
   DepartmentBadge,
   PriorityMeter,
+  SeverityBadge,
   SLAIndicator,
   StatusBadge,
   useComplaintFilters,
@@ -31,6 +32,7 @@ import { useApi } from '@/hooks/useApi'
 import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { categoryService, complaintService, departmentService, officerService, userService } from '@/services'
 import { COMPLAINT_ORDERING_OPTIONS, LEVEL_META } from '@/utils/constants'
+import { formatDateTime, timeAgo } from '@/utils/format'
 import { FilterChip, ListPagination, SegmentedControl, SummaryLine } from './manage/shared/Controls'
 import { OfficerSelect } from './manage/shared/OfficerSelect'
 import { compactParams, omitKeys, toList } from './manage/shared/listUtils'
@@ -46,7 +48,7 @@ const VIEW_OPTIONS = [
   { value: 'map', label: 'Map', icon: MapIcon },
 ]
 
-/** Priority column: the segmented 0-100 gauge plus the score and level in words. */
+/** Priority column: the segmented 0-100 gauge, the score and level in words, and the AI severity under it. */
 function PriorityCell({ complaint }) {
   const meta = LEVEL_META[complaint.priority_level]
   const hasScore = complaint.priority_score !== null && complaint.priority_score !== undefined
@@ -57,13 +59,15 @@ function PriorityCell({ complaint }) {
         <span className="font-bold text-ink tabular">{hasScore ? Math.round(complaint.priority_score) : '—'}</span>
         <span className="text-ink-3">{meta?.label ?? 'Not scored'}</span>
       </p>
+      <SeverityBadge severity={complaint.severity} size="sm" withLabel className="mt-1 whitespace-nowrap" />
     </div>
   )
 }
 
 /*
- * Ten fields in seven columns, so the whole row fits a 1440 px screen next to the sidebar: the department sits
- * under the category, the SLA countdown under the status (narrower screens scroll inside the table).
+ * Ten fields in five columns (content diet, redesign phase 5): the reported date sits under the title, the
+ * department under the category, the severity under the priority and the SLA countdown under the status.
+ * Sorting by date or severity stays in the filter bar's sort control.
  */
 const TABLE_COLUMNS = [
   {
@@ -71,10 +75,16 @@ const TABLE_COLUMNS = [
     header: 'Complaint',
     // The width cap sits on the inner block: browsers ignore max-width on table cells in automatic layout.
     render: (row) => (
-      <div className="min-w-0 max-w-60">
+      <div className="min-w-0 max-w-80">
         <p className="text-xs font-semibold text-ink-3 tabular">{row.complaint_number}</p>
         <p className="line-clamp-2 font-semibold leading-snug text-ink" title={row.title}>
           {row.title || row.description}
+        </p>
+        <p className="mt-0.5 text-xs text-ink-3">
+          Reported{' '}
+          <time dateTime={row.created_at} title={formatDateTime(row.created_at)}>
+            {timeAgo(row.created_at)}
+          </time>
         </p>
       </div>
     ),
@@ -97,7 +107,6 @@ const TABLE_COLUMNS = [
     sortKey: 'priority_score',
     render: (row) => <PriorityCell complaint={row} />,
   },
-  'severity',
   {
     key: 'status',
     header: 'Status and SLA',
@@ -115,7 +124,6 @@ const TABLE_COLUMNS = [
       </div>
     ),
   },
-  'date',
 ]
 
 function MapFallback() {

@@ -112,6 +112,8 @@ export function CategoriesTab() {
     />
   )
 
+  // Content diet (redesign phase 5): five columns - the SLA under the routing, the base severity and safety
+  // weight under the AI terms.
   const columns = [
     {
       key: 'name',
@@ -142,37 +144,27 @@ export function CategoriesTab() {
           {row.secondary_department_detail ? (
             <span className="text-xs text-ink-3">then {row.secondary_department_detail.name}</span>
           ) : null}
+          <span className="text-xs text-ink-3 tabular" title={row.sla_hours != null ? 'Category override' : 'Department default'}>
+            SLA {formatHours(row.effective_sla_hours)}
+            {row.sla_hours != null ? ' (override)' : ''}
+          </span>
         </div>
       ),
     },
     {
-      key: 'weights',
-      header: 'Severity and safety',
+      key: 'ai',
+      header: 'AI and severity',
       hideOnMobile: true,
       render: (row) => (
-        <span className="block whitespace-nowrap text-xs">
-          <span className="block">
-            <span className="text-sm font-semibold text-ink tabular">{formatNumber(row.base_severity)}</span>
-            <span className="text-ink-3">/100 base severity</span>
-          </span>
-          <span className="block text-ink-3">
-            safety weight <span className="font-semibold text-ink-2 tabular">{formatNumber(row.public_safety_weight, { digits: 2 })}</span>
+        <span className="block text-xs">
+          <TermsCell category={row} />
+          <span className="mt-1 block whitespace-nowrap text-ink-3">
+            <span className="font-semibold text-ink-2 tabular">{formatNumber(row.base_severity)}</span>/100 base severity, safety{' '}
+            <span className="font-semibold text-ink-2 tabular">{formatNumber(row.public_safety_weight, { digits: 2 })}</span>
           </span>
         </span>
       ),
     },
-    {
-      key: 'sla',
-      header: 'SLA',
-      hideOnMobile: true,
-      render: (row) => (
-        <span className="whitespace-nowrap tabular">
-          {formatHours(row.effective_sla_hours)}
-          <span className="block text-xs text-ink-3">{row.sla_hours != null ? 'Category override' : 'Department default'}</span>
-        </span>
-      ),
-    },
-    { key: 'terms', header: 'AI terms', hideOnMobile: true, render: (row) => <TermsCell category={row} /> },
     { key: 'complaints', header: 'Complaints', align: 'right', render: (row) => <span className="font-semibold tabular">{formatNumber(row.complaint_count)}</span> },
     {
       key: 'actions',

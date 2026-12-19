@@ -21,7 +21,8 @@
  * - variant: 'board' (default) or 'command' - the operations "command band" of the admin dashboard: a night
  *   panel (dark in both themes, like the sidebar and the city at night) where the `primary` figures - what
  *   needs action now - are large and lead, and the other figures are compact readouts beside them (xl) or
- *   under them. `heading` names the primary group.
+ *   under them. `heading` names the primary group. With exactly ONE primary figure the band is a wide headline
+ *   cell and its supporting figures beside it (lg) or in a row under it.
  * - className
  *
  * Motion: when the board is first seen, the AI scan - a band of road-marking light, the survey light of the 3D
@@ -99,6 +100,13 @@ const ALERT_TONES = {
 const COMMAND_GRID = 'grid-cols-6 xl:grid-cols-[repeat(3,minmax(0,1fr))_repeat(3,minmax(0,1.4fr))]'
 const COMMAND_PRIMARY = ['col-span-6 sm:col-span-2 xl:col-span-1 xl:row-span-2', 'col-span-3 sm:col-span-2 xl:col-span-1 xl:row-span-2']
 const COMMAND_SECONDARY = ['col-span-6 xl:col-span-2', 'col-span-3 xl:col-span-1']
+/*
+ * One headline figure (the admin dashboard after the content diet): it spans the band on phones with its
+ * supporting figures in a row of three under it; from lg it takes a wide first column and they sit beside it.
+ */
+const SOLO_GRID = 'grid-cols-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]'
+const SOLO_PRIMARY = 'col-span-3 lg:col-span-1'
+const SOLO_SECONDARY = 'col-span-1'
 
 /**
  * Grid layouts by cell count (class names written out in full for Tailwind's scanner). Cells stay at least
@@ -249,6 +257,7 @@ export function KpiStrip({
 }) {
   const visible = items.filter(Boolean)
   const command = variant === 'command'
+  const solo = command && visible.filter((item) => item.primary).length === 1
   const layout = LAYOUTS[visible.length] ?? LAYOUTS[4]
   const boardRef = useRef(null)
   const reduced = usePrefersReducedMotion()
@@ -325,7 +334,7 @@ export function KpiStrip({
       <ul
         aria-label={label}
         aria-busy={loading || undefined}
-        className={cn('-ml-px -mt-px grid', command ? COMMAND_GRID : layout.grid)}
+        className={cn('-ml-px -mt-px grid', solo ? SOLO_GRID : command ? COMMAND_GRID : layout.grid)}
       >
         {visible.map((item, index) => {
           const delay = delays[index] ?? 0
@@ -333,11 +342,11 @@ export function KpiStrip({
           let size = 'board'
           if (command) {
             if (item.primary) {
-              span = COMMAND_PRIMARY[Math.min(primaryIndex, 1)]
+              span = solo ? SOLO_PRIMARY : COMMAND_PRIMARY[Math.min(primaryIndex, 1)]
               primaryIndex += 1
               size = 'primary'
             } else {
-              span = COMMAND_SECONDARY[Math.min(secondaryIndex, 1)]
+              span = solo ? SOLO_SECONDARY : COMMAND_SECONDARY[Math.min(secondaryIndex, 1)]
               secondaryIndex += 1
               size = 'compact'
             }
