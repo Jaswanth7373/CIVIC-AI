@@ -1,20 +1,22 @@
 import { isValidElement } from 'react'
 import { Inbox } from 'lucide-react'
-import { EmptyRoadIllustration, Illustration } from '@/components/illustrations'
+import { Illustration } from '@/components/illustrations'
+import { CategoryObject } from '@/components/three/CategoryObject'
 import { cn } from '@/utils/cn'
 import { renderIcon } from '@/utils/icons'
 
 /**
  * Empty state that invites the next action ("No complaints yet" + "Report an issue").
  *
- * Illustration (cinematic plan 6.2): by default a small road-sign scene in the CivicAI signage language - an
- * empty road with a green guide sign that carries `icon` as its pictogram; `compact` states get just the sign on
- * its post. `illustration` picks another scene by name ('search', 'roadworks', 'detour', 'deadEnd', 'noEntry',
- * 'road'), takes any element, or `false` for the plain round icon chip of before. The scene is decorative; the
- * title and description carry the message.
+ * Art: by default a small 3D object from the street (a render of its procedural model, components/three
+ * CategoryObject) floating gently - `object` picks which ('other' - a traffic cone - unless the context has a
+ * better one: 'pothole', 'garbage', 'streetlight' ...). `illustration` still takes an older scene by name
+ * ('search', 'roadworks', ...), any element, or `false` for the plain round icon chip. The art is decorative;
+ * the title and description carry the message.
  *
  * @param {object} props
- * @param {import('react').ComponentType} [props.icon=Inbox] pictogram (on the sign, or in the chip)
+ * @param {import('react').ComponentType} [props.icon=Inbox] pictogram (in the chip, or on an older scene)
+ * @param {string} [props.object='other'] which 3D object to show (CategoryObject kind)
  * @param {string|import('react').ReactElement|false} [props.illustration] scene name, element, or false for the chip
  * @param {import('react').ReactNode} props.title
  * @param {import('react').ReactNode} [props.description]
@@ -26,6 +28,7 @@ import { renderIcon } from '@/utils/icons'
 export function EmptyState({
   icon,
   illustration,
+  object = 'other',
   title,
   description,
   action,
@@ -47,7 +50,7 @@ export function EmptyState({
   } else if (typeof illustration === 'string') {
     art = <Illustration name={illustration} icon={icon} size={size} className={compact ? 'mb-2' : 'mb-3'} />
   } else {
-    art = <EmptyRoadIllustration icon={icon ?? Inbox} size={size} className={compact ? 'mb-2' : 'mb-3'} />
+    art = <CategoryObject kind={object} size={compact ? 72 : 104} bob className={compact ? 'mb-2' : 'mb-3'} />
   }
 
   return (

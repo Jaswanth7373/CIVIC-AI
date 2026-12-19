@@ -11,13 +11,13 @@
  */
 import { ImagePlus, MapPin, Pencil, ScanLine, ScanSearch, ShieldCheck, Sun } from 'lucide-react'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
+import { CategoryPicker } from './CategoryPicker'
 import { LocationPicker } from '@/components/maps/LocationPicker'
 import { MiniMap } from '@/components/maps/MiniMap'
 import { Button } from '@/components/ui/Button'
 import { FileDropzone } from '@/components/ui/FileDropzone'
 import { FormField } from '@/components/ui/FormField'
 import { Input } from '@/components/ui/Input'
-import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
@@ -117,7 +117,6 @@ export function PhotoStep({
 
 export function DetailsStep({ form, errors, onField, suggestion, categories, onApplyCategory }) {
   const { t } = useI18n()
-  const categoryOptions = (categories ?? []).map((category) => ({ value: category.slug, label: category.name }))
   const nowValue = toLocalInputValue(new Date())
   return (
     <div className="space-y-5">
@@ -151,22 +150,16 @@ export function DetailsStep({ form, errors, onField, suggestion, categories, onA
       />
       <EmergencyBanner emergency={suggestion?.result?.emergency} />
 
+      <CategoryPicker
+        legend={t('Category')}
+        categories={categories}
+        value={form.category}
+        onChange={(slug) => onField('category', slug)}
+        error={errors.category}
+        hint="Your choice is a hint. The AI checks the photo and the description either way."
+      />
+
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField
-          label={t('Category')}
-          htmlFor="report-category"
-          optional
-          error={errors.category}
-          hint="Your choice is a hint. The AI checks the photo and the description either way."
-        >
-          <Select
-            id="report-category"
-            placeholder="Not sure, let the AI decide"
-            options={categoryOptions}
-            value={form.category}
-            onChange={(event) => onField('category', event.target.value)}
-          />
-        </FormField>
         <FormField
           label={t('When did you notice it?')}
           htmlFor="report-incident"

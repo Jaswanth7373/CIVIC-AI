@@ -30,6 +30,7 @@ import { analyticsService } from '@/services/analyticsService'
 import { cn } from '@/utils/cn'
 import { LINKED_NUMBER_COLUMN } from './components/complaintColumns'
 import { STATUS_GROUP_LINKS, trackingPath } from './components/complaintHelpers'
+import { AreaCard3D } from './components/AreaCard3D'
 import { ActiveComplaintPanel, CivicPointsPanel, FeedbackRequestsStrip, LatestUpdatesPanel } from './components/DashboardPanels'
 
 function describeTotals(totals) {
@@ -88,6 +89,7 @@ export default function CitizenDashboard() {
         description={describeTotals(totals)}
         loading={pending}
         sceneKey="citizen"
+        aside={failed ? null : <AreaCard3D complaints={data?.recent_complaints} />}
         actions={
           <>
             <Button size="lg" leftIcon={MapPinPlus} to="/citizen/report" className="w-full sm:w-auto">
