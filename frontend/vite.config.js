@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { prerenderShells } from './scripts/prerender/vitePlugin.js'
 
 const SW_BUILD_TOKEN = '__CIVICAI_BUILD_ID__'
 
@@ -102,7 +103,8 @@ const TUNNEL_HOSTS = ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngro
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), serviceWorkerVersion()],
+  // prerenderShells: phones first paint the public pages from a pre-rendered copy (docs/PERFORMANCE.md).
+  plugins: [react(), tailwindcss(), serviceWorkerVersion(), prerenderShells()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

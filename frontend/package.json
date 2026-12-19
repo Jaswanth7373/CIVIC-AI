@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "screenshots": "node e2e/screenshots.mjs",
+    "prerender": "node scripts/prerender/capture.mjs",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots"
   },

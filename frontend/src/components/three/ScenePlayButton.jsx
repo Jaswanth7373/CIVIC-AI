@@ -10,7 +10,7 @@ import { cn } from '@/utils/cn'
 export function ScenePlayButton({ state = 'idle', onPlay, className }) {
   const loading = state === 'loading'
   return (
-    <div className={cn('pointer-events-auto', className)} aria-live="polite">
+    <div className={cn('pointer-events-auto', className)} aria-live="polite" data-scene-play>
       {loading ? (
         <span className="glass inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-ink ring-1 ring-white/30 dark:ring-white/10">
           <Spinner size="sm" decorative />

@@ -1,5 +1,6 @@
 import { m as motion } from 'framer-motion'
-import { Fragment, useCallback, useRef } from 'react'
+import { Fragment, useCallback, useRef, useState } from 'react'
+import { isShellHandoff } from '@/shell/handoff'
 import { cn } from '@/utils/cn'
 import { useInViewOnce, usePrefersReducedMotion } from './hooks'
 import { DURATION, EASE } from './tokens'
@@ -39,11 +40,13 @@ export function MaskReveal({ as = 'span', visible: visibleProp, delay = 0, durat
     parentRef.current = node?.parentElement ?? null
   }, [])
   const reduced = usePrefersReducedMotion()
+  // Taking over from the page's pre-rendered first paint: the heading is already on screen there, so it stays.
+  const [handoff] = useState(isShellHandoff)
   const seen = useInViewOnce(parentRef, { amount: 'some', margin: '0px 0px -12% 0px' })
   const visible = visibleProp ?? seen
   const MotionTag = motionFor(as)
 
-  if (reduced) {
+  if (reduced || handoff) {
     const Tag = as
     return (
       <Tag className={cn('inline-block', className)} {...props}>

@@ -29,6 +29,7 @@ import { RealtimeProvider } from '@/context/RealtimeContext'
 import { I18nProvider } from '@/context/I18nContext'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { ToastProvider } from '@/context/ToastContext'
+import { PUBLIC_PAGES } from '@/routes/publicPages'
 import { setNavigator } from '@/services/api'
 import { STORAGE_KEYS, storage } from '@/utils/storage'
 
@@ -48,12 +49,13 @@ const loadDashboardLayout = () => import('@/components/layout/DashboardLayout')
 const DashboardLayout = lazy(loadDashboardLayout)
 if (storage.get(STORAGE_KEYS.refreshToken) || storage.get(STORAGE_KEYS.accessToken)) loadDashboardLayout()
 
-const LandingPage = lazy(() => import('@/pages/public/LandingPage'))
-const AboutPage = lazy(() => import('@/pages/public/AboutPage'))
-const HowItWorksPage = lazy(() => import('@/pages/public/HowItWorksPage'))
-const ContactPage = lazy(() => import('@/pages/public/ContactPage'))
-const LoginPage = lazy(() => import('@/pages/public/LoginPage'))
-const RegisterPage = lazy(() => import('@/pages/public/RegisterPage'))
+// Preloadable: main.jsx loads the current one before taking over from its pre-rendered first paint.
+const LandingPage = PUBLIC_PAGES['/']
+const AboutPage = PUBLIC_PAGES['/about']
+const HowItWorksPage = PUBLIC_PAGES['/how-it-works']
+const ContactPage = PUBLIC_PAGES['/contact']
+const LoginPage = PUBLIC_PAGES['/login']
+const RegisterPage = PUBLIC_PAGES['/register']
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'))
 const UnauthorizedPage = lazy(() => import('@/pages/public/UnauthorizedPage'))
 

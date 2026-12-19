@@ -103,7 +103,8 @@ Measured on this project's dev laptop (6 cores, 8 GB, integrated GPU, Edge/Chrom
 - Lighthouse desktop preset, live 3D: the landing page scores 57 and login scores 64. Total blocking time is about
   2.5 s and 2.0 s, almost all of it evaluating three.js and starting R3F. LCP is 1.6 s and 1.3 s, because the still
   is the LCP and paints first. CLS is 0.
-- Lighthouse mobile (simulated), with "Play 3D" not tapped: the landing page scores 67 and login scores 75.
+- Lighthouse mobile (simulated), with "Play 3D" not tapped: the landing page scored 67 and login 75 before the
+  pre-rendered first paint; now 98 and 99 (median of 3). See [PERFORMANCE.md](PERFORMANCE.md).
 
 Not measured: real frame rate or heat on a low-end Android phone, iOS Safari (no Battery API, memory hidden, so the
 tier logic guesses generously), Firefox, and GPUs other than this laptop's. Treat the tier thresholds as starting

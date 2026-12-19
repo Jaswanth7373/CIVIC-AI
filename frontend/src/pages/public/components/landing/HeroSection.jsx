@@ -28,7 +28,7 @@ import { useReleaseScenes } from './useReleaseScenes'
 /** Entrance: a short rise with the house "enter" curve (CSS keyframes `hero-rise`; none with reduced motion). */
 const rise = (delay) => ({ '--rise-delay': `${delay}s` })
 
-export function HeroSection({ onTryOwn }) {
+export function HeroSection({ onTryOwn, onTryIntent }) {
   const { isAuthenticated, role, homePath } = useAuth()
   const canReport = !isAuthenticated || role === 'citizen'
   const sectionRef = useRef(null)
@@ -80,7 +80,16 @@ export function HeroSection({ onTryOwn }) {
               Explore Dashboard
             </Button>
           </div>
-          <Button variant="link" leftIcon={Camera} onClick={onTryOwn} className="hero-rise mt-5" style={rise(0.24)}>
+          <Button
+            variant="link"
+            leftIcon={Camera}
+            onClick={onTryOwn}
+            onPointerEnter={onTryIntent}
+            onPointerDown={onTryIntent}
+            onFocus={onTryIntent}
+            className="hero-rise mt-5"
+            style={rise(0.24)}
+          >
             Try the AI with a photo, no account needed
           </Button>
         </div>

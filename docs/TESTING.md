@@ -293,7 +293,12 @@ npm run lint      # ESLint over the whole project
 npm test          # Vitest unit tests (src/**/*.test.js(x))
 npm run build     # production build into dist\
 npm run test:visual   # Playwright visual regression of the public pages (needs the build above)
+npm run prerender -- --check   # are the phone first-paint copies of the public pages up to date? (needs the build)
 ```
+
+After changing a public page, take its phone first-paint copy again (`npm run prerender`, then build again); see
+[PERFORMANCE.md](PERFORMANCE.md). The visual tests compare the live page after hand-over, so they do not catch a
+stale copy.
 
 **Visual regression** (`frontend/e2e/visual.spec.js`, config in `frontend/playwright.config.js`). It covers the
 landing page, How it works, About, Contact, Log in, Register and the 404 page, at 1440 x 900 and at 412 x 915 (touch). The

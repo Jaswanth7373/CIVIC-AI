@@ -134,6 +134,12 @@
 
 /* The copy, the calls to action and the live figures rise into place. */
 
+/* Taking over from the pre-rendered first paint (src/shell/handoff.js): the copy already rose, React's must not. */
+html[data-shell-handoff] .hero-rise,
+html[data-shell-handoff] .hero-rise-text {
+  animation: none;
+}
+
 .hero-rise {
   animation: landing-rise 0.75s var(--ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) var(--rise-delay, 0s) backwards;
 }
