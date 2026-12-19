@@ -6,9 +6,10 @@
  * by descending AI priority, then SLA deadline) and the latest timeline events. Every number on the page
  * comes from that response; nothing is computed from a sample.
  *
- * Reading order: the hero (greeting, the department and zone, one sentence on the open work, the next
- * action) with the headline numbers floating on its edge; then the critical complaints (risks to public
- * safety), the priority queue the officer works through, and finally workload and recent activity. The
+ * Reading order (content diet, redesign phase 5): the hero (greeting, the department and zone, one sentence on
+ * the open work, the next action) with four numbers on its edge - critical first; then the critical complaints
+ * (risks to public safety) and the priority queue the officer works through, each with one-tap Accept.
+ * Workload, duplicates and activity moved off this screen (the list, the complaint pages, the bell). The
  * hero's HQ beacon burns in the department's own colour. The headline numbers count up when they arrive; the
  * panels arrive in one short cascade when the data comes quickly, or replace their skeletons on a slow load.
  */
@@ -16,7 +17,6 @@ import {
   CircleCheck,
   ClipboardList,
   Construction,
-  History,
   Hourglass,
   IdCard,
   ListChecks,
@@ -43,13 +43,10 @@ import { analyticsService } from '@/services/analyticsService'
 import { cn } from '@/utils/cn'
 import { STATUS_GROUPS } from '@/utils/constants'
 import { formatHours, formatNumber } from '@/utils/format'
-import { ActivityFeed } from './components/ActivityFeed'
 import { CriticalCallout } from './components/CriticalCallout'
-import { DuplicateReviewCard } from './components/DuplicateReviewCard'
 import { OfficerComplaintTable } from './components/OfficerComplaintTable'
 import { OPEN_WORK_STATUSES, complaintsLink } from './components/officerUtils'
 import { useAcceptComplaint } from './components/useAcceptComplaint'
-import { WorkloadMeter } from './components/WorkloadMeter'
 
 /** One sentence on the open work, from the dashboard totals. */
 function describeWork(totals) {
@@ -89,6 +86,9 @@ function IdentityRow({ department, profile }) {
     </div>
   )
 }
+
+/** Content diet: the main number (critical) and three supporting ones; totals and averages live in the list. */
+const SHOWN_TILES = ['critical', 'pending', 'in_progress', 'resolved']
 
 export default function OfficerDashboard() {
   const { user } = useAuth()
@@ -212,8 +212,8 @@ export default function OfficerDashboard() {
   return (
     <>
       {hero(
-        <section aria-label="Key numbers" className="app-tiles grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 2xl:grid-cols-6">
-          {tiles.map((tile) => (
+        <section aria-label="Key numbers" className="app-tiles grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          {tiles.filter((tile) => SHOWN_TILES.includes(tile.key)).sort((a, b) => SHOWN_TILES.indexOf(a.key) - SHOWN_TILES.indexOf(b.key)).map((tile) => (
             <div key={tile.key} className="min-w-0">
               <StatCard
                 label={tile.label}
@@ -300,27 +300,6 @@ export default function OfficerDashboard() {
           </Card>
         </StaggerItem>
 
-        <StaggerItem index={2} className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
-          <div className="grid min-w-0 gap-5 md:grid-cols-2 md:items-start xl:order-last xl:block xl:space-y-5">
-            <WorkloadMeter
-              workload={data?.workload}
-              pending={totals.pending}
-              inProgress={totals.in_progress}
-              loading={firstLoad}
-            />
-            <DuplicateReviewCard complaints={queue} loading={firstLoad} />
-          </div>
-          <Card className="xl:self-start">
-            <CardHeader
-              title="Recent activity"
-              icon={History}
-              description="The latest updates on your complaints, newest first."
-            />
-            <CardBody>
-              <ActivityFeed events={data?.recent_activity} loading={firstLoad} />
-            </CardBody>
-          </Card>
-        </StaggerItem>
       </Cascade>
     </>
   )

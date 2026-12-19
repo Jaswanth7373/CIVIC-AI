@@ -3,8 +3,8 @@
  *
  * Shows the before / after photos the verification judged (BeforeAfterSlider), the latest result
  * (VerificationResult: score /100, Likely resolved / Partially resolved / Not resolved / Needs manual
- * review, explanation, metrics, "AI-assisted verification - not a guarantee"), the score bands with the live
- * thresholds of the AI configuration, and the full verification history. Actions follow `allowed_actions`:
+ * review, explanation, metrics, "AI-assisted verification - not a guarantee"), and, closed behind "Details"
+ * (redesign phase 5), the score bands with the live thresholds and the full verification history. Actions follow `allowed_actions`:
  * - "Run AI verification" -> POST /complaints/{id}/verify/ (resolved complaints with an after photo)
  * - "Verify manually" / "Override result" -> ManualVerificationModal -> POST .../manual-verification/
  * - "Request manual verification" -> RequestReviewModal -> POST .../request-manual-verification/
@@ -32,6 +32,7 @@ import { VerificationResult } from '@/components/complaints/VerificationResult'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useApi } from '@/hooks/useApi'
 import { useToast } from '@/hooks/useToast'
@@ -357,31 +358,25 @@ export default function ResolutionVerification() {
             </CardBody>
           </Card>
 
-          <Card>
-            <CardHeader
-              title="Verification history"
-              icon={ListChecks}
-              description="Every AI run and manual decision for this complaint, newest first."
-            />
-            <CardBody>
-              <VerificationHistory verifications={verifications} />
-            </CardBody>
-          </Card>
+          <Disclosure
+            title={verifications.length ? `Details: verification history (${verifications.length})` : 'Details: verification history'}
+            icon={ListChecks}
+            description="Every AI run and manual decision, newest first."
+          >
+            <VerificationHistory verifications={verifications} />
+          </Disclosure>
         </div>
 
         <aside aria-label="Work order and scoring" className="min-w-0 space-y-5">
           <WorkOrderSummaryCard complaint={complaint} />
-          <Card>
-            <CardHeader title="How the score reads" icon={Ruler} />
-            <CardBody>
-              <ScoreBands
-                resolvedThreshold={aiConfig?.verification_resolved_threshold}
-                partialThreshold={aiConfig?.verification_partial_threshold}
-                score={latest?.score}
-                status={latest?.status}
-              />
-            </CardBody>
-          </Card>
+          <Disclosure title="Details: how the score reads" icon={Ruler} description="The score bands the AI uses.">
+            <ScoreBands
+              resolvedThreshold={aiConfig?.verification_resolved_threshold}
+              partialThreshold={aiConfig?.verification_partial_threshold}
+              score={latest?.score}
+              status={latest?.status}
+            />
+          </Disclosure>
         </aside>
       </div>
 

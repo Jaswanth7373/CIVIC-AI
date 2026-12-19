@@ -5,8 +5,9 @@
  * GET /api/complaints/{id}/ (ComplaintDetail) drives everything, including which buttons exist
  * (`allowed_actions`). Layout: the header and the progress strip with the next step and its actions; then
  * the citizen's report (text + photo with the AI's detection boxes); a side column with the location,
- * directions, citizen contact and service-level dates; then the AI analysis, priority breakdown, possible
- * duplicates (reviewable by the department), resolution evidence, timeline, assignment and feedback.
+ * directions, citizen contact and service-level dates; the resolution evidence; then, closed under "More about
+ * this complaint", the possible duplicates (open when a review is waiting or the URL is #duplicates), the AI
+ * analysis, priority breakdown, timeline, assignment and feedback.
  * On phones the side column follows the citizen's report, so the map and the directions are near the top.
  *
  * Mutations: accept / start / reject return the updated ComplaintDetail (stored directly); a remark
@@ -16,7 +17,7 @@
  * bottom of the screen (WorkOrderDock), so it is within reach anywhere on the long work order without ever being
  * on screen twice.
  */
-import { Brain, Copy, Gauge, GitMerge, History, Star, TriangleAlert } from 'lucide-react'
+import { Brain, Copy, Gauge, GitMerge, History, Star, TriangleAlert, UserRound } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AIAnalysisPanel } from '@/components/ai/AIAnalysisPanel'
@@ -26,7 +27,7 @@ import { FeedbackCard } from '@/components/complaints/FeedbackCard'
 import { PriorityBreakdown } from '@/components/complaints/PriorityBreakdown'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { useApi } from '@/hooks/useApi'
 import { useAuth } from '@/hooks/useAuth'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -180,77 +181,58 @@ export default function OfficerComplaintDetails() {
       ) : null}
 
       {/*
-        Two columns from xl; below xl the column wrappers are `display: contents`, so every card joins one grid
-        and `order` puts the site information (map, directions, contact, SLA) right after the report. From md the
-        citizen contact and the service-level card share a row.
+        Four sections (content diet): the report with its photo, the site facts (map, directions, contact,
+        deadlines) and the resolution evidence stay open; everything else sits closed under "More about this
+        complaint". Below xl the column wrappers are `display: contents`, so `order` puts the site facts right
+        after the report on phones.
       */}
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] xl:items-start">
         <div className="contents xl:block xl:min-w-0 xl:space-y-5">
           <ReportedIssueCard complaint={complaint} className="order-1 md:col-span-2" />
+          <ResolutionCard complaint={complaint} className="order-5 md:col-span-2" />
 
-          <Card className="order-5 md:col-span-2">
-            <CardHeader
-              title="AI analysis"
-              icon={Brain}
-              description="How the image model and the text classifier read this report, and why it got its severity."
-            />
-            <CardBody>
-              <AIAnalysisPanel prediction={complaint.ai_prediction} categories={categories ?? []} />
-            </CardBody>
-          </Card>
-
-          <Card id="duplicates" className="order-7 scroll-mt-24 md:col-span-2">
-            <CardHeader
-              title="Possible duplicates"
+          <section aria-labelledby="more-detail-title" className="order-6 space-y-3 md:col-span-2">
+            <h2 id="more-detail-title" className="font-display text-lg font-bold text-ink">
+              More about this complaint
+            </h2>
+            <Disclosure
+              id="duplicates"
+              className="scroll-mt-24"
+              title={duplicates.length ? `Possible duplicates (${duplicates.length})` : 'Possible duplicates'}
               icon={Copy}
-              description={
-                canReview
-                  ? 'Reports the AI linked to this one by text, photo and distance. Review each link.'
-                  : 'Reports the AI linked to this one by text, photo and distance.'
-              }
-            />
-            <CardBody>
+              defaultOpen={hash === '#duplicates' || Boolean(pendingDuplicates && canReview)}
+              description={canReview ? 'Reports the AI linked to this one. Review each link.' : 'Reports the AI linked to this one.'}
+            >
               <DuplicatePanel duplicates={duplicates} canReview={canReview} onReview={reviewDuplicate} basePath={OFFICER_BASE_PATH} />
-            </CardBody>
-          </Card>
-
-          <ResolutionCard complaint={complaint} className="order-8 md:col-span-2" />
-          <AssignmentCard assignment={complaint.current_assignment} history={complaint.assignments} mine={mine} className="order-10 md:col-span-2" />
-
-          {feedback.length ? (
-            <Card className="order-11 md:col-span-2">
-              <CardHeader
-                title="Citizen feedback"
-                icon={Star}
-                description="The citizen's rating of the resolution, with its analysed sentiment."
-              />
-              <CardBody className="space-y-3">
-                {feedback.map((item) => (
-                  <FeedbackCard key={item.id} feedback={item} showComplaint={false} />
-                ))}
-              </CardBody>
-            </Card>
-          ) : null}
+            </Disclosure>
+            <Disclosure title="How the AI read it" icon={Brain} description="The image and text models, and why it got its severity.">
+              <AIAnalysisPanel prediction={complaint.ai_prediction} categories={categories ?? []} />
+            </Disclosure>
+            <Disclosure title="Priority" icon={Gauge} description="The five factors behind the score that orders your queue.">
+              <PriorityBreakdown priority={complaint.priority} compact />
+            </Disclosure>
+            <Disclosure title="Timeline" icon={History} description="Every step, including internal notes.">
+              <ComplaintTimeline events={complaint.timeline} status={complaint.status} />
+            </Disclosure>
+            <Disclosure title="Assignment" icon={UserRound} description="Who holds this job, and who held it before.">
+              <AssignmentCard assignment={complaint.current_assignment} history={complaint.assignments} mine={mine} />
+            </Disclosure>
+            {feedback.length ? (
+              <Disclosure title="Citizen feedback" icon={Star} description="The citizen's rating of the fix.">
+                <div className="space-y-3">
+                  {feedback.map((item) => (
+                    <FeedbackCard key={item.id} feedback={item} showComplaint={false} />
+                  ))}
+                </div>
+              </Disclosure>
+            ) : null}
+          </section>
         </div>
 
         <div className="contents xl:block xl:min-w-0 xl:space-y-5">
           <LocationCard location={complaint.location} color={complaint.category?.color} className="order-2 md:col-span-2" />
           <CitizenContactCard citizen={complaint.citizen} className="order-3" />
           <WorkOrderFactsCard complaint={complaint} className="order-4" />
-
-          <Card className="order-6 md:col-span-2">
-            <CardHeader title="Priority" icon={Gauge} description="The five factors behind the score that orders your queue." />
-            <CardBody>
-              <PriorityBreakdown priority={complaint.priority} compact />
-            </CardBody>
-          </Card>
-
-          <Card className="order-9 md:col-span-2">
-            <CardHeader title="Timeline" icon={History} description="Every step of this complaint, including internal notes." />
-            <CardBody>
-              <ComplaintTimeline events={complaint.timeline} status={complaint.status} />
-            </CardBody>
-          </Card>
         </div>
       </div>
 

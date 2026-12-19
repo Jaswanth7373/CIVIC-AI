@@ -1,7 +1,8 @@
 /**
- * OfficerComplaintTable - an officer's complaint list: Complaint ID, Category, Location, Priority, Severity,
- * Status, Date and Action (BUILD_SPEC requirement 30), as a table when its container is at least 64rem wide and
- * as linked cards below that (where eight columns would only scroll sideways and hide the actions).
+ * OfficerComplaintTable - an officer's complaint list in five columns (content diet, redesign phase 5):
+ * Complaint (number, title, category and place), Priority (with severity), Status (with the SLA), Reported and
+ * Action - the fields of BUILD_SPEC requirement 30, grouped. A table when its container is at least 52rem wide,
+ * linked cards below that (where the columns would only scroll sideways and hide the actions).
  *
  * Props:
  * - complaints: ComplaintList[]
@@ -63,6 +64,23 @@ function AcceptButton({ row, onAccept, accepting, disabled, compact = false, cla
   )
 }
 
+/** The category badge and the place name under a row's title (the table keeps to five columns). */
+function PlaceLine({ row }) {
+  const place = locationSummary(row.location)
+  return (
+    <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-ink-3">
+      <span className="flex min-w-0 max-w-40 shrink-0" title={row.category?.name}>
+        <CategoryBadge category={row.category} size="sm" />
+      </span>
+      {place ? (
+        <span className={cn('min-w-0 truncate', place.gps && 'tabular')} title={place.full}>
+          {place.primary}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
 export function OfficerComplaintTable({
   complaints = [],
   loading = false,
@@ -78,17 +96,17 @@ export function OfficerComplaintTable({
   className,
 }) {
   const navigate = useNavigate()
-  // Table from 64rem of container width (the eight columns), cards below; measured before the first paint.
+  // Table from 52rem of container width (the five columns), cards below; measured before the first paint.
   const frameRef = useRef(null)
   const frameRem = useFrameRem(frameRef)
-  const layout = frameRem === null ? null : frameRem >= 64 ? 'table' : 'cards'
+  const layout = frameRem === null ? null : frameRem >= 52 ? 'table' : 'cards'
   const acceptable = (row) => typeof onAccept === 'function' && canAcceptRow(row, currentUserId)
   const anyAccepting = acceptingId !== null
 
   const columns = [
     {
       key: 'number',
-      header: 'Complaint ID',
+      header: 'Complaint',
       render: (row) => {
         const officer = row.assigned_officer
         const self = officer && currentUserId != null && String(officer.id) === String(currentUserId)
@@ -99,6 +117,7 @@ export function OfficerComplaintTable({
             <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink" title={title}>
               {title}
             </p>
+            <PlaceLine row={row} />
             {showOfficer ? (
               <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-ink-3">
                 <UserRound aria-hidden className="size-3 shrink-0" />
@@ -110,46 +129,16 @@ export function OfficerComplaintTable({
       },
     },
     {
-      key: 'category',
-      header: 'Category',
-      className: 'max-w-32',
-      render: (row) => (
-        <span className="flex min-w-0" title={row.category?.name}>
-          <CategoryBadge category={row.category} size="sm" />
-        </span>
-      ),
-    },
-    {
-      key: 'location',
-      header: 'Location',
-      className: 'max-w-28',
-      render: (row) => {
-        const place = locationSummary(row.location)
-        if (!place) return <span className="text-ink-3">—</span>
-        // A GPS-only location shows latitude over longitude, in the same style; a named place its landmark below.
-        return (
-          <span className="block min-w-0" title={place.full}>
-            <span className={cn('block truncate', place.gps && 'tabular')}>{place.primary}</span>
-            {place.secondary ? (
-              <span className={cn('block truncate', place.gps ? 'tabular' : 'text-xs text-ink-3')}>{place.secondary}</span>
-            ) : null}
-          </span>
-        )
-      },
-    },
-    {
       key: 'priority',
       header: 'Priority',
       sortable: true,
       sortKey: 'priority_score',
-      render: (row) => <PriorityBadge level={row.priority_level} score={row.priority_score} size="sm" />,
-    },
-    {
-      key: 'severity',
-      header: 'Severity',
-      sortable: true,
-      sortKey: 'severity_score',
-      render: (row) => <SeverityBadge severity={row.severity} size="sm" />,
+      render: (row) => (
+        <div className="flex flex-col items-start gap-1">
+          <PriorityBadge level={row.priority_level} score={row.priority_score} size="sm" />
+          <SeverityBadge severity={row.severity} size="sm" />
+        </div>
+      ),
     },
     {
       key: 'status',
@@ -165,7 +154,7 @@ export function OfficerComplaintTable({
     },
     {
       key: 'date',
-      header: 'Date',
+      header: 'Reported',
       sortable: true,
       sortKey: 'created_at',
       render: (row) => (
@@ -220,7 +209,7 @@ export function OfficerComplaintTable({
       <AcceptButton row={row} onAccept={onAccept} accepting={acceptingId === row.id} disabled={anyAccepting && acceptingId !== row.id} />
     ) : null
 
-  // The switch follows the container's width (64rem = the width the eight columns need), so the table appears as
+  // The switch follows the container's width (52rem = the width the five columns need), so the table appears as
   // soon as its container is wide enough - whatever the viewport, sidebar or page layout around it. Only the
   // shown layout is rendered (the frame is measured before the first paint), never both behind CSS.
   return (
@@ -268,7 +257,7 @@ const DEPTH = {
 }
 
 /**
- * When the container is narrower than the eight columns (phones, tablets, small laptops), each complaint becomes
+ * When the container is narrower than the five columns (phones, tablets, small laptops), each complaint becomes
  * a linked card with the same fields and badges and its Accept action - stacked as separate cards with priority
  * depth, or in one divided panel (`layout="divided"`).
  */

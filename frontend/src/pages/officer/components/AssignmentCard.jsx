@@ -1,5 +1,6 @@
 /**
- * AssignmentCard - why this complaint landed with this officer.
+ * AssignmentCard - why this complaint landed with this officer. Renders its body only: the work order shows it
+ * inside the "Assignment" disclosure (redesign phase 5), which supplies the title.
  *
  * Props: { assignment: Assignment | null, history: Assignment[], mine: the viewer is the assigned officer, className }
  *
@@ -7,11 +8,11 @@
  * the site, availability and track record; the human-readable reasons are stored with the assignment. A
  * manual assignment or reassignment by an administrator shows who made it and their notes instead.
  */
-import { Check, UserCheck } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
-import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { ASSIGNMENT_STATUS_META, ASSIGNMENT_TYPE_LABELS } from '@/utils/constants'
+import { cn } from '@/utils/cn'
 import { formatDateTime, formatPercent } from '@/utils/format'
 
 export function AssignmentCard({ assignment, history = [], mine = true, className }) {
@@ -21,9 +22,7 @@ export function AssignmentCard({ assignment, history = [], mine = true, classNam
   const score = Number(assignment?.recommendation_score)
 
   return (
-    <Card className={className}>
-      <CardHeader title="Assignment" icon={UserCheck} />
-      <CardBody className="space-y-4">
+    <div className={cn('space-y-4', className)}>
         {assignment ? (
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -81,8 +80,7 @@ export function AssignmentCard({ assignment, history = [], mine = true, classNam
               .join(', ')}
           </p>
         ) : null}
-      </CardBody>
-    </Card>
+    </div>
   )
 }
 
