@@ -54,3 +54,6 @@ npm-debug.log*
 Thumbs.db
 test-results/
 playwright-report/
+
+# Image pipeline download cache (frontend/scripts/images/build_images.py)
+.image-cache/

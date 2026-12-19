@@ -1,0 +1,471 @@
+{
+ "_note": "Real, licence-verified photographs only. Edit, then run build_images.py with the backend venv Python.",
+ "photos": [
+  {
+   "id": "hero-skyline",
+   "use": "Landing hero",
+   "ratio": "16:9",
+   "focus": [
+    0.5,
+    0.55
+   ],
+   "widths": [
+    640,
+    960,
+    1280,
+    1920
+   ],
+   "alt": "Hyderabad's Nanakramguda skyline: new towers and construction cranes over the IT corridor",
+   "place": "Nanakramguda, Hyderabad, Telangana",
+   "source": {
+    "type": "commons",
+    "title": "Nanakramguda, Hyderabad - Emerging high-rise skyline with construction cranes and IT corridor towers.jpg",
+    "author": "iMahesh",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Nanakramguda,_Hyderabad_-_Emerging_high-rise_skyline_with_construction_cranes_and_IT_corridor_towers.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Nanakramguda%2C_Hyderabad_-_Emerging_high-rise_skyline_with_construction_cranes_and_IT_corridor_towers.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 6000,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "street-autos",
+   "use": "Street scene",
+   "ratio": "4:3",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "alt": "A Hyderabad street lined with parked auto-rickshaws",
+   "place": "Hyderabad, Telangana",
+   "source": {
+    "type": "commons",
+    "title": "AutoRickshaws Hyderabad Street.jpg",
+    "author": "thotfulspot",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:AutoRickshaws_Hyderabad_Street.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/30/AutoRickshaws_Hyderabad_Street.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 2560,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "auto",
+   "use": "Transport",
+   "ratio": "1:1",
+   "focus": [
+    0.5,
+    0.55
+   ],
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "alt": "A green CNG auto-rickshaw parked by the road",
+   "place": "Hyderabad, Telangana",
+   "source": {
+    "type": "commons",
+    "title": "Auto rickshaw at Hyderabad.jpg",
+    "author": "Wasiul Bahar",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Auto_rickshaw_at_Hyderabad.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Auto_rickshaw_at_Hyderabad.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 6000,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "pothole-road",
+   "use": "Roads and potholes",
+   "ratio": "16:9",
+   "focus": [
+    0.5,
+    0.55
+   ],
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "alt": "An auto-rickshaw driving through a road of water-filled potholes",
+   "place": "India",
+   "source": {
+    "type": "commons",
+    "title": "Driving through potholes.jpg",
+    "author": "KEmel49",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Driving_through_potholes.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Driving_through_potholes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 5312,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "electrical",
+   "use": "Electricity",
+   "ratio": "4:3",
+   "focus": [
+    0.5,
+    0.4
+   ],
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "alt": "A roadside electricity pole with a transformer and overhead wires",
+   "place": "MBT Road, Ranipet, Tamil Nadu",
+   "source": {
+    "type": "commons",
+    "title": "Transformer MBTRoad,Ranipet.jpg",
+    "author": "Nkb 21",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Transformer_MBTRoad,Ranipet.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Transformer_MBTRoad%2CRanipet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 2723,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "bins-bilingual",
+   "use": "Sanitation",
+   "ratio": "4:3",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "alt": "Public wet and dry waste bins labelled in Odia and English",
+   "place": "Bhubaneswar, Odisha",
+   "source": {
+    "type": "commons",
+    "title": "Dustbins in Bhubaneswar.jpg",
+    "author": "Soumendra Kumar Sahoo",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Dustbins_in_Bhubaneswar.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/7/76/Dustbins_in_Bhubaneswar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 4000,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "drain",
+   "use": "Drainage",
+   "ratio": "4:3",
+   "focus": [
+    0.5,
+    0.55
+   ],
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "alt": "An unfinished roadside drain channel beside a street",
+   "place": "India",
+   "source": {
+    "type": "commons",
+    "title": "Drain yet to build (1).jpg",
+    "author": "KEmel49",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Drain_yet_to_build_(1).jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Drain_yet_to_build_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 2988,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "manhole-covered",
+   "use": "Manholes",
+   "ratio": "4:3",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "alt": "A worn but closed metal manhole cover set into the road",
+   "place": "India",
+   "source": {
+    "type": "commons",
+    "title": "Old Manhole cover in India.jpg",
+    "author": "Sindugab",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Old_Manhole_cover_in_India.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Old_Manhole_cover_in_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 4128,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "tanker",
+   "use": "Water supply",
+   "ratio": "4:3",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "alt": "A truck delivering drinking water on a hill road in Darjeeling",
+   "place": "Darjeeling, West Bengal",
+   "source": {
+    "type": "commons",
+    "title": "Darjeeling India truck delivering water May 2009.jpg",
+    "author": "shankar s.",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Darjeeling_India_truck_delivering_water_May_2009.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Darjeeling_India_truck_delivering_water_May_2009.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 3264,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "fallen-tree",
+   "use": "Storm damage",
+   "ratio": "16:9",
+   "focus": [
+    0.5,
+    0.55
+   ],
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "alt": "A large Bodhi tree fallen across a road after a nor'wester storm",
+   "place": "Howrah, West Bengal",
+   "source": {
+    "type": "commons",
+    "title": "Fallen Bodhi Tree - 2018-04-17 Norwester Aftermath - Padmapukur Water Treatment Plant Road - Howrah 20180418081244.jpg",
+    "author": "Biswarup Ganguly",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Fallen_Bodhi_Tree_-_2018-04-17_Norwester_Aftermath_-_Padmapukur_Water_Treatment_Plant_Road_-_Howrah_20180418081244.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Fallen_Bodhi_Tree_-_2018-04-17_Norwester_Aftermath_-_Padmapukur_Water_Treatment_Plant_Road_-_Howrah_20180418081244.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 3264,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "banyan",
+   "use": "Green cover",
+   "ratio": "16:9",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "widths": [
+    480,
+    800,
+    1200,
+    1600
+   ],
+   "alt": "A banyan tree spreading over a roadside in Karnataka",
+   "place": "Karnataka",
+   "source": {
+    "type": "commons",
+    "title": "Banyan Roadside DSC 1637.jpg",
+    "author": "T. R. Shankar Raman",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Banyan_Roadside_DSC_1637.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Banyan_Roadside_DSC_1637.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 4288,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "streetlight-night",
+   "use": "Streetlights",
+   "ratio": "3:4",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "widths": [
+    480,
+    800
+   ],
+   "alt": "A street lit by lamps at night",
+   "place": "Sonari, Assam",
+   "source": {
+    "type": "commons",
+    "title": "Night view 3.jpg",
+    "author": "Harpreet 712",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Night_view_3.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Night_view_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 3000,
+    "via": "Wikimedia Commons"
+   }
+  }
+ ],
+ "samples": [
+  {
+   "file": "pothole.jpg",
+   "use": "Demo sample: pothole (hero work order)",
+   "focus": [
+    0.5,
+    0.6
+   ],
+   "place": "Pune, Maharashtra",
+   "source": {
+    "type": "local",
+    "file": "pothole/pothole_06.jpg",
+    "title": "Img (138).jpg",
+    "author": "Yash Maske, Shubhankar Jakate, Chandrakant Thakare, Sakshi Lokhande",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source_url": "https://data.mendeley.com/datasets/zndzygc3p3/2",
+    "accessed": "2026-12-19",
+    "via": "Mendeley Data (QR4Change dataset)"
+   }
+  },
+  {
+   "file": "pothole-reshot.jpg",
+   "use": "Demo sample: the same pothole re-shot (duplicate check)",
+   "focus": [
+    0.5,
+    0.6
+   ],
+   "place": "Pune, Maharashtra",
+   "source": {
+    "type": "local",
+    "file": "pothole/pothole_05.jpg",
+    "title": "Img (133).jpg",
+    "author": "Yash Maske, Shubhankar Jakate, Chandrakant Thakare, Sakshi Lokhande",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source_url": "https://data.mendeley.com/datasets/zndzygc3p3/2",
+    "accessed": "2026-12-19",
+    "via": "Mendeley Data (QR4Change dataset)"
+   }
+  },
+  {
+   "file": "garbage.jpg",
+   "use": "Demo sample: garbage dump",
+   "focus": [
+    0.5,
+    0.6
+   ],
+   "place": "Pune, Maharashtra",
+   "source": {
+    "type": "local",
+    "file": "garbage/garbage_04.jpg",
+    "title": "IMG (162).jpg",
+    "author": "Yash Maske, Shubhankar Jakate, Chandrakant Thakare, Sakshi Lokhande",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source_url": "https://data.mendeley.com/datasets/zndzygc3p3/2",
+    "accessed": "2026-12-19",
+    "via": "Mendeley Data (QR4Change dataset)"
+   }
+  },
+  {
+   "file": "fallen-tree.jpg",
+   "use": "Demo sample: fallen tree",
+   "focus": [
+    0.5,
+    0.55
+   ],
+   "place": "Howrah, West Bengal",
+   "source": {
+    "type": "commons",
+    "title": "Fallen Bodhi Tree - 2018-04-17 Norwester Aftermath - Padmapukur Water Treatment Plant Road - Howrah 20180418081244.jpg",
+    "author": "Biswarup Ganguly",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Fallen_Bodhi_Tree_-_2018-04-17_Norwester_Aftermath_-_Padmapukur_Water_Treatment_Plant_Road_-_Howrah_20180418081244.jpg",
+    "accessed": "2026-12-19",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Fallen_Bodhi_Tree_-_2018-04-17_Norwester_Aftermath_-_Padmapukur_Water_Treatment_Plant_Road_-_Howrah_20180418081244.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "width": 3264,
+    "via": "Wikimedia Commons"
+   }
+  }
+ ],
+ "placeholders": [
+  {
+   "file": "open-manhole.jpg",
+   "subject": "Open manhole on an Indian road (before)",
+   "size": "at least 1280x960, landscape 4:3; exported to 640x480",
+   "use": "Try-a-sample dialog; Resolution Verification before/after slider (before)",
+   "notes": "Uncovered manhole at road level, daylight, no identifiable faces or number plates, no official logos. Same spot and angle as the after photo.",
+   "queries": [
+    "open manhole road India",
+    "uncovered manhole Bengaluru street",
+    "manhole without cover Mumbai",
+    "missing manhole cover Chennai road",
+    "open drain chamber Hyderabad road"
+   ]
+  },
+  {
+   "file": "open-manhole-after.jpg",
+   "subject": "The same manhole with a new cover fitted (after)",
+   "size": "at least 1280x960, landscape 4:3, same framing as open-manhole.jpg",
+   "use": "Resolution Verification before/after slider (after)",
+   "notes": "Must be the same spot and roughly the same angle as open-manhole.jpg (the verification engine aligns the pair). A real before/after pair is rare in free libraries; the reliable route is to photograph one yourself (with consent where people appear).",
+   "queries": [
+    "manhole cover replaced India before after",
+    "new manhole cover road India",
+    "manhole cover fixed Bengaluru",
+    "manhole repair before after India",
+    "closed manhole cover Indian street"
+   ]
+  },
+  {
+   "file": "water-leak.jpg",
+   "subject": "Burst water pipe or leaking water main on an Indian street",
+   "size": "at least 1280x960, landscape 4:3; exported to 640x480",
+   "use": "Try-a-sample dialog (water leak)",
+   "notes": "Water visibly spraying or pooling from a pipe or valve at a road or footpath, no identifiable faces, no utility logos implying endorsement.",
+   "queries": [
+    "burst water pipe India road",
+    "water pipeline leak street Delhi",
+    "drinking water pipe burst Hyderabad",
+    "water main leak Chennai",
+    "pipeline leakage road Pune"
+   ]
+  }
+ ]
+}
