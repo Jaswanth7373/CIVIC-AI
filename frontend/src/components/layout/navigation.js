@@ -28,6 +28,7 @@ import {
   MapPinned,
   MapPinPlus,
   MessageSquareText,
+  ScanEye,
   ScrollText,
   Settings,
   Star,
@@ -40,7 +41,11 @@ export { PUBLIC_NAV_LINKS } from './publicNav'
 const notifications = (role) => ({ label: 'Notifications', to: `/${role}/notifications`, icon: Bell, badge: 'notifications' })
 const profile = (role) => ({ label: 'Profile', to: `/${role}/profile`, icon: CircleUserRound })
 
-/** Sidebar groups per role. Groups without a label render as a plain list. */
+/**
+ * Sidebar groups per role. A group's `label` is shown as a small eyebrow over its items; a group without a label
+ * is set apart from the one above it by a hairline (citizens and officers: the day's work, then their account).
+ * Citizen and officer labels go through t() in the sidebar, so they stay label-less unless a translation exists.
+ */
 export const NAVIGATION = Object.freeze({
   citizen: [
     {
@@ -52,11 +57,14 @@ export const NAVIGATION = Object.freeze({
           label: 'My complaints',
           to: '/citizen/complaints',
           icon: ClipboardList,
-          also: [{ label: 'Feedback', to: '/citizen/feedback', icon: Star }],
+          also: [
+            { label: 'Feedback', to: '/citizen/feedback', icon: Star },
+            { label: 'Map', to: '/citizen/map', icon: MapIcon },
+          ],
         },
-        profile('citizen'),
       ],
     },
+    { label: null, items: [profile('citizen')] },
   ],
   officer: [
     {
@@ -64,14 +72,19 @@ export const NAVIGATION = Object.freeze({
       items: [
         { label: 'Today', to: '/officer/dashboard', icon: Sun },
         { label: 'Jobs', to: '/officer/complaints', icon: ListChecks },
-        { label: 'Map', to: '/officer/complaints?view=map', icon: MapIcon },
-        profile('officer'),
+        {
+          label: 'Map',
+          to: '/officer/map',
+          icon: MapIcon,
+          also: [{ label: 'Jobs on the map', to: '/officer/complaints?view=map', icon: MapIcon }],
+        },
       ],
     },
+    { label: null, items: [profile('officer')] },
   ],
   admin: [
     {
-      label: null,
+      label: 'Workspace',
       items: [
         { label: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard },
         {
@@ -83,7 +96,15 @@ export const NAVIGATION = Object.freeze({
             { label: 'Duplicates', to: '/admin/duplicates', icon: Copy },
           ],
         },
-        { label: 'Hotspots', to: '/admin/hotspots', icon: MapPinned },
+        {
+          label: 'Maps',
+          to: '/admin/map',
+          icon: MapPinned,
+          tabs: [
+            { label: 'City map', to: '/admin/map', icon: MapIcon },
+            { label: 'Hotspots', to: '/admin/hotspots', icon: MapPinned },
+          ],
+        },
         {
           label: 'Officers & departments',
           to: '/admin/officers',
@@ -100,9 +121,15 @@ export const NAVIGATION = Object.freeze({
           tabs: [
             { label: 'Reports', to: '/admin/reports', icon: FileText },
             { label: 'AI analytics', to: '/admin/ai-analytics', icon: BrainCircuit },
+            { label: 'Vision AI', to: '/admin/vision', icon: ScanEye },
             { label: 'Feedback', to: '/admin/feedback', icon: MessageSquareText },
           ],
         },
+      ],
+    },
+    {
+      label: 'System',
+      items: [
         { label: 'Settings', to: '/admin/settings', icon: Settings },
         {
           label: 'More',

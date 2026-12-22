@@ -31,6 +31,7 @@ import { TabPanel, Tabs } from '@/components/ui/Tabs'
 import { useApi } from '@/hooks/useApi'
 import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { useAuth } from '@/hooks/useAuth'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { categoryService } from '@/services/categoryService'
 import { complaintService } from '@/services/complaintService'
 import { getErrorStatus } from '@/utils/errors'
@@ -253,88 +254,90 @@ export default function AssignedComplaints() {
       <Tabs tabs={tabs} value={scope} onChange={setScope} idPrefix={SCOPE_TABS_ID} label="Which complaints to show" className="mb-4" />
 
       <TabPanel tabId={scope} value={scope} idPrefix={SCOPE_TABS_ID} className="focus-visible:outline-offset-4">
-        <ComplaintFilters
-          {...list.bind}
-          categories={categories ?? []}
-          show={view === 'map' ? MAP_FILTER_CONTROLS : FILTER_CONTROLS}
-          searchPlaceholder="Search number, title or area"
-          className="mb-4"
-        />
-
-        <div className="mb-3 flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-ink" aria-live="polite">
-              {summary}
-            </p>
-            {scope === 'department' && department ? (
-              <p className="text-xs text-ink-3">Complaints routed to your department, whoever they are assigned to.</p>
-            ) : null}
-          </div>
-          <ViewToggle label="Which work orders to show" value={statusScope} onChange={setStatusScope} options={STATUS_SCOPE_OPTIONS} />
-        </div>
-
-        {view === 'map' ? (
-          <ComplaintsMapCard
-            points={mapPoints}
-            loading={mapQuery.loading}
-            error={mapQuery.error}
-            onRetry={() => mapQuery.refetch()}
-            emptyMessage={mapEmptyMessage}
+        <PageSections>
+          <ComplaintFilters
+            {...list.bind}
+            categories={categories ?? []}
+            show={view === 'map' ? MAP_FILTER_CONTROLS : FILTER_CONTROLS}
+            searchPlaceholder="Search number, title or area"
+            className="mb-4"
           />
-        ) : (
-          <>
-            {error && data && !pageMissing ? (
-              <Alert
-                tone="danger"
-                title="The list could not be refreshed"
-                className="mb-3"
-                action={
-                  <Button size="sm" variant="outline" leftIcon={RefreshCw} onClick={() => refetch()}>
-                    Try again
-                  </Button>
-                }
-              >
-                Showing the last results that loaded.
-              </Alert>
-            ) : null}
 
-            {pageMissing ? (
-              <EmptyState
-                icon={SearchX}
-                title="This page of results is empty"
-                description="The list got shorter since this page was opened."
-                action={<Button onClick={() => list.setPage(1)}>Go to the first page</Button>}
-              />
-            ) : error && !data ? (
-              <ErrorState title="The complaints could not be loaded" error={error} onRetry={() => refetch()} />
-            ) : (
-              <>
-                <OfficerComplaintTable
-                  complaints={rows}
-                  loading={loading}
-                  sort={list.filters.ordering || FILTER_DEFAULTS.ordering}
-                  onSortChange={(ordering) => list.setFilters({ ordering })}
-                  currentUserId={user?.id}
-                  onAccept={accept}
-                  acceptingId={acceptingId}
-                  showOfficer={scope === 'department'}
-                  caption={scope === 'mine' ? 'Complaints assigned to you' : `Complaints in ${departmentName}`}
-                  empty={emptyState}
+          <div className="mb-3 flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink" aria-live="polite">
+                {summary}
+              </p>
+              {scope === 'department' && department ? (
+                <p className="text-xs text-ink-3">Complaints routed to your department, whoever they are assigned to.</p>
+              ) : null}
+            </div>
+            <ViewToggle label="Which work orders to show" value={statusScope} onChange={setStatusScope} options={STATUS_SCOPE_OPTIONS} />
+          </div>
+
+          {view === 'map' ? (
+            <ComplaintsMapCard
+              points={mapPoints}
+              loading={mapQuery.loading}
+              error={mapQuery.error}
+              onRetry={() => mapQuery.refetch()}
+              emptyMessage={mapEmptyMessage}
+            />
+          ) : (
+            <>
+              {error && data && !pageMissing ? (
+                <Alert
+                  tone="danger"
+                  title="The list could not be refreshed"
+                  className="mb-3"
+                  action={
+                    <Button size="sm" variant="outline" leftIcon={RefreshCw} onClick={() => refetch()}>
+                      Try again
+                    </Button>
+                  }
+                >
+                  Showing the last results that loaded.
+                </Alert>
+              ) : null}
+
+              {pageMissing ? (
+                <EmptyState
+                  icon={SearchX}
+                  title="This page of results is empty"
+                  description="The list got shorter since this page was opened."
+                  action={<Button onClick={() => list.setPage(1)}>Go to the first page</Button>}
                 />
-                {data ? (
-                  <Pagination
-                    page={data.page ?? list.page}
-                    totalPages={data.total_pages}
-                    count={data.count}
-                    pageSize={data.page_size}
-                    onPageChange={list.setPage}
-                    className={PAGINATION_FIX}
+              ) : error && !data ? (
+                <ErrorState title="The complaints could not be loaded" error={error} onRetry={() => refetch()} />
+              ) : (
+                <>
+                  <OfficerComplaintTable
+                    complaints={rows}
+                    loading={loading}
+                    sort={list.filters.ordering || FILTER_DEFAULTS.ordering}
+                    onSortChange={(ordering) => list.setFilters({ ordering })}
+                    currentUserId={user?.id}
+                    onAccept={accept}
+                    acceptingId={acceptingId}
+                    showOfficer={scope === 'department'}
+                    caption={scope === 'mine' ? 'Complaints assigned to you' : `Complaints in ${departmentName}`}
+                    empty={emptyState}
                   />
-                ) : null}
-              </>
-            )}
-          </>
-        )}
+                  {data ? (
+                    <Pagination
+                      page={data.page ?? list.page}
+                      totalPages={data.total_pages}
+                      count={data.count}
+                      pageSize={data.page_size}
+                      onPageChange={list.setPage}
+                      className={PAGINATION_FIX}
+                    />
+                  ) : null}
+                </>
+              )}
+            </>
+          )}
+        </PageSections>
       </TabPanel>
     </>
   )

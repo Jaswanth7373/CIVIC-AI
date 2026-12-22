@@ -63,12 +63,14 @@ const UnauthorizedPage = lazy(() => import('@/pages/public/UnauthorizedPage'))
 const CitizenDashboard = lazy(() => import('@/pages/citizen/CitizenDashboard'))
 const SubmitComplaint = lazy(() => import('@/pages/citizen/SubmitComplaint'))
 const MyComplaints = lazy(() => import('@/pages/citizen/MyComplaints'))
+const CitizenComplaintsMap = lazy(() => import('@/pages/citizen/ComplaintsMap'))
 const ComplaintDetails = lazy(() => import('@/pages/citizen/ComplaintDetails'))
 const FeedbackPage = lazy(() => import('@/pages/citizen/FeedbackPage'))
 
 /* ---- Officer ---- */
 const OfficerDashboard = lazy(() => import('@/pages/officer/OfficerDashboard'))
 const AssignedComplaints = lazy(() => import('@/pages/officer/AssignedComplaints'))
+const JobMap = lazy(() => import('@/pages/officer/JobMap'))
 const OfficerComplaintDetails = lazy(() => import('@/pages/officer/OfficerComplaintDetails'))
 const ResolutionUpdate = lazy(() => import('@/pages/officer/ResolutionUpdate'))
 const ResolutionVerification = lazy(() => import('@/pages/officer/ResolutionVerification'))
@@ -83,6 +85,8 @@ const OfficerManagement = lazy(() => import('@/pages/admin/OfficerManagement'))
 const DepartmentManagement = lazy(() => import('@/pages/admin/DepartmentManagement'))
 const AIAnalytics = lazy(() => import('@/pages/admin/AIAnalytics'))
 const HotspotMap = lazy(() => import('@/pages/admin/HotspotMap'))
+const CityMap = lazy(() => import('@/pages/admin/CityMap'))
+const VisionWorkspace = lazy(() => import('@/pages/admin/VisionWorkspace'))
 const FeedbackAnalytics = lazy(() => import('@/pages/admin/FeedbackAnalytics'))
 const Reports = lazy(() => import('@/pages/admin/Reports'))
 const SystemSettings = lazy(() => import('@/pages/admin/SystemSettings'))
@@ -165,6 +169,7 @@ const router = createBrowserRouter([
         { path: 'dashboard', element: <CitizenDashboard /> },
         { path: 'report', element: <SubmitComplaint /> },
         { path: 'complaints', element: <MyComplaints /> },
+        { path: 'map', element: <CitizenComplaintsMap /> },
         { path: 'complaints/:id', element: <ComplaintDetails /> },
         // Tracking merged into the details page (redesign phase 5): old links land on its updates.
         { path: 'complaints/:id/track', element: <TrackRedirect /> },
@@ -173,6 +178,7 @@ const router = createBrowserRouter([
       roleArea('officer', [
         { path: 'dashboard', element: <OfficerDashboard /> },
         { path: 'complaints', element: <AssignedComplaints /> },
+        { path: 'map', element: <JobMap /> },
         { path: 'complaints/:id', element: <OfficerComplaintDetails /> },
         { path: 'complaints/:id/resolve', element: <ResolutionUpdate /> },
         { path: 'complaints/:id/verify', element: <ResolutionVerification /> },
@@ -186,7 +192,9 @@ const router = createBrowserRouter([
         { path: 'officers', element: <OfficerManagement /> },
         { path: 'departments', element: <DepartmentManagement /> },
         { path: 'ai-analytics', element: <AIAnalytics /> },
+        { path: 'vision', element: <VisionWorkspace /> },
         { path: 'hotspots', element: <HotspotMap /> },
+        { path: 'map', element: <CityMap /> },
         { path: 'feedback', element: <FeedbackAnalytics /> },
         { path: 'reports', element: <Reports /> },
         { path: 'settings', element: <SystemSettings /> },

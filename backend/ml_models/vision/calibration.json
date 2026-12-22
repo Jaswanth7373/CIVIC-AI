@@ -19,6 +19,16 @@
       "ece_after": 0.0534,
       "fitted_at": "2026-12-18T09:28:37+00:00",
       "images": "real_images"
+    },
+    "clip-regions-1.1+adapter-1:clip-ViT-B-32": {
+      "method": "temperature",
+      "temperature": 0.25,
+      "fitted_on": 70,
+      "split": "dev (out-of-fold)",
+      "ece_before": 0.5092,
+      "ece_after": 0.0652,
+      "fitted_at": "2026-12-19T17:44:02+00:00",
+      "images": "real_images"
     }
   }
 }

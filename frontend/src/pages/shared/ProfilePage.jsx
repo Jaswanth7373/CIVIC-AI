@@ -7,6 +7,7 @@
  * details), personal information (+ the citizen profile for citizens), the read-only officer profile for
  * officers, and the password change form.
  */
+import { Stagger, StaggerItem } from '@/components/motion/Stagger'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -64,16 +65,25 @@ export default function ProfilePage() {
         }
       />
       {profile ? (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          <div className="min-w-0 lg:sticky lg:top-24">
+        <Stagger className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]" step={0.07} y={8}>
+          {/* The badge column is itself the stagger item: a wrapper of its own height would stop it sticking. */}
+          <StaggerItem index={0} className="min-w-0 lg:sticky lg:top-24">
             <IdentityCard profile={profile} onUpdate={handleUpdate} />
-          </div>
+          </StaggerItem>
           <div className="min-w-0 space-y-5">
-            <PersonalInfoForm key={profile.id} profile={profile} onUpdate={handleUpdate} />
-            {profile.role === 'officer' ? <OfficerSummary profile={profile} /> : null}
-            <ChangePasswordForm />
+            <StaggerItem index={1}>
+              <PersonalInfoForm key={profile.id} profile={profile} onUpdate={handleUpdate} />
+            </StaggerItem>
+            {profile.role === 'officer' ? (
+              <StaggerItem index={2}>
+                <OfficerSummary profile={profile} />
+              </StaggerItem>
+            ) : null}
+            <StaggerItem index={profile.role === 'officer' ? 3 : 2}>
+              <ChangePasswordForm />
+            </StaggerItem>
           </div>
-        </div>
+        </Stagger>
       ) : error ? (
         <ErrorState title="Your profile could not be loaded" error={error} onRetry={refetch} />
       ) : (

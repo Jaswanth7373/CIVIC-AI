@@ -254,7 +254,7 @@ export default function NotificationsPage() {
           <div className={cn(loading && 'opacity-60 transition-opacity')} aria-busy={loading || undefined}>
             {groups.map((group) => (
               <section key={group.label} aria-label={group.label}>
-                <h2 className="sticky top-16 z-10 border-b border-line bg-surface-2/95 px-4 py-1.5 text-xs font-semibold text-ink-3 backdrop-blur sm:px-5">
+                <h2 className="eyebrow sticky top-16 z-10 border-b border-line bg-surface-2/95 px-4 py-2 backdrop-blur sm:px-5">
                   {group.label}
                 </h2>
                 <ul className="divide-y divide-line">

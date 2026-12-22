@@ -7,6 +7,7 @@ from rest_framework.routers import SimpleRouter
 
 from apps.core.converters import IdConverter
 
+from .geo_views import GeoRouteView, GeoSuggestView, GeoTripView
 from .job_views import JobListView, JobRetryView
 from .views import (
     AIConfigView,
@@ -30,5 +31,8 @@ urlpatterns = [
     path("ai/config/", AIConfigView.as_view(), name="ai-config"),
     path("geo/reverse/", GeoReverseView.as_view(), name="geo-reverse"),
     path("geo/search/", GeoSearchView.as_view(), name="geo-search"),
+    path("geo/suggest/", GeoSuggestView.as_view(), name="geo-suggest"),
+    path("geo/route/", GeoRouteView.as_view(), name="geo-route"),
+    path("geo/trip/", GeoTripView.as_view(), name="geo-trip"),
     *router.urls,
 ]

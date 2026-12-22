@@ -97,7 +97,7 @@ def test_submit_complaint_through_the_ui_then_track_it(open_page, settings, api,
 
         # 3. Location: a click on the map places the pin and reverse-geocodes the address.
         expect(heading).to_have_text("Mark where it is")
-        map_box = page.locator(".leaflet-container").first
+        map_box = page.locator(".civic-map").first
         expect(map_box).to_be_visible()
         size = map_box.bounding_box()
         point = {"x": size["width"] * random.uniform(0.3, 0.7), "y": size["height"] * random.uniform(0.3, 0.7)}
@@ -423,7 +423,7 @@ def test_report_wizard_validates_input_and_accepts_a_text_only_report(open_page,
         page.get_by_role("button", name="Continue", exact=True).click()
         expect(page.get_by_text("Place the pin on the map, search for a place or use your location.").first).to_be_visible()
         expect(heading).to_have_text("Mark where it is")
-        map_box = page.locator(".leaflet-container").first
+        map_box = page.locator(".civic-map").first
         size = map_box.bounding_box()
         with page.expect_response(api_response(settings.api_url, "GET", "geo/reverse/"), timeout=45_000):
             map_box.click(position={"x": size["width"] * random.uniform(0.25, 0.75), "y": size["height"] * random.uniform(0.25, 0.75)})

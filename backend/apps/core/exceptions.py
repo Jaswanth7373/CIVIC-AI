@@ -57,7 +57,7 @@ def _first_message(data):
     if isinstance(data, dict) and data:
         key, value = next(iter(data.items()))
         msg = _first_message(value)
-        if key in ("non_field_errors", "detail"):
+        if key in ("non_field_errors", "detail") or isinstance(key, int):  # int: an item of a list field
             return msg
         return f"{key.replace('_', ' ').capitalize()}: {msg}"
     return str(data)

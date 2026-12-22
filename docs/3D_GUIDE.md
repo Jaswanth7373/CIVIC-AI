@@ -110,6 +110,32 @@ Not measured: real frame rate or heat on a low-end Android phone, iOS Safari (no
 tier logic guesses generously), Firefox, and GPUs other than this laptop's. Treat the tier thresholds as starting
 values to tune on real devices.
 
+## The street's look and camera (cinematic pass)
+
+- **Time of day follows the theme.** Light: golden hour (a low warm key from the west-front, a cool rim, a gradient
+  sky dome with the sun's glow, warm fog). Dark: night (a cool moon key from the front-right, lit windows, streetlight
+  pools and faint light cones, stars and a warm town glow under the horizon). Both skies are also baked into PMREM
+  environment maps, swapped as the theme changes. Palette and grade: `street/palette.js`.
+- **Bloom** only where the tier allows it, with a high threshold (bulbs, pins, rings).
+- **Ambient life:** one `Points` object animated in its vertex shader - dust by day (faint), moths round the lamps at
+  night - sized from the tier's particle budget (`PARTICLE_SHARE`); none on the low tier.
+- **Static shadows:** the shadow map is redrawn only when the light or a shadow-casting object changes (the theme's
+  dusk/dawn, the street being fixed), never per frame. The driving auto has a blob shadow.
+- **Camera:** one deliberate shot per story beat - kerb height for the report (from the east end of the street,
+  into the low sun), a high arc across the front while the AI analyses, a crane up at the east end for the
+  priorities, a near top-down map view for the routing, and a settle from the west for the verification. The knots
+  (`STORY_KNOTS` in `street/timeline.js`) are a centripetal Catmull-Rom spline, sampled by arc length, with progress
+  mapped through a monotone cubic; the scene eases progress with `smoothDamp` (frame-rate independent). The big
+  banyan in the open plot blocks low frontal views, so low shots come from the street's ends. Keep camera travel
+  under 5 m per half-percent of scroll (`street.test.jsx`).
+- **Highlight cones** fade out when the camera looks at them side-on (kerb height), where they would read as boxes.
+- The render loop allocates nothing: `stageState` and `cameraFor` write into reused objects.
+
+Measured on the development machine (harness, 1440x900, DPR 1, `e2e/scene-perf.mjs`): draw calls per frame fell from
+184 to 90-103 (hero, high tier) and from 142-154 to 64-79 (story, calm); triangles from 56k to 33-35k. p95 frame time
+for the hero fell from 14.6 ms to 4.4-8.5 ms (high) and 10-10.7 ms to 7.1-7.6 ms (medium). The low tier measured
+3.3-5.1 ms p95 (4.2 ms before). Frame-rate counts are noisy on this machine.
+
 ## Changing the 3D safely
 
 1. Change the model, palette or camera in `street/` or `city/`.

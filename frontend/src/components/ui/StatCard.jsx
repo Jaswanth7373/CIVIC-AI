@@ -15,8 +15,9 @@ const formatWhole = (value) => formatNumber(value)
  * (final value at once with reduced motion); strings (e.g. "2 d 4 h", "91%") are shown as given.
  *
  * Markup contract (tests and pages rely on it): label `<p>`, value `<p>` (a single text node), optional hint
- * `<p>`, in that order. With `to` the whole card is a link that leans toward the pointer (TiltCard) and rises
- * onto the raised elevation; without it the card stays a flat panel.
+ * `<p>`, in that order. With `to` the whole card is a link that leans toward the pointer (TiltCard), lifts 2px
+ * onto the raised elevation and nudges its icon chip (320 ms expo-out; no lift with reduced motion); without it
+ * the card stays a flat panel.
  *
  * @param {object} props
  * @param {import('react').ReactNode} props.label
@@ -38,7 +39,7 @@ export function StatCard({ label, value, icon, tone = 'neutral', hint, to, loadi
         {icon ? (
           <span
             className={cn(
-              'grid size-9 shrink-0 place-items-center rounded-lg transition-[translate,rotate] duration-300 ease-spring',
+              'grid size-9 shrink-0 place-items-center rounded-lg transition-[translate,rotate] duration-320 ease-expo',
               toneChip[resolveTone(tone)],
               to && 'group-hover/stat:-translate-y-0.5 group-hover/stat:-rotate-3',
             )}
@@ -70,7 +71,8 @@ export function StatCard({ label, value, icon, tone = 'neutral', hint, to, loadi
         max={5}
         className={cn(
           classes,
-          'group/stat transition-[border-color,box-shadow] duration-200 ease-standard hover:border-line-strong hover:elev-raised',
+          'group/stat transition-[border-color,box-shadow,translate] duration-320 ease-expo hover:-translate-y-0.5 hover:border-line-strong hover:elev-raised',
+          'motion-reduce:hover:translate-y-0',
         )}
       >
         {body}

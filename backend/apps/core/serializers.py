@@ -160,3 +160,5 @@ class PlaceSearchQuerySerializer(serializers.Serializer):
 
     q = serializers.CharField(max_length=SEARCH_MAX_LENGTH, trim_whitespace=True)
     limit = serializers.IntegerField(min_value=1, max_value=SEARCH_LIMIT_MAX, default=SEARCH_LIMIT_DEFAULT)
+    lat = serializers.FloatField(min_value=-90, max_value=90, required=False)
+    lng = serializers.FloatField(min_value=-180, max_value=180, required=False)

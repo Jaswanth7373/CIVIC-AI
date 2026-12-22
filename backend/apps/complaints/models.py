@@ -271,6 +271,10 @@ class AIPrediction(models.Model):
     model_version = models.CharField(max_length=160, blank=True)
     processing_time_ms = models.PositiveIntegerField(default=0)
     raw_output = models.JSONField(default=dict, blank=True)
+    analysis_report = models.JSONField(
+        default=dict, blank=True,
+        help_text="Why the result is what it is: review reasons, photo quality, other issues, safety, image checks "
+                  "(services/analysis_report.py)")
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:

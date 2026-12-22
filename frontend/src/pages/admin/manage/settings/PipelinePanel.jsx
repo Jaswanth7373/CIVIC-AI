@@ -10,7 +10,7 @@
  * the decision, the pipeline's own steps with their measured times, AIAnalysisPanel, PriorityBreakdown, the similar
  * complaints nearby (linked) and why the recommended officer was picked. Without a map pin the duplicate search is
  * skipped, and the step says so. Shares the `ai` rate limit (60 requests a minute per user); a 429 is reported in
- * words. Default export: lazy-loaded by PlaygroundTab, because the location picker brings in Leaflet.
+ * words. Default export: lazy-loaded by PlaygroundTab, because the location picker brings in MapLibre.
  */
 import { Building2, CircleCheck, CircleMinus, CircleX, Copy, Eraser, MapPinX, UserRound, Workflow } from 'lucide-react'
 import { useState } from 'react'

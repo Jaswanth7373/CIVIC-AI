@@ -17,18 +17,22 @@
  *   message is read. The title rises from a mask once. Reduced motion: no scan, no jolt, a still title (the
  *   spinner in the button and the messages remain).
  *
- * Sets the browser tab title. Props: title, documentTitle, lead, aside, footer, tagline, busy, attempt, children
- * (the form).
+ * Entrance: the eyebrow, the lead and the card rise in after the title (expo-out, staggered); in place with reduced
+ * motion.
+ *
+ * Sets the browser tab title. Props: title, documentTitle, eyebrow, lead, aside, footer, tagline, busy, attempt,
+ * children (the form).
  */
-import { useAnimate } from 'framer-motion'
+import { m as motion, useAnimate } from 'framer-motion'
 import { useEffect } from 'react'
 import { usePrefersReducedMotion } from '@/components/motion/hooks'
 import { RevealHeading } from '@/components/motion/MaskReveal'
+import { EASE } from '@/components/motion/tokens'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn } from '@/utils/cn'
 import { AuthScene } from './AuthScene'
 import { MUTED_TEXT_AA } from './contrast'
-import { Container, PAGE_TITLE_CLASS } from './Section'
+import { Container } from './Section'
 import '@/styles/public.css'
 
 const DEFAULT_TAGLINE = 'Every report is read by AI and routed to the people who fix it.'
@@ -36,6 +40,7 @@ const DEFAULT_TAGLINE = 'Every report is read by AI and routed to the people who
 export function AuthShell({
   title,
   documentTitle,
+  eyebrow,
   lead,
   aside,
   footer,
@@ -64,28 +69,55 @@ export function AuthShell({
         <div className="pub-auth-sheet relative z-10 bg-bg lg:col-start-2 lg:row-start-1">
           <Container className="pb-14 pt-8 sm:pt-10 lg:px-0 lg:pb-20 lg:pr-12 lg:pt-14 xl:pr-16 xl:pt-20 [@media(max-height:32rem)]:pt-5">
             <div className="max-w-xl lg:max-w-[34rem]">
+              {eyebrow ? (
+                <motion.p
+                  className="eyebrow mb-5 flex items-center gap-3"
+                  initial={reduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, ease: EASE.expo }}
+                >
+                  <span aria-hidden className="h-px w-10 bg-marking-500" />
+                  {eyebrow}
+                </motion.p>
+              ) : null}
               <RevealHeading
                 as="h1"
                 split="words"
-                className={cn(PAGE_TITLE_CLASS, 'text-ink [@media(max-height:32rem)]:text-[2rem]')}
+                className={cn('pub-auth-title text-ink [@media(max-height:32rem)]:text-[2rem]')}
               >
                 {title}
               </RevealHeading>
-              {lead ? <div className="mt-3 text-base leading-relaxed text-ink-2 sm:text-[17px]">{lead}</div> : null}
-              <div
-                ref={cardRef}
-                aria-busy={busy || undefined}
-                className="relative mt-7 rounded-2xl border border-line bg-surface p-5 sm:mt-8 sm:p-7 [@media(max-height:32rem)]:mt-5 [@media(max-height:32rem)]:p-5"
+              {lead ? (
+                <motion.div
+                  className="mt-4 text-base leading-relaxed text-ink-2 sm:text-[17px]"
+                  initial={reduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.15, ease: EASE.expo }}
+                >
+                  {lead}
+                </motion.div>
+              ) : null}
+              <motion.div
+                className="mt-8 sm:mt-10 [@media(max-height:32rem)]:mt-5"
+                initial={reduced ? false : { opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.9, delay: 0.22, ease: EASE.expo }}
               >
-                {busy ? (
-                  <span aria-hidden className="pub-scan">
-                    <span className="pub-busy-lane" />
-                  </span>
-                ) : null}
-                {children}
-              </div>
-              {footer ? <div className="mt-5 text-sm text-ink-2">{footer}</div> : null}
-              {aside ? <aside className="mt-10 border-t border-line pt-8">{aside}</aside> : null}
+                <div
+                  ref={cardRef}
+                  aria-busy={busy || undefined}
+                  className="pub-auth-card relative rounded-[1.5rem] border border-line bg-surface p-5 sm:p-8 [@media(max-height:32rem)]:p-5"
+                >
+                  {busy ? (
+                    <span aria-hidden className="pub-scan">
+                      <span className="pub-busy-lane" />
+                    </span>
+                  ) : null}
+                  {children}
+                </div>
+              </motion.div>
+              {footer ? <div className="mt-6 text-sm text-ink-2">{footer}</div> : null}
+              {aside ? <aside className="mt-12 border-t border-line pt-8">{aside}</aside> : null}
             </div>
           </Container>
         </div>

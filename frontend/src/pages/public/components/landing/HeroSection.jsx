@@ -42,15 +42,15 @@ export function HeroSection({ onTryOwn, onTryIntent }) {
       ref={sectionRef}
       aria-labelledby="hero-title"
       data-hero-overlay
-      className="landing-hero relative isolate overflow-x-clip bg-bg [--hero-next:var(--c-bg)]"
+      className="landing-hero relative isolate overflow-x-clip bg-bg [--hero-next:#0e1217]"
     >
       <HeroScene className="absolute inset-x-0 top-0 h-[var(--hero-band)] lg:bottom-0 lg:h-auto" progress={scrollYProgress} />
 
       <Container className="relative pb-16 pt-[var(--hero-copy-top)] sm:pb-20 lg:flex lg:min-h-[min(100svh,60rem)] lg:items-center lg:pb-16 lg:pt-[calc(var(--public-header-h)+2rem)]">
-        <div className="hero-copy relative isolate min-w-0 lg:max-w-[34rem]">
+        <div className="hero-copy relative isolate min-w-0 lg:max-w-[44rem]">
           <span aria-hidden className="hero-copy-scrim" />
           <h1 id="hero-title" className="hero-rise flex flex-col" style={rise(0)}>
-            <span className="font-display text-[clamp(3rem,1.9rem+3.4vw,4.75rem)] font-black leading-[0.95] tracking-[-0.035em] text-ink">
+            <span className="hero-wordmark font-display text-[clamp(3.5rem,1rem+8vw,9.5rem)] font-black leading-[0.86] tracking-[-0.055em] text-ink">
               CivicAI
             </span>
             <span className="mt-3 font-display text-[clamp(1.25rem,0.95rem+0.7vw,1.625rem)] font-bold leading-tight text-ink sm:mt-4">
@@ -59,7 +59,7 @@ export function HeroSection({ onTryOwn, onTryIntent }) {
           </h1>
 
           {/* Never hidden: painted in the first frame (the page's LCP), it only glides into place. */}
-          <p className="hero-rise hero-rise-text lead-fluid mt-6 max-w-xl text-ink-2 lg:text-ink" style={rise(0.08)}>
+          <p className="hero-rise hero-rise-text lead-fluid mt-6 max-w-[34rem] text-ink-2 lg:text-ink" style={rise(0.08)}>
             Report civic issues using image, text and location. CivicAI uses artificial intelligence to identify,
             prioritize and route complaints for efficient resolution.
           </p>
@@ -94,6 +94,12 @@ export function HeroSection({ onTryOwn, onTryIntent }) {
           </Button>
         </div>
       </Container>
+
+      {/* Scroll cue (large screens): a line that runs down, like a lane marking; still with reduced motion. */}
+      <div aria-hidden className="hero-cue pointer-events-none absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 lg:flex">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/80">Scroll</span>
+        <span className="hero-cue-line relative block h-12 w-px overflow-clip bg-white/25" />
+      </div>
     </section>
   )
 }

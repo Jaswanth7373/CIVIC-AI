@@ -1,7 +1,7 @@
 /**
  * Building blocks shared by the complaint details and tracking pages (ComplaintDetail from
  * GET /api/complaints/{id}/):
- * - ComplaintMetaRow: number, status, demo flag, reported time and SLA under the page title
+ * - ComplaintMetaRow: reported time and SLA, the meta line of the page header (ComplaintHero)
  * - HandledBy: department + the officer handling the complaint (from the active assignment, or the last one)
  * - StatusFacts: "who is on it / by when / what happened last" facts strip
  * - LocationCard: static mini map with OpenStreetMap / directions links and the address lines (the tracking page
@@ -10,7 +10,6 @@
 import { Building2, CalendarClock, History, MapPin, Phone, UserRound } from 'lucide-react'
 import { DepartmentBadge } from '@/components/complaints/DepartmentBadge'
 import { SLAIndicator } from '@/components/complaints/SLAIndicator'
-import { StatusBadge } from '@/components/complaints/StatusBadge'
 import { MiniMap } from '@/components/maps/MiniMap'
 import { safeColor } from '@/components/charts/palette'
 import { Avatar } from '@/components/ui/Avatar'
@@ -20,11 +19,13 @@ import { getEventMeta } from '@/utils/constants'
 import { formatDateTime, timeAgo } from '@/utils/format'
 import { addressLines, handlingOfficer, latestEvent } from './complaintHelpers'
 
-export function ComplaintMetaRow({ complaint, className }) {
+/**
+ * The line under the complaint's title: when it was reported and the SLA clock. (The number, status and priority
+ * are part of the header itself, ComplaintHero.)
+ */
+export function ComplaintMetaRow({ complaint }) {
   return (
-    <div className={cn('mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2', className)}>
-      <span className="font-semibold text-ink-3 tabular">{complaint.complaint_number}</span>
-      <StatusBadge status={complaint.status} label={complaint.status_display} />
+    <>
       <time dateTime={complaint.created_at} title={formatDateTime(complaint.created_at)} className="tabular">
         Reported {timeAgo(complaint.created_at)}
       </time>
@@ -35,7 +36,7 @@ export function ComplaintMetaRow({ complaint, className }) {
         isOverdue={complaint.is_overdue}
         createdAt={complaint.created_at}
       />
-    </div>
+    </>
   )
 }
 

@@ -7,13 +7,13 @@ export function LanguageSwitcher({ className }) {
   const { language, setLanguage, languages, t } = useI18n()
   if (!languages.length) return null
   return (
-    <label className={cn('inline-flex items-center gap-1 text-xs text-ink-2', className)}>
+    <label className={cn('inline-flex items-center gap-1.5 text-sm text-ink-2', className)}>
       <Languages aria-hidden className="size-4" />
       <span className="sr-only">{t('Language')}</span>
       <select
         value={language}
         onChange={(event) => setLanguage(event.target.value)}
-        className="h-8 rounded-full border border-line-strong bg-surface px-2.5 text-xs text-ink [font-family:system-ui,sans-serif] hover:border-field pointer-coarse:h-11"
+        className="h-10 rounded-full border border-line-strong bg-surface px-3 text-sm text-ink [font-family:system-ui,sans-serif] hover:border-field pointer-coarse:h-11"
       >
         {/* System font on the select: Chrome sizes it by measuring every option in the select's font, and in the
             app's Noto stack the own-script names (हिन्दी, తెలుగు) made every page download the Devanagari and

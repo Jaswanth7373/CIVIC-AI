@@ -194,7 +194,8 @@ function CellBody({ item, loading, linked, delay, reading, from, size = 'board' 
       <div
         className={cn(
           'flex items-baseline gap-1',
-          primary ? 'mt-3 min-h-12 sm:min-h-14 xl:mt-auto xl:min-h-[4.5rem] xl:pt-5' : compact ? 'mt-1.5 min-h-7' : 'mt-2.5 min-h-8',
+          // Compact readouts sit at the foot of their cell, so in the band every supporting figure shares one baseline.
+          primary ? 'mt-3 min-h-12 sm:min-h-14 xl:mt-auto xl:min-h-[4.5rem] xl:pt-5' : compact ? 'mt-auto min-h-8 pt-3' : 'mt-2.5 min-h-8',
           reading && !loading && 'ops-reading',
         )}
         style={reading && !loading ? { '--read-delay': `${delay.toFixed(3)}s` } : undefined}
@@ -211,7 +212,7 @@ function CellBody({ item, loading, linked, delay, reading, from, size = 'board' 
               duration={COUNT_DURATION}
               className={cn(
                 'font-display font-extrabold leading-none tabular',
-                primary ? 'ops-command-figure tracking-[-0.035em]' : compact ? 'text-2xl tracking-tight' : 'text-[1.75rem] tracking-tight',
+                primary ? 'ops-command-figure tracking-[-0.035em]' : 'text-[1.75rem] tracking-tight',
                 alert ? alert.number : 'text-ink',
               )}
               style={primary ? { '--digits': Math.max(2, finalText(item).length) } : undefined}
@@ -326,7 +327,7 @@ export function KpiStrip({
       )}
     >
       {command && heading ? (
-        <p className="relative flex items-center gap-2 px-4 pb-1 pt-3.5 text-xs font-semibold text-ink-2 sm:px-5">
+        <p className="relative flex items-center gap-2 px-4 pb-1 pt-4 text-[11px] font-semibold uppercase leading-4 tracking-[0.14em] text-ink-2 sm:px-5">
           <span aria-hidden className="ops-command-lamp" />
           {heading}
         </p>

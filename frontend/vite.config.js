@@ -76,15 +76,15 @@ const VENDOR_CHUNKS = [
   ['sync-store', ['use-sync-external-store/']],
   ['vendor', ['axios/', 'clsx/', 'tailwind-merge/']],
   ['charts', ['recharts/']],
-  ['maps', ['leaflet/', 'react-leaflet/', 'leaflet.markercluster/', '@react-leaflet/']],
+  ['maps', ['maplibre-gl/']],
   ['three', ['three/', '@react-three/']],
 ]
 
 function manualChunks(id) {
   const path = id.split('\\').join('/')
   const at = path.lastIndexOf('/node_modules/')
-  // Stylesheets (main.jsx imports Leaflet's before index.css) belong to the main CSS bundle, not to a JS chunk:
-  // grouped with `maps` they would make every page load the Leaflet code just for its CSS.
+  // Stylesheets belong to the CSS bundle of the code that imports them, not to a vendor JS chunk: grouped with
+  // `maps`, maplibre-gl.css would make the chunk load order decide the cascade.
   if (at < 0 || /\.css($|\?)/.test(path)) return undefined
   const rest = path.slice(at + '/node_modules/'.length)
   const group = VENDOR_CHUNKS.find(([, prefixes]) => prefixes.some((prefix) => rest.startsWith(prefix)))

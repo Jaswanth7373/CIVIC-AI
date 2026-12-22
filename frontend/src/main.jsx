@@ -1,18 +1,13 @@
 /**
  * Browser entry point.
  *
- * CSS order matters: Leaflet's stylesheets are imported BEFORE index.css so CivicAI's map overrides
- * (theme-aware container background, popup colours, dark tiles) win the cascade even though map components
- * are lazy-loaded later.
+ * Map stylesheets (maplibre-gl.css + components/maps/basemap.css) ship with the lazy maps chunk (engine.js).
  */
 // Self-hosted fonts (no request to a font CDN). Each file has a unicode-range, so the browser downloads the
 // Devanagari or Telugu files only when Hindi or Telugu text is on screen; font-display is swap.
 import '@fontsource-variable/bricolage-grotesque/wght.css'
 import '@fontsource-variable/noto-sans/wght.css'
 import '@fontsource-variable/noto-sans-telugu/wght.css'
-import 'leaflet/dist/leaflet.css'
-import 'leaflet.markercluster/dist/MarkerCluster.css'
-import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import './index.css'
 import { StrictMode, startTransition } from 'react'
 import { createRoot } from 'react-dom/client'

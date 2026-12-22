@@ -86,6 +86,7 @@ INSTALLED_APPS = [
     "apps.analytics",
     "apps.audit",
     "apps.realtime",
+    "apps.vision",
 ]
 
 MIDDLEWARE = [
@@ -312,6 +313,8 @@ REST_FRAMEWORK = {
         "ai": env("THROTTLE_AI", "60/min"),
         "ai_public": env("THROTTLE_AI_PUBLIC", "12/min"),
         "contact": env("THROTTLE_CONTACT", "5/min"),
+        "geo": env("THROTTLE_GEO", "60/min"),
+        "routing": env("THROTTLE_ROUTING", "20/min"),
         # New complaints per citizen (each one runs the full AI pipeline): a burst and a daily limit.
         "complaint_burst": env("THROTTLE_COMPLAINT_BURST", "6/min"),
         "complaint_daily": env("THROTTLE_COMPLAINT_DAILY", "40/day"),
@@ -399,7 +402,10 @@ JOB_RETRY_BASE_SECONDS = env_int("JOB_RETRY_BASE_SECONDS", 10)
 JOB_RETRY_MAX_SECONDS = 900
 JOB_STALE_SECONDS = 600
 JOB_POLL_SECONDS = 2
-JOB_HANDLER_MODULES = ["apps.complaints.jobs", "apps.notifications.jobs"]
+JOB_HANDLER_MODULES = ["apps.complaints.jobs", "apps.notifications.jobs", "apps.vision.jobs"]
+# Vision V2 (apps.vision, docs/VISION_V2.md): analyse complaint photos automatically. Empty = only when
+# MODEL_MODE=production (demo mode has no detector); true / false force it.
+VISION_V2_AUTO = env("VISION_V2_AUTO", "")
 # Outbound notifications (apps/notifications/providers.py): channels and which notification types use them.
 NOTIFY_CHANNELS = env("NOTIFY_CHANNELS", "console")
 NOTIFY_EXTERNAL_TYPES = env("NOTIFY_EXTERNAL_TYPES", "emergency,escalation")
@@ -448,6 +454,17 @@ CIVICAI = {
     "NOMINATIM_USER_AGENT": env("NOMINATIM_USER_AGENT", "CivicAI/1.0 (final-year academic project)"),
     "GEOCODING_ENABLED": env_bool("GEOCODING_ENABLED", True),
     "FRONTEND_URL": env("FRONTEND_URL", "http://localhost:5173"),
+    # Routing proxy (apps/core/routing.py). "osrm": OSRM servers per travel mode (default: the FOSSGIS servers,
+    # free for light use only - run your own OSRM for production); "ors": OpenRouteService with ORS_API_KEY;
+    # "off": no directions.
+    "ROUTING_PROVIDER": (env("ROUTING_PROVIDER", "osrm") or "osrm").lower(),
+    "OSRM_URL_DRIVING": env("OSRM_URL_DRIVING", "https://routing.openstreetmap.de/routed-car"),
+    "OSRM_URL_WALKING": env("OSRM_URL_WALKING", "https://routing.openstreetmap.de/routed-foot"),
+    "OSRM_URL_CYCLING": env("OSRM_URL_CYCLING", "https://routing.openstreetmap.de/routed-bike"),
+    "ORS_URL": env("ORS_URL", "https://api.openrouteservice.org"),
+    "ORS_API_KEY": env("ORS_API_KEY", ""),
+    # Officers who share their location: a position older than this is no longer shown on the map.
+    "OFFICER_LOCATION_TTL_MINUTES": env_int("OFFICER_LOCATION_TTL_MINUTES", 15),
 }
 
 # ---------------------------------------------------------------------------

@@ -5,9 +5,11 @@
  * these values as `--dur-*` / `--ease-*` custom properties) - takes its timing from here, so a menu, a toast,
  * a tab marker and a route change feel like parts of one product rather than a collection of effects.
  *
- * Principles (docs/DESIGN_SYSTEM.md, motion):
- * - Three durations: 150 / 300 / 700 ms. Animate transform and opacity only. Content is readable at once:
- *   motion never holds text back.
+ * Principles (docs/DESIGN_SYSTEM.md, motion; docs/CINEMATIC_UI.md):
+ * - One easing for everything that arrives: expo-out, cubic-bezier(0.16, 1, 0.3, 1). Nothing bounces (the springs
+ *   below settle with at most a whisper of overshoot).
+ * - Durations: 160 ms small things, 320 ms panels, 700 ms signature moments, 900 ms cinematic reveals (public
+ *   pages only). Animate transform and opacity only. Content is readable at once: motion never holds text back.
  * - Entrances decelerate (they arrive), exits accelerate (they leave) and are shorter than entrances.
  * - Indicators (tab underline, sidebar marker, tab-bar dot) move on a short spring with a whisper of bounce:
  *   fast, and finished when they look finished (duration-bounded springs, no long creeping tail).
@@ -17,18 +19,21 @@
  */
 
 /**
- * Durations in seconds (framer-motion units). Three steps (CSS twins --dur-fast / --dur-base / --dur-slow in
- * styles/tokens.css): fast 150 ms (hover, checks, exits), base 300 ms (menus, dialogs, route changes, lists),
- * slow 700 ms (the few signature moments). `instant`, `reveal` and `count` are special cases, named for them.
+ * Durations in seconds (framer-motion units). CSS twins --dur-fast / --dur-base / --dur-slow / --dur-cinematic in
+ * styles/tokens.css: fast 160 ms (hover, checks, exits), base 320 ms (menus, dialogs, route changes, lists),
+ * slow 700 ms (the few signature moments), cinematic 900 ms (scroll reveals on public pages). `instant`,
+ * `reveal` and `count` are special cases, named for them.
  */
 export const DURATION = Object.freeze({
   /** Press feedback. */
   instant: 0.09,
-  fast: 0.15,
-  base: 0.3,
+  fast: 0.16,
+  base: 0.32,
   slow: 0.7,
+  /** Word and line reveals on public pages (RevealText). */
+  cinematic: 0.9,
   /** Route entrance (= base). */
-  route: 0.3,
+  route: 0.32,
   /** Display-heading line reveal (public pages only). */
   reveal: 0.8,
   /** CountUp: long enough to read as counting, short enough not to make anyone wait for a number. */
@@ -36,13 +41,15 @@ export const DURATION = Object.freeze({
 })
 
 /**
- * Easings (framer-motion arrays). Three: `standard` (smooth ease-out, entrances), `inOut` (moves between two
- * resting states) and the springs below (tactile feedback). `enter` is `standard`; `exit` accelerates away and
- * is used only for leaving elements. CSS twins: --ease-standard, --ease-move, --ease-exit, --ease-spring.
+ * Easings (framer-motion arrays). `expo` (expo-out: fast start, long soft landing) is the house curve; `standard`
+ * and `enter` are the same curve under their older names. `inOut` moves between two resting states; `exit`
+ * accelerates away and is used only for leaving elements. CSS twins: --ease-expo (= --ease-standard),
+ * --ease-move, --ease-exit, --ease-spring.
  */
 export const EASE = Object.freeze({
-  standard: [0.22, 1, 0.36, 1],
-  enter: [0.22, 1, 0.36, 1],
+  expo: [0.16, 1, 0.3, 1],
+  standard: [0.16, 1, 0.3, 1],
+  enter: [0.16, 1, 0.3, 1],
   exit: [0.4, 0, 1, 1],
   inOut: [0.65, 0, 0.35, 1],
   /** Number counters: fast start, long readable tail. */

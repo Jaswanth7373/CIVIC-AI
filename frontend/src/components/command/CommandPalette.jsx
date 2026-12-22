@@ -453,7 +453,7 @@ function PaletteDialog({ onClose, onRun }) {
             >
               {sections.map((section) => (
                 <div key={section.id} role="group" aria-labelledby={`${listId}-${section.id}`}>
-                  <div id={`${listId}-${section.id}`} role="presentation" className="px-5 pb-1.5 pt-3 text-xs font-semibold text-ink-3">
+                  <div id={`${listId}-${section.id}`} role="presentation" className="eyebrow px-5 pb-1.5 pt-3.5">
                     {section.label}
                   </div>
                   {section.options.map((option) => (

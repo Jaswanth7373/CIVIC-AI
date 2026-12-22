@@ -10,12 +10,14 @@
  *   and how to switch to production.
  * - Model playground: run the full submission pipeline on a test report, classify a description and / or photo,
  *   compare before / after photos with the verification engine, analyse feedback sentiment (nothing is stored).
- * - Risk zones: CRUD with a map (lazy-loaded Leaflet).
+ * - Risk zones: CRUD with a map (lazy-loaded map engine).
+ * - Wards: draw and edit ward / zone shapes on a map (WardsTab).
  * - Contact messages: the public contact form inbox, mark resolved.
  */
-import { BrainCircuit, Cpu, FlaskConical, Inbox, ShieldAlert, SlidersHorizontal, Wrench } from 'lucide-react'
+import { BrainCircuit, Cpu, FlaskConical, Inbox, Shapes, ShieldAlert, SlidersHorizontal, Wrench } from 'lucide-react'
 import { Suspense, lazy } from 'react'
 import { PageHeader, Skeleton, TabPanel, Tabs } from '@/components/ui'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { AIConfigTab } from './manage/settings/AIConfigTab'
 import { ContactMessagesTab } from './manage/settings/ContactMessagesTab'
 import { ModelInfoTab } from './manage/settings/ModelInfoTab'
@@ -24,11 +26,13 @@ import { PrioritySimulatorTab } from './manage/settings/PrioritySimulatorTab'
 import { useUrlParams } from './manage/shared/useUrlParams'
 
 const RiskZonesTab = lazy(() => import('./manage/settings/RiskZonesTab'))
+const WardsTab = lazy(() => import('./manage/settings/WardsTab'))
 
 /** The everyday sections (content diet, redesign phase 5); the expert tools sit under "Advanced". */
 const TABS = [
   { id: 'ai', label: 'AI configuration', icon: SlidersHorizontal },
   { id: 'zones', label: 'Risk zones', icon: ShieldAlert },
+  { id: 'wards', label: 'Wards', icon: Shapes },
   { id: 'messages', label: 'Contact messages', icon: Inbox },
   { id: 'advanced', label: 'Advanced', icon: Wrench },
 ]
@@ -46,6 +50,7 @@ const DESCRIPTIONS = {
   models: 'Which models answer right now, their status and versions.',
   playground: 'Run the live models on your own text and photos. Nothing is stored.',
   zones: 'Places where an issue is more dangerous, so nearby complaints rise in priority.',
+  wards: 'Ward and zone boundaries: they route complaints to departments and shade the city map.',
   messages: 'Questions and requests sent from the public contact page.',
 }
 
@@ -58,7 +63,7 @@ export default function SystemSettings() {
 
   return (
     <>
-      <PageHeader title="System settings" description={DESCRIPTIONS[tab]} />
+      <PageHeader eyebrow="System" title="System settings" description={DESCRIPTIONS[tab]} />
       <Tabs
         tabs={TABS}
         value={mainTab}
@@ -67,36 +72,43 @@ export default function SystemSettings() {
         label="Settings sections"
         className="mb-5"
       />
-      <TabPanel tabId="ai" value={tab} idPrefix="settings">
-        <AIConfigTab />
-      </TabPanel>
-      <TabPanel tabId="advanced" value={mainTab} idPrefix="settings">
-        <Tabs
-          tabs={ADVANCED_TABS}
-          value={tab}
-          onChange={(next) => setValues({ tab: next })}
-          idPrefix="settings-advanced"
-          label="Advanced settings"
-          className="mb-5"
-        />
-        <TabPanel tabId="simulator" value={tab} idPrefix="settings-advanced">
-          <PrioritySimulatorTab />
+      <PageSections>
+        <TabPanel tabId="ai" value={tab} idPrefix="settings">
+          <AIConfigTab />
         </TabPanel>
-        <TabPanel tabId="models" value={tab} idPrefix="settings-advanced">
-          <ModelInfoTab />
+        <TabPanel tabId="advanced" value={mainTab} idPrefix="settings">
+          <Tabs
+            tabs={ADVANCED_TABS}
+            value={tab}
+            onChange={(next) => setValues({ tab: next })}
+            idPrefix="settings-advanced"
+            label="Advanced settings"
+            className="mb-5"
+          />
+          <TabPanel tabId="simulator" value={tab} idPrefix="settings-advanced">
+            <PrioritySimulatorTab />
+          </TabPanel>
+          <TabPanel tabId="models" value={tab} idPrefix="settings-advanced">
+            <ModelInfoTab />
+          </TabPanel>
+          <TabPanel tabId="playground" value={tab} idPrefix="settings-advanced">
+            <PlaygroundTab />
+          </TabPanel>
         </TabPanel>
-        <TabPanel tabId="playground" value={tab} idPrefix="settings-advanced">
-          <PlaygroundTab />
+        <TabPanel tabId="zones" value={tab} idPrefix="settings">
+          <Suspense fallback={<Skeleton className="h-[420px] w-full rounded-xl" />}>
+            <RiskZonesTab />
+          </Suspense>
         </TabPanel>
-      </TabPanel>
-      <TabPanel tabId="zones" value={tab} idPrefix="settings">
-        <Suspense fallback={<Skeleton className="h-[420px] w-full rounded-xl" />}>
-          <RiskZonesTab />
-        </Suspense>
-      </TabPanel>
-      <TabPanel tabId="messages" value={tab} idPrefix="settings">
-        <ContactMessagesTab />
-      </TabPanel>
+        <TabPanel tabId="wards" value={tab} idPrefix="settings">
+          <Suspense fallback={<Skeleton className="h-[420px] w-full rounded-xl" />}>
+            <WardsTab />
+          </Suspense>
+        </TabPanel>
+        <TabPanel tabId="messages" value={tab} idPrefix="settings">
+          <ContactMessagesTab />
+        </TabPanel>
+      </PageSections>
     </>
   )
 }

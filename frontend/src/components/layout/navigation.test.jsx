@@ -18,8 +18,8 @@ const topLevel = (role) => NAVIGATION[role].flatMap((group) => group.items)
 
 /** Every page route of the role areas (App.jsx), detail pages excluded. */
 const ROLE_ROUTES = {
-  citizen: ['dashboard', 'report', 'complaints', 'feedback', 'notifications', 'profile'],
-  officer: ['dashboard', 'complaints', 'notifications', 'profile'],
+  citizen: ['dashboard', 'report', 'complaints', 'map', 'feedback', 'notifications', 'profile'],
+  officer: ['dashboard', 'complaints', 'map', 'notifications', 'profile'],
   admin: [
     'dashboard',
     'complaints',
@@ -28,7 +28,9 @@ const ROLE_ROUTES = {
     'officers',
     'departments',
     'ai-analytics',
+    'vision',
     'hotspots',
+    'map',
     'feedback',
     'reports',
     'settings',
@@ -82,7 +84,7 @@ describe('<SectionTabs>', () => {
     )
     const nav = screen.getByRole('navigation', { name: 'Reports' })
     const links = nav.querySelectorAll('a')
-    expect([...links].map((link) => link.textContent)).toEqual(['Reports', 'AI analytics', 'Feedback'])
+    expect([...links].map((link) => link.textContent)).toEqual(['Reports', 'AI analytics', 'Vision AI', 'Feedback'])
     expect(screen.getByRole('link', { name: 'AI analytics' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: 'Reports' }).getAttribute('aria-current')).toBeNull()
   })

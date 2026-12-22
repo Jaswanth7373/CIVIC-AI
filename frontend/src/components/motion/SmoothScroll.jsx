@@ -39,7 +39,7 @@ export function SmoothScroll() {
         allowNestedScroll: true,
         stopInertiaOnNavigate: true,
         // Dialogs and maps (the wheel zooms a map) keep their own wheel handling.
-        prevent: (node) => node.matches?.('[role="dialog"], .leaflet-container, [data-no-smooth-scroll]'),
+        prevent: (node) => node.matches?.('[role="dialog"], .civic-map, [data-no-smooth-scroll]'),
       })
       const sync = () => {
         if (document.body.style.overflow === 'hidden') lenis.stop()

@@ -57,3 +57,5 @@ playwright-report/
 
 # Image pipeline download cache (frontend/scripts/images/build_images.py)
 .image-cache/
+backend/ml_models/**/*.ts
+backend/ml_models/vision_v2/vocab_embeddings.json

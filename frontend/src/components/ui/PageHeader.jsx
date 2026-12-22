@@ -35,15 +35,20 @@ function BackLink({ back }) {
  * The title is the shared-element target of route view transitions (layout/routeViewTransition.js): an element
  * on the previous page marked `data-vt-morph="<this page's path>"` morphs into it.
  *
+ * Layout: back link / breadcrumbs, then an optional `eyebrow` (a small uppercase label such as the section or a
+ * record number, above the title), the title and the description; actions sit at the right, bottom-aligned with
+ * the title block (below it on phones).
+ *
  * @param {object} props
  * @param {import('react').ReactNode} props.title
+ * @param {import('react').ReactNode} [props.eyebrow] small label above the title (not part of the h1)
  * @param {import('react').ReactNode} [props.description]
  * @param {import('react').ReactNode} [props.actions] buttons on the right (wrap below the title on phones)
  * @param {Array<{label: string, to?: string}>} [props.breadcrumbs] the last item is the current page
  * @param {true|string|{to: string, label?: string}} [props.back] `true` = browser back, string = path
  * @param {string|false} [props.documentTitle] override (or disable) the tab title
  */
-export function PageHeader({ title, description, actions, breadcrumbs, back, documentTitle, className, children }) {
+export function PageHeader({ title, eyebrow, description, actions, breadcrumbs, back, documentTitle, className, children }) {
   useDocumentTitle(documentTitle === false ? false : (documentTitle ?? (typeof title === 'string' ? title : undefined)))
 
   return (
@@ -76,12 +81,16 @@ export function PageHeader({ title, description, actions, breadcrumbs, back, doc
             </ol>
           </nav>
         ) : null}
+        {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
         {/* data-vt-morph-target: the item a user picked on the previous page (a list row, a palette result marked
             data-vt-morph) morphs into this title during the route view transition. */}
-        <h1 data-vt-morph-target="" className="font-display text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-[1.75rem]">
+        <h1
+          data-vt-morph-target=""
+          className="font-display text-2xl font-semibold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[1.875rem]"
+        >
           {title}
         </h1>
-        {description ? <p className="mt-1.5 max-w-3xl text-sm text-ink-2 sm:text-[15px]">{description}</p> : null}
+        {description ? <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-2 sm:text-[15px]">{description}</p> : null}
         {children}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

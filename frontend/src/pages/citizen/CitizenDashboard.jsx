@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { StatCard } from '@/components/ui/StatCard'
 import { useApi } from '@/hooks/useApi'
 import { useAuth } from '@/hooks/useAuth'
+import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { Cascade } from '@/pages/shared/components/Cascade'
 import { DashboardHero } from '@/pages/shared/components/DashboardHero'
 import { firstNameOf, greetingFor, todayLabel } from '@/pages/shared/components/greeting'
@@ -73,6 +74,9 @@ export default function CitizenDashboard() {
   const totals = data?.totals
   const failed = Boolean(error && !data)
   const gate = useSkeletonGate(pending)
+  // Three tiles share a phone's width: there they show the label and the number only (the icon chip would push
+  // "In progress" onto two lines); from sm the icon and the hint come back.
+  const roomy = useMediaQuery(BREAKPOINTS.sm)
 
   return (
     <>
@@ -106,7 +110,7 @@ export default function CitizenDashboard() {
               <StatCard
                 label="Pending"
                 value={totals?.pending ?? null}
-                icon={Hourglass}
+                icon={roomy ? Hourglass : undefined}
                 tone="blue"
                 to={STATUS_GROUP_LINKS.pending}
                 loading={pending}
@@ -118,7 +122,7 @@ export default function CitizenDashboard() {
               <StatCard
                 label="In progress"
                 value={totals?.in_progress ?? null}
-                icon={Construction}
+                icon={roomy ? Construction : undefined}
                 tone="yellow"
                 to={STATUS_GROUP_LINKS.in_progress}
                 loading={pending}
@@ -130,7 +134,7 @@ export default function CitizenDashboard() {
               <StatCard
                 label="Resolved"
                 value={totals?.resolved ?? null}
-                icon={CircleCheck}
+                icon={roomy ? CircleCheck : undefined}
                 tone="green"
                 to={STATUS_GROUP_LINKS.resolved}
                 loading={pending}

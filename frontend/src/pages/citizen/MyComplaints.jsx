@@ -9,7 +9,7 @@
  * through the "Sort by" select in the filter drawer. Only the search box and a "Filters" button are shown at
  * every width; the controls live in the drawer (right side on desktop, bottom sheet on phones).
  */
-import { FilterX, MapPin, MapPinPlus } from 'lucide-react'
+import { FilterX, Map as MapIcon, MapPin, MapPinPlus } from 'lucide-react'
 import { useEffect } from 'react'
 import { ComplaintFilters } from '@/components/complaints/ComplaintFilters'
 import { ComplaintTable } from '@/components/complaints/ComplaintTable'
@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { PaginationBar } from '@/pages/shared/components/PaginationBar'
 import { useApi } from '@/hooks/useApi'
 import { useRealtimeEvents } from '@/hooks/useRealtime'
@@ -87,13 +88,18 @@ export default function MyComplaints() {
             : 'Every issue you have reported, with its live status. Open one to see its photo, AI analysis and every update.'
         }
         actions={
-          <Button leftIcon={MapPinPlus} to="/citizen/report" className="w-full sm:w-auto">
-            Report an issue
-          </Button>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <Button variant="outline" leftIcon={MapIcon} to="/citizen/map" className="flex-1 sm:flex-none">
+              Map
+            </Button>
+            <Button leftIcon={MapPinPlus} to="/citizen/report" className="flex-1 sm:flex-none">
+              Report an issue
+            </Button>
+          </div>
         }
       />
 
-      <div className="space-y-4">
+      <PageSections className="space-y-4">
         <ComplaintFilters
           {...list.bind}
           categories={Array.isArray(categories) ? categories : []}
@@ -133,7 +139,7 @@ export default function MyComplaints() {
             ) : null}
           </>
         )}
-      </div>
+      </PageSections>
     </>
   )
 }

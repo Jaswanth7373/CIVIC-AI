@@ -1,0 +1,1408 @@
+{
+  "images": 119,
+  "top1_accuracy": 0.6639,
+  "domain_recall": 0.7815,
+  "per_category": {
+    "pothole": {
+      "images": 14,
+      "top1": 4,
+      "recall": 7,
+      "predicted": {
+        "roads": 4,
+        "flooding": 1,
+        "drainage": 9
+      }
+    },
+    "road_crack": {
+      "images": 16,
+      "top1": 10,
+      "recall": 11,
+      "predicted": {
+        "drainage": 4,
+        "flooding": 2,
+        "roads": 10
+      }
+    },
+    "garbage": {
+      "images": 16,
+      "top1": 16,
+      "recall": 16,
+      "predicted": {
+        "waste": 16
+      }
+    },
+    "drainage": {
+      "images": 13,
+      "top1": 13,
+      "recall": 13,
+      "predicted": {
+        "flooding": 9,
+        "drainage": 4
+      }
+    },
+    "streetlight": {
+      "images": 15,
+      "top1": 7,
+      "recall": 12,
+      "predicted": {
+        "electricity": 1,
+        "water_supply": 1,
+        "streetlight": 6,
+        "public_infrastructure": 3,
+        "roads": 1,
+        "trees": 2,
+        "traffic": 1
+      }
+    },
+    "water_leak": {
+      "images": 15,
+      "top1": 3,
+      "recall": 6,
+      "predicted": {
+        "water_supply": 3,
+        "drainage": 1,
+        "flooding": 10,
+        "traffic": 1
+      }
+    },
+    "open_manhole": {
+      "images": 15,
+      "top1": 14,
+      "recall": 14,
+      "predicted": {
+        "drainage": 14,
+        "construction": 1
+      }
+    },
+    "fallen_tree": {
+      "images": 15,
+      "top1": 12,
+      "recall": 14,
+      "predicted": {
+        "trees": 12,
+        "roads": 1,
+        "public_infrastructure": 1,
+        "flooding": 1
+      }
+    }
+  },
+  "rows": [
+    {
+      "file": "drainage_01.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "drainage",
+        "traffic",
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_02.jpg",
+      "category": "drainage",
+      "primary": "drainage",
+      "secondary": [
+        "pollution"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_03.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "drainage",
+        "construction",
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_04.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "electricity",
+        "public_infrastructure",
+        "pollution"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_05.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "electricity",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_06.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "pollution",
+        "construction",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_07.jpg",
+      "category": "drainage",
+      "primary": "drainage",
+      "secondary": [
+        "waste",
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_08.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "pollution",
+        "drainage",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_09.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "drainage",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_10.jpg",
+      "category": "drainage",
+      "primary": "drainage",
+      "secondary": [
+        "waste",
+        "water_supply",
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_11.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "pollution",
+        "drainage",
+        "traffic"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_12.jpg",
+      "category": "drainage",
+      "primary": "flooding",
+      "secondary": [
+        "traffic",
+        "pollution"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "drainage_13.jpg",
+      "category": "drainage",
+      "primary": "drainage",
+      "secondary": [
+        "water_supply",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_01.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "public_infrastructure",
+        "roads",
+        "flooding"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_02.jpg",
+      "category": "fallen_tree",
+      "primary": "roads",
+      "secondary": [
+        "trees"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_03.jpg",
+      "category": "fallen_tree",
+      "primary": "public_infrastructure",
+      "secondary": [
+        "trees",
+        "streetlight",
+        "construction"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_04.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "roads"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_05.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_06.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_07.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "traffic",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_08.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "electricity",
+        "drainage",
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_09.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "roads",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_10.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "roads",
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_11.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_12.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "pollution",
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_13.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "construction",
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "fallen_tree_14.jpg",
+      "category": "fallen_tree",
+      "primary": "flooding",
+      "secondary": [
+        "pollution",
+        "traffic",
+        "waste"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "fallen_tree_15.jpg",
+      "category": "fallen_tree",
+      "primary": "trees",
+      "secondary": [
+        "traffic",
+        "public_infrastructure",
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_01.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_02.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "water_supply",
+        "pollution",
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_03.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_04.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "drainage"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_05.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_06.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_07.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "construction",
+        "drainage",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_08.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "water_supply",
+        "roads"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_09.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "traffic"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_10.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_11.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_12.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_13.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "public_infrastructure",
+        "traffic",
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_14.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "traffic"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_15.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "drainage",
+        "water_supply",
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "garbage_16.jpg",
+      "category": "garbage",
+      "primary": "waste",
+      "secondary": [
+        "trees",
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_01.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "roads",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_02.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "trees",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_03.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "streetlight"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_04.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "water_supply",
+        "streetlight"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_05.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "pollution",
+        "water_supply",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_06.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "waste",
+        "traffic"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_07.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "waste",
+        "pollution",
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_08.jpg",
+      "category": "open_manhole",
+      "primary": "construction",
+      "secondary": [
+        "public_infrastructure"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "open_manhole_09.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "water_supply",
+        "pollution"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_10.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "waste",
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_11.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "water_supply",
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_12.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "pollution",
+        "electricity"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_13.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "waste",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_14.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "water_supply",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "open_manhole_15.jpg",
+      "category": "open_manhole",
+      "primary": "drainage",
+      "secondary": [
+        "construction",
+        "electricity",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "pothole_01.jpg",
+      "category": "pothole",
+      "primary": "roads",
+      "secondary": [
+        "drainage",
+        "trees"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "pothole_02.jpg",
+      "category": "pothole",
+      "primary": "flooding",
+      "secondary": [
+        "roads",
+        "drainage",
+        "pollution"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "pothole_03.jpg",
+      "category": "pothole",
+      "primary": "roads",
+      "secondary": [
+        "drainage",
+        "pollution",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "pothole_04.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "roads",
+        "electricity",
+        "construction"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "pothole_05.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "flooding",
+        "waste"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "pothole_06.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "flooding",
+        "water_supply",
+        "electricity"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "pothole_07.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "waste",
+        "water_supply"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "pothole_08.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "flooding",
+        "roads",
+        "water_supply"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "pothole_09.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "public_infrastructure",
+        "traffic",
+        "electricity"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "pothole_10.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "flooding",
+        "water_supply",
+        "traffic"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "pothole_11.jpg",
+      "category": "pothole",
+      "primary": "roads",
+      "secondary": [
+        "flooding",
+        "drainage",
+        "traffic"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "pothole_12.jpg",
+      "category": "pothole",
+      "primary": "roads",
+      "secondary": [],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "pothole_13.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "traffic",
+        "flooding",
+        "pollution"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "pothole_14.jpg",
+      "category": "pothole",
+      "primary": "drainage",
+      "secondary": [
+        "flooding",
+        "water_supply",
+        "construction"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "road_crack_01.jpg",
+      "category": "road_crack",
+      "primary": "drainage",
+      "secondary": [
+        "flooding",
+        "electricity",
+        "waste"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "road_crack_02.jpg",
+      "category": "road_crack",
+      "primary": "flooding",
+      "secondary": [
+        "drainage",
+        "electricity"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "road_crack_03.jpg",
+      "category": "road_crack",
+      "primary": "drainage",
+      "secondary": [
+        "roads",
+        "flooding"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "road_crack_04.jpg",
+      "category": "road_crack",
+      "primary": "flooding",
+      "secondary": [
+        "drainage"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "road_crack_05.jpg",
+      "category": "road_crack",
+      "primary": "drainage",
+      "secondary": [
+        "flooding"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "road_crack_06.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_07.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_08.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [
+        "flooding"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_09.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_10.jpg",
+      "category": "road_crack",
+      "primary": "drainage",
+      "secondary": [
+        "waste",
+        "electricity",
+        "public_infrastructure"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "road_crack_11.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_12.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_13.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [
+        "traffic",
+        "flooding"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_14.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_15.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [
+        "drainage",
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "road_crack_16.jpg",
+      "category": "road_crack",
+      "primary": "roads",
+      "secondary": [
+        "construction",
+        "waste"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "streetlight_01.jpg",
+      "category": "streetlight",
+      "primary": "electricity",
+      "secondary": [
+        "streetlight",
+        "traffic"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "streetlight_02.jpg",
+      "category": "streetlight",
+      "primary": "water_supply",
+      "secondary": [
+        "public_infrastructure",
+        "drainage"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "streetlight_03.jpg",
+      "category": "streetlight",
+      "primary": "streetlight",
+      "secondary": [
+        "traffic"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "streetlight_04.jpg",
+      "category": "streetlight",
+      "primary": "streetlight",
+      "secondary": [
+        "electricity",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "streetlight_05.jpg",
+      "category": "streetlight",
+      "primary": "streetlight",
+      "secondary": [
+        "electricity",
+        "traffic",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "streetlight_06.jpg",
+      "category": "streetlight",
+      "primary": "streetlight",
+      "secondary": [
+        "public_infrastructure",
+        "water_supply"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "streetlight_07.jpg",
+      "category": "streetlight",
+      "primary": "public_infrastructure",
+      "secondary": [
+        "streetlight",
+        "roads"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "streetlight_08.jpg",
+      "category": "streetlight",
+      "primary": "public_infrastructure",
+      "secondary": [
+        "streetlight",
+        "construction",
+        "electricity"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "streetlight_09.jpg",
+      "category": "streetlight",
+      "primary": "roads",
+      "secondary": [
+        "electricity",
+        "construction"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "streetlight_10.jpg",
+      "category": "streetlight",
+      "primary": "trees",
+      "secondary": [
+        "traffic",
+        "flooding"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "streetlight_11.jpg",
+      "category": "streetlight",
+      "primary": "public_infrastructure",
+      "secondary": [
+        "traffic",
+        "construction",
+        "water_supply"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "streetlight_12.jpg",
+      "category": "streetlight",
+      "primary": "traffic",
+      "secondary": [
+        "streetlight",
+        "construction"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "streetlight_13.jpg",
+      "category": "streetlight",
+      "primary": "streetlight",
+      "secondary": [
+        "traffic",
+        "public_infrastructure"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "streetlight_14.jpg",
+      "category": "streetlight",
+      "primary": "streetlight",
+      "secondary": [
+        "electricity",
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "streetlight_15.jpg",
+      "category": "streetlight",
+      "primary": "trees",
+      "secondary": [
+        "electricity"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "water_leak_01.jpg",
+      "category": "water_leak",
+      "primary": "water_supply",
+      "secondary": [
+        "flooding",
+        "pollution",
+        "traffic"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "water_leak_02.jpg",
+      "category": "water_leak",
+      "primary": "drainage",
+      "secondary": [
+        "flooding",
+        "construction",
+        "traffic"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_03.jpg",
+      "category": "water_leak",
+      "primary": "water_supply",
+      "secondary": [
+        "pollution",
+        "electricity",
+        "construction"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "water_leak_04.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "traffic",
+        "pollution",
+        "construction"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_05.jpg",
+      "category": "water_leak",
+      "primary": "traffic",
+      "secondary": [
+        "flooding",
+        "public_infrastructure",
+        "construction"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_06.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "traffic",
+        "roads"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_07.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "drainage",
+        "streetlight"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_08.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "drainage",
+        "pollution",
+        "construction"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_09.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_10.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "traffic",
+        "public_infrastructure"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_11.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "drainage",
+        "public_infrastructure",
+        "roads"
+      ],
+      "top1": false,
+      "recall": false
+    },
+    {
+      "file": "water_leak_12.jpg",
+      "category": "water_leak",
+      "primary": "water_supply",
+      "secondary": [
+        "public_infrastructure",
+        "traffic",
+        "roads"
+      ],
+      "top1": true,
+      "recall": true
+    },
+    {
+      "file": "water_leak_13.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "traffic",
+        "waste",
+        "water_supply"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "water_leak_14.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "traffic",
+        "roads",
+        "water_supply"
+      ],
+      "top1": false,
+      "recall": true
+    },
+    {
+      "file": "water_leak_15.jpg",
+      "category": "water_leak",
+      "primary": "flooding",
+      "secondary": [
+        "water_supply"
+      ],
+      "top1": false,
+      "recall": true
+    }
+  ],
+  "note": "Expected domain from the photo's complaint category; 'other' photos are left out."
+}

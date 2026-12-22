@@ -33,6 +33,7 @@ import { authService } from '@/services/authService'
 import { GENDER_OPTIONS, ROLE_LABELS } from '@/utils/constants'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 import { formatDate, formatDateInput, formatDateTime, formatFileSize, formatNumber } from '@/utils/format'
+import '@/styles/app.css'
 
 // Role is identity, not status: quiet asphalt chips, with the CivicAI sign green kept for administrators.
 const ROLE_TONES = { citizen: 'neutral', officer: 'neutral', admin: 'green' }
@@ -124,8 +125,10 @@ export function IdentityCard({ profile, onUpdate }) {
     <Card className="overflow-hidden elev-raised">
       {/* The badge band: the officer's department colour (CivicAI sign green for citizens and administrators),
           with a road marking along its lower edge and the photo set into it. */}
-      <div aria-hidden className="relative h-20 bg-sign-600" style={bandColor ? { backgroundColor: bandColor } : undefined}>
+      <div aria-hidden className="grain relative h-24 bg-sign-600" style={bandColor ? { backgroundColor: bandColor } : undefined}>
         <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_0%,rgb(255_255_255/0.16),transparent_60%)]" />
+        {/* Golden hour: a low saffron glow from the far corner, as on the dashboard greeting. */}
+        <div className="absolute inset-0 bg-[radial-gradient(70%_140%_at_100%_100%,rgb(232_137_43/0.28),transparent_65%)]" />
         <div className="lane-line-x absolute inset-x-0 bottom-0 h-[3px]" />
       </div>
       <CardBody className="-mt-12 flex flex-col items-center px-5 pb-5 pt-0 text-center">

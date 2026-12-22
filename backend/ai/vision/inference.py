@@ -124,6 +124,21 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         gate = {**gate, "issues": gate["issues"] + [no_issue_visible()], "ok": False}
     needs_review, review_reasons, margin = st.review_assessment(probs, confidence, gate, category, detections,
                                                                 is_demo=bool(model.is_demo))
+    learned = raw.get("adapter")
+    if learned:
+        agrees = learned["learned_top"] == learned["zero_shot_top"]
+        learned = {**learned, "agrees": agrees}
+        if agrees:
+            explanation = (f"{explanation} The text prompts and the comparison with labelled example photos agree."
+                           ).strip()
+        else:
+            ex, zs = (post.class_label(learned[k], categories) for k in ("learned_top", "zero_shot_top"))
+            explanation = (f"{explanation} Labelled example photos point to {ex}, the text prompts to {zs}."
+                           ).strip()
+            reason = f"the two image checks disagree ({ex} vs {zs})"
+            if reason not in review_reasons:
+                review_reasons = [*review_reasons, reason]
+            needs_review = True
     if secondary:
         names = ", ".join(post.class_label(s["category"], categories) for s in secondary)
         explanation = f"{explanation} Also visible: {names}.".strip()
@@ -165,6 +180,7 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         "calibration": calibration,
         "enhanced": bool(enhanced),
         "tta": bool(raw.get("tta", False)),
+        "adapter": learned or None,
         "shadow": _shadow_report(shadow, category, confidence),
     }
 

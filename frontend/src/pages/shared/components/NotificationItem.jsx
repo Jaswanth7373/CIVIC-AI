@@ -19,7 +19,8 @@
  * label, so the state never rests on colour alone. Warning / critical levels add a labelled badge.
  *
  * Unread rows also carry a road-marking yellow bar on their left edge; when the row is read (one at a time
- * or with "Mark all as read") the bar retracts and the dot shrinks away instead of vanishing.
+ * or with "Mark all as read") the bar retracts and the dot shrinks away instead of vanishing. With a mouse, the
+ * row actions appear on hover or focus, so a long list reads as a calm column of titles.
  */
 import { Check, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
@@ -54,9 +55,11 @@ export function NotificationItem({
   return (
     <li
       className={cn(
-        'group relative flex gap-3 transition-colors duration-300 hover:bg-surface-2 has-[button:focus-visible]:bg-surface-2',
+        'group relative flex gap-3 transition-colors duration-150 ease-standard hover:bg-surface-2 has-[button:focus-visible]:bg-surface-2 dark:hover:bg-white/[0.03]',
         compact ? 'px-4 py-3' : 'px-4 py-3.5 sm:px-5',
-        unread && 'bg-primary-soft/35',
+        // A whisper of tint: when most rows are unread a stronger wash would only colour the whole list. The
+        // saffron edge, the dot and the bold title carry the state.
+        unread && 'bg-primary-soft/20',
         entering && 'animate-row-in motion-reduce:animate-none',
         className,
       )}
@@ -109,7 +112,9 @@ export function NotificationItem({
               )}
             />
             {hasActions ? (
-              <span className="relative z-10 -my-1 flex items-center gap-0.5 sm:opacity-70 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+              // With a mouse the row actions rest out of sight and appear on hover or keyboard focus (they keep
+              // their place, so nothing shifts); touch screens always show them.
+              <span className="relative z-10 -my-1 flex items-center gap-0.5 transition-opacity duration-150 ease-standard pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100">
                 {onMarkRead && unread ? (
                   <IconButton
                     icon={Check}

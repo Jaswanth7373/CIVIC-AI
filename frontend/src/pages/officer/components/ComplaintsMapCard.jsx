@@ -3,8 +3,8 @@
  * category-coloured pins; a pin opens a summary with a link to the work order.
  *
  * The page owns the request (GET /complaints/map/ with the list's scope and filters and no paging), so its
- * Refresh button and summary line work in both views; this card only draws the result. The Leaflet map itself
- * is lazy-loaded, so the list view never downloads Leaflet.
+ * Refresh button and summary line work in both views; this card only draws the result. The MapLibre map itself
+ * is lazy-loaded, so the list view never downloads MapLibre.
  *
  * Props:
  * - points: map pins, or null before the first response
@@ -14,7 +14,7 @@
  * - emptyMessage: shown over the map when there is no pin to show
  * - className
  */
-import { MapPinned, RefreshCw } from 'lucide-react'
+import { Map as MapIcon, MapPinned, RefreshCw } from 'lucide-react'
 import { Suspense, lazy } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
@@ -44,6 +44,11 @@ export function ComplaintsMapCard({ points, loading = false, error = null, onRet
         icon={MapPinned}
         title="Complaints on the map"
         description="Pins take the category colour; numbered circles group nearby complaints and split as you zoom in. Select a pin for its summary and a link to the work order."
+        actions={
+          <Button variant="outline" size="sm" leftIcon={MapIcon} to="/officer/map">
+            Open job map
+          </Button>
+        }
       />
       <CardBody>
         {error && pins ? (

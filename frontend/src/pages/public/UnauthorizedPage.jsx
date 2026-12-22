@@ -51,6 +51,7 @@ function UnauthorizedPage() {
 
   return (
     <ErrorScreen
+      code="403"
       object="open_manhole"
       title="You don't have access to this page"
       action={

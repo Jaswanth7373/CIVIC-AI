@@ -90,7 +90,7 @@ flowchart TB
 
 | Part | Technology | Development address | Responsibility |
 |---|---|---|---|
-| Web app | React 19, Vite 7, Tailwind CSS 4, React Router 7, Axios, Recharts, Leaflet, Framer Motion | `http://localhost:5173` | All screens for citizens, officers and admins; installable PWA |
+| Web app | React 19, Vite 7, Tailwind CSS 4, React Router 7, Axios, Recharts, MapLibre GL, Framer Motion | `http://localhost:5173` | All screens for citizens, officers and admins; installable PWA |
 | REST API | Django 5.2, Django REST Framework, simplejwt, django-filter, django-cors-headers | `http://localhost:8000/api` | Authentication, permissions, business rules, AI orchestration, analytics, reports |
 | AI engine | NumPy, OpenCV, scikit-learn, pandas, ImageHash; PyTorch, sentence-transformers, transformers, ultralytics in production mode | Inside the API process | Classification, severity, priority, duplicates, verification, sentiment, hotspots |
 | Database | MySQL 8 through the Django ORM (`DB_ENGINE=mysql`); SQLite as a local fallback (`DB_ENGINE=sqlite`) | `127.0.0.1:3306`, database `civicai` | All persistent data |
@@ -815,7 +815,7 @@ flowchart TB
   ignores responses that arrive after a newer request, and keeps the previous data on error.
 - **Components** are grouped as `ui/` (38 design-system primitives such as Button, DataTable, Modal, FileDropzone),
   `layout/`, `complaints/` (timeline, priority breakdown, duplicate panel, evidence slider, analysis replay),
-  `ai/` (analysis panel, boxes drawn over the photo, confidence bars, model info), `maps/` (Leaflet map, location
+  `ai/` (analysis panel, boxes drawn over the photo, confidence bars, model info), `maps/` (MapLibre map (see MAPS.md), location
   picker, marker clusters, hotspot layer) and `charts/` (Recharts wrappers with a chart/table toggle).
 
 ### Design system: "civic signage"

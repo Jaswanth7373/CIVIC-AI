@@ -1,12 +1,13 @@
 /**
  * Complaint domain components (BUILD_SPEC 5.7): `import { ComplaintTimeline, StatusBadge } from '@/components/complaints'`.
- * Nothing here imports Leaflet or Recharts, so pages that only need badges or the timeline stay light.
+ * Nothing here imports MapLibre or Recharts, so pages that only need badges or the timeline stay light.
  */
 export { AnalysisProgress } from './AnalysisProgress'
 export { BeforeAfterSlider } from './BeforeAfterSlider'
 export { CategoryBadge } from './CategoryBadge'
 export { ComplaintCard } from './ComplaintCard'
 export { ComplaintFilters } from './ComplaintFilters'
+export { ComplaintHero } from './ComplaintHero'
 export { ComplaintTable } from './ComplaintTable'
 export { ComplaintTimeline } from './ComplaintTimeline'
 export { DepartmentBadge } from './DepartmentBadge'

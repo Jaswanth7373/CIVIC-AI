@@ -263,20 +263,20 @@ def test_hotspot_map_renders_the_dbscan_clusters(admin_page, settings):
     clusters = [c for c in call.value.json()["clusters"] if c.get("latitude") is not None and c.get("longitude") is not None]
     assert clusters, "GET /analytics/hotspots/ found no clusters in the seeded data"
 
-    markers = page.locator(".leaflet-container .civic-map-hotspot")
+    markers = page.locator(".civic-map .civic-map-hotspot")
     expect(markers).to_have_count(len(clusters))
     titles = [markers.nth(index).get_attribute("title") or "" for index in range(len(clusters))]
     shown = sorted(parse_int(re.search(r":\s*([\d,]+) complaints", title).group(1)) for title in titles if re.search(r":\s*[\d,]+ complaints", title))
     assert shown == sorted(int(c["count"]) for c in clusters), f"marker counts {shown} differ from the clusters"
-    circles = page.locator(".leaflet-container path.leaflet-interactive")
-    assert circles.count() >= len(clusters), "hotspot circles are missing"
+    # The circles themselves are drawn by WebGL (no DOM nodes); the map canvas must be there.
+    expect(page.locator(".civic-map canvas.maplibregl-canvas").first).to_be_visible()
 
     # Open a hotspot's statistics popup from the keyboard (the badges are focusable map markers).
     largest = max(clusters, key=lambda c: int(c["count"]))
     badge = markers.filter(has_text=re.compile(rf"^{largest['count']}$")).first
     badge.focus()
     page.keyboard.press("Enter")
-    popup = page.locator(".leaflet-popup-content")
+    popup = page.locator(".maplibregl-popup-content")
     expect(popup).to_be_visible()
     expect(popup).to_contain_text("Complaints")
     expect(popup).to_contain_text(str(largest["count"]))
@@ -285,34 +285,38 @@ def test_hotspot_map_renders_the_dbscan_clusters(admin_page, settings):
 
 # Centre of every hotspot badge inside the visible map, and what the pointer would hit there.
 COVERED_BADGES_JS = """() => {
-  const map = document.querySelector('.leaflet-container').getBoundingClientRect()
-  return [...document.querySelectorAll('.leaflet-container .civic-map-hotspot')].flatMap((badge) => {
+  const map = document.querySelector('.civic-map').getBoundingClientRect()
+  return [...document.querySelectorAll('.civic-map .civic-map-hotspot')].flatMap((badge) => {
     const box = badge.getBoundingClientRect()
     const x = box.left + box.width / 2, y = box.top + box.height / 2
     if (x < map.left || x > map.right || y < map.top || y > map.bottom) return []
     const hit = document.elementFromPoint(x, y)
     if (hit && badge.contains(hit)) return []
-    const owner = hit && hit.closest('.leaflet-marker-icon')
+    const owner = hit && hit.closest('.maplibregl-marker')
     return [`${badge.title} -> covered by ${owner ? owner.className.split(' ').find((name) => name.startsWith('civic-map')) + ' "' + owner.textContent.trim() + '"' : hit && hit.tagName}`]
   })
 }"""
 
 
 def test_hotspot_badges_are_not_hidden_under_complaint_pins(admin_page, settings):
-    """The map opens with the hotspots only; with the complaint pins switched on (grouped by default), every
-    hotspot's count badge must stay clickable."""
+    """The map opens with the hotspots only; with the complaint pins switched on (Layers panel, grouped by default),
+    every hotspot's count badge must stay clickable."""
     page = admin_page
     with page.expect_response(api_response(settings.api_url, "GET", "analytics/hotspots/")) as call:
         page.goto("/admin/hotspots")
     clusters = [c for c in call.value.json()["clusters"] if c.get("latitude") is not None]
-    expect(page.locator(".leaflet-container .civic-map-hotspot")).to_have_count(len(clusters))
+    expect(page.locator(".civic-map .civic-map-hotspot")).to_have_count(len(clusters))
+    # Pins are drawn by WebGL; the "Complaints in view as a list" button exists only while they are shown.
+    as_list = page.get_by_role("button", name="Complaints in view as a list")
+    expect(as_list).to_have_count(0)
+    page.get_by_role("button", name=re.compile(r"^Map layers")).click()
     pins = page.get_by_role("switch", name="Complaint pins")
     expect(pins).not_to_be_checked()
-    expect(page.locator(".leaflet-container .civic-map-cluster").first).to_be_hidden()
     pins.focus()
     page.keyboard.press("Space")
     expect(pins).to_be_checked()
-    expect(page.locator(".leaflet-container .civic-map-cluster").first).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(as_list).to_be_visible()
     covered = page.evaluate(COVERED_BADGES_JS)
     assert not covered, "hotspot badges hidden under complaint pins (the pointer hits the pin instead): " + "; ".join(covered)
 

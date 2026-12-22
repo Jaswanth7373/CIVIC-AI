@@ -22,6 +22,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AIAnalysisPanel } from '@/components/ai/AIAnalysisPanel'
 import { ImageWithBoxes } from '@/components/ai/ImageWithBoxes'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
+import { ComplaintHero } from '@/components/complaints/ComplaintHero'
 import { ComplaintTimeline } from '@/components/complaints/ComplaintTimeline'
 import { DuplicatePanel } from '@/components/complaints/DuplicatePanel'
 import { EvidencePanel } from '@/components/complaints/EvidencePanel'
@@ -29,6 +30,7 @@ import { FeedbackCard } from '@/components/complaints/FeedbackCard'
 import { FeedbackForm } from '@/components/complaints/FeedbackForm'
 import { LifecycleStepper } from '@/components/complaints/LifecycleStepper'
 import { MobileActionDock } from '@/components/complaints/MobileActionDock'
+import { PriorityBadge } from '@/components/complaints/PriorityBadge'
 import { PriorityBreakdown } from '@/components/complaints/PriorityBreakdown'
 import { SeverityBadge } from '@/components/complaints/SeverityBadge'
 import { StatusBadge } from '@/components/complaints/StatusBadge'
@@ -38,13 +40,13 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Disclosure } from '@/components/ui/Disclosure'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { PageHeader } from '@/components/ui/PageHeader'
 import { useApi } from '@/hooks/useApi'
 import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { useAuth } from '@/hooks/useAuth'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useToast } from '@/hooks/useToast'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { categoryService } from '@/services/categoryService'
 import { complaintService } from '@/services/complaintService'
 import { feedbackService } from '@/services/feedbackService'
@@ -227,15 +229,26 @@ export default function ComplaintDetails() {
 
   return (
     <>
-      <PageHeader
+      <ComplaintHero
         back={{ to: '/citizen/complaints', label: 'My complaints' }}
+        photo={photo}
+        category={complaint.category}
+        eyebrow={complaint.complaint_number}
         title={complaint.title || complaint.complaint_number}
+        badges={
+          <>
+            <StatusBadge status={complaint.status} label={complaint.status_display} />
+            {complaint.priority_level ? (
+              <PriorityBadge level={complaint.priority_level} score={complaint.priority_score} withLabel />
+            ) : null}
+            {complaint.category ? <CategoryBadge category={complaint.category} /> : null}
+          </>
+        }
+        meta={<ComplaintMetaRow complaint={complaint} />}
         actions={actions}
-      >
-        <ComplaintMetaRow complaint={complaint} />
-      </PageHeader>
+      />
 
-      <div className="space-y-5">
+      <PageSections className="space-y-5">
         {rejection ? (
           <Alert tone="danger" icon={Ban} title="The department could not act on this complaint">
             {rejection.remarks || 'The officer rejected the complaint.'}
@@ -414,7 +427,7 @@ export default function ComplaintDetails() {
             </Card>
           </div>
         </div>
-      </div>
+      </PageSections>
 
       {allowed.has('edit') ? (
         <EditComplaintModal

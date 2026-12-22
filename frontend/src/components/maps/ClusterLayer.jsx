@@ -1,115 +1,132 @@
 /**
- * ClusterLayer - complaint points as category-coloured pins, clustered with leaflet.markercluster.
+ * ClusterLayer - complaint points as category-coloured pins, clustered on the GPU (render inside a map).
  *
  * Props:
- * - points: `[{id, latitude, longitude, category: CategoryMini|null, priority_level, complaint_number,
- *   title, ...}]` (GET /complaints/map/ rows, or analytics hotspot points)
- * - cluster: group nearby pins into count badges (default true); false shows every pin
- * - selectedId: the highlighted point (enlarged pin with a yellow outline)
- * - onSelect(point): a pin was clicked or activated with Enter
- * - focusSelected: when `selectedId` changes, zoom / spiderfy until that pin is visible
- * - maxClusterRadius: pixel radius within which pins are clustered (default 48)
+ * - points: `/complaints/map/` rows (`category` object) or decoded `/complaints/geo/` rows (`category` id, with
+ *   `categories` = `{id: {name, color}}`). Fields used: id, latitude/longitude (or lat/lng), category,
+ *   priority_level (or priority), status, is_emergency (or emergency).
+ * - cluster: group nearby pins (default true); maxClusterRadius in px (default 48)
+ * - selectedId, onSelect(point), focusSelected (zoom to the selected pin when it changes)
+ * - id: source id (default "civic-complaints"; give another when two complaint layers share a map)
  *
- * Why imperative: the map endpoint returns up to 3000 points. Rendering 3000 React <Marker> components
- * would re-render all of them on every change; instead this layer (inside a map, via `useMap`) creates one
- * `L.markerClusterGroup` (or a plain `L.featureGroup` when clustering is off) and bulk-loads plain Leaflet
- * markers with `addLayers(..., chunkedLoading)`, which markercluster processes in small time slices so the
- * page stays responsive. Selection changes only swap the icons of the old and new pin. Each marker keeps its
- * priority level in `options.priorityLevel`, which the cluster badge uses to show the most urgent level in it.
- * Markers are keyboard-focusable (Leaflet `keyboard: true`) and titled with number + title.
+ * Why GPU layers: MapLibre clusters in a web worker (supercluster) and draws pins as one symbol layer, so 10 000+
+ * points pan and zoom smoothly - React renders nothing per pin. Looks: images.js (pins, cluster badges ringed in the
+ * highest priority inside); emergencies get a pulsing red ring (a still ring with reduced motion); resolved and
+ * closed complaints are paler pins with a check mark. Clicking a cluster zooms in until it splits.
+ * Keyboard and screen-reader users reach the same complaints through the list that ComplaintMap offers next to the
+ * map (canvas-drawn pins are not focusable).
  */
-import { useEffect, useRef } from 'react'
-import { useMap } from 'react-leaflet'
-import { L, toLatLng } from './leaflet'
-import { clusterIcon, complaintPinIcon } from './mapIcons'
+import { useEffect, useMemo, useRef } from 'react'
+import { usePrefersReducedMotion } from '@/components/motion/hooks'
+import { toLngLat } from './engine'
+import { complaintFeatures } from './features'
+import { pinImageExpression } from './images'
+import { useMapContext } from './mapContext'
+import { useGeoJsonLayers, useLayerEvents } from './useMapLayer'
 
-function markerTitle(point) {
-  return [point.complaint_number, point.title || point.category?.name].filter(Boolean).join(': ') || 'Complaint'
-}
+export function ClusterLayer({ points = [], categories, cluster = true, selectedId = null, onSelect, focusSelected = false, maxClusterRadius = 48, id = 'civic-complaints' }) {
+  const { map, version } = useMapContext()
+  const reduced = usePrefersReducedMotion()
+  const data = useMemo(() => complaintFeatures(points, categories), [points, categories])
+  const byId = useMemo(() => new Map(points.map((point) => [point.id, point])), [points])
+  const sourceOptions = useMemo(
+    () => (cluster ? { cluster: true, clusterRadius: maxClusterRadius, clusterMaxZoom: 16, clusterProperties: { maxLevel: ['max', ['get', 'level']] } } : {}),
+    [cluster, maxClusterRadius],
+  )
 
-function iconFor(point, selected) {
-  return complaintPinIcon({ color: point.category?.color, critical: point.priority_level === 'critical', selected })
-}
+  const layers = useMemo(
+    () => [
+      {
+        id: `${id}-emergency`,
+        type: 'circle',
+        source: id,
+        filter: ['all', ['!', ['has', 'point_count']], ['get', 'emergency']],
+        metadata: { 'civic:interactive': false },
+        paint: { 'circle-radius': 16, 'circle-color': 'rgba(211, 52, 31, 0.18)', 'circle-stroke-color': '#d3341f', 'circle-stroke-width': 2, 'circle-translate': [0, -16] },
+      },
+      {
+        id: `${id}-clusters`,
+        type: 'symbol',
+        source: id,
+        filter: ['has', 'point_count'],
+        layout: {
+          'icon-image': ['concat', 'cluster|', ['get', 'point_count_abbreviated'], '|', ['to-string', ['get', 'maxLevel']]],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+      },
+      {
+        id: `${id}-pins`,
+        type: 'symbol',
+        source: id,
+        filter: ['!', ['has', 'point_count']],
+        layout: {
+          'icon-image': pinImageExpression(selectedId),
+          'icon-anchor': 'bottom',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'symbol-sort-key': ['+', ['get', 'level'], ['case', ['==', ['get', 'id'], selectedId ?? -1], 100, 0]],
+        },
+      },
+    ],
+    [id, selectedId],
+  )
+  useGeoJsonLayers({ id, data, sourceOptions, layers })
 
-export function ClusterLayer({ points = [], cluster = true, selectedId = null, onSelect, focusSelected = false, maxClusterRadius = 48 }) {
-  const map = useMap()
-  const groupRef = useRef(null)
-  const markersRef = useRef(new Map())
-  const selectedRef = useRef(selectedId)
-  const onSelectRef = useRef(onSelect)
-
+  const handlers = useRef(onSelect)
   useEffect(() => {
-    onSelectRef.current = onSelect
+    handlers.current = onSelect
+  })
+  useLayerEvents([`${id}-clusters`, `${id}-pins`], {
+    click: async (event) => {
+      const feature = event.features?.[0]
+      if (!feature) return
+      if (feature.properties.cluster_id != null) {
+        const source = map.getSource(id)
+        try {
+          const zoom = await source.getClusterExpansionZoom(feature.properties.cluster_id)
+          map.easeTo({ center: feature.geometry.coordinates, zoom: Math.min(zoom + 0.2, 18), duration: reduced ? 0 : 500 })
+        } catch {
+          // The cluster vanished (data updated in between): nothing to expand.
+        }
+        return
+      }
+      const point = byId.get(feature.properties.id)
+      if (point) handlers.current?.(point)
+    },
   })
 
-  // 1. The layer group itself (re-created only when the clustering mode changes).
+  // Pulsing emergency ring.
   useEffect(() => {
-    const group = cluster
-      ? L.markerClusterGroup({
-          chunkedLoading: true,
-          showCoverageOnHover: false,
-          spiderfyOnMaxZoom: true,
-          removeOutsideVisibleBounds: true,
-          maxClusterRadius,
-          iconCreateFunction: clusterIcon,
-        })
-      : L.featureGroup()
-    group.addTo(map)
-    groupRef.current = group
-    return () => {
-      group.clearLayers()
-      map.removeLayer(group)
-      groupRef.current = null
-      markersRef.current = new Map()
+    if (!map || !version || reduced) return undefined
+    let frame = 0
+    const start = performance.now()
+    const layerId = `${id}-emergency`
+    const tick = (now) => {
+      const phase = ((now - start) % 1600) / 1600
+      try {
+        if (map.getLayer(layerId)) {
+          map.setPaintProperty(layerId, 'circle-radius', 12 + phase * 14)
+          map.setPaintProperty(layerId, 'circle-stroke-opacity', 1 - phase)
+          map.setPaintProperty(layerId, 'circle-opacity', 1 - phase)
+        }
+      } catch {
+        // style switching
+      }
+      frame = window.requestAnimationFrame(tick)
     }
-  }, [map, cluster, maxClusterRadius])
+    const hasEmergency = data.features.some((feature) => feature.properties.emergency)
+    if (hasEmergency) frame = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(frame)
+  }, [map, version, id, reduced, data])
 
-  // 2. The markers (rebuilt when the points change or the group was re-created).
+  // Zoom to a selected pin chosen outside the map (list row).
   useEffect(() => {
-    const group = groupRef.current
-    if (!group) return
-    group.clearLayers()
-    const markers = new Map()
-    const layers = []
-    points.forEach((point) => {
-      const position = toLatLng(point)
-      if (!position) return
-      const marker = L.marker(position, {
-        icon: iconFor(point, point.id === selectedRef.current),
-        zIndexOffset: point.id === selectedRef.current ? 1000 : 0,
-        title: markerTitle(point),
-        keyboard: true,
-        riseOnHover: true,
-        priorityLevel: point.priority_level ?? null,
-      })
-      marker.on('click', () => onSelectRef.current?.(point))
-      markers.set(point.id, { marker, point })
-      layers.push(marker)
-    })
-    if (typeof group.addLayers === 'function') group.addLayers(layers)
-    else layers.forEach((layer) => group.addLayer(layer))
-    markersRef.current = markers
-  }, [points, cluster, maxClusterRadius])
-
-  // 3. Selection: swap the icons of the previously and newly selected pins only.
-  useEffect(() => {
-    const previous = selectedRef.current
-    if (previous === selectedId) return
-    selectedRef.current = selectedId
-    const markers = markersRef.current
-    const old = markers.get(previous)
-    if (old) {
-      old.marker.setIcon(iconFor(old.point, false))
-      old.marker.setZIndexOffset(0)
-    }
-    const next = markers.get(selectedId)
-    if (next) {
-      next.marker.setIcon(iconFor(next.point, true))
-      next.marker.setZIndexOffset(1000)
-      const group = groupRef.current
-      if (focusSelected && group && typeof group.zoomToShowLayer === 'function') group.zoomToShowLayer(next.marker)
-    }
-  }, [selectedId, focusSelected])
+    if (!map || !focusSelected || selectedId == null) return
+    const point = byId.get(selectedId)
+    const coordinates = toLngLat(point)
+    if (coordinates) map.easeTo({ center: coordinates, zoom: Math.max(map.getZoom(), 17), duration: reduced ? 0 : 600 })
+  }, [map, focusSelected, selectedId, byId, reduced])
 
   return null
 }

@@ -36,6 +36,12 @@
   --text-headline--line-height: 1.1;
   --text-hero: clamp(2.5rem, 1.6rem + 4vw, 5rem);
   --text-hero--line-height: 1;
+  /* Mega display (public pages only): ~3.4rem on a 360px phone, ~10.5rem at 1440px, at most 11rem. Through
+     cn() prefer the `display-mega` utility (index.css): tailwind-merge does not know this size and would treat
+     `text-mega` as a colour. */
+  --text-mega: clamp(3.25rem, 1rem + 10.5vw, 11rem);
+  --text-mega--line-height: 0.9;
+  --text-mega--letter-spacing: -0.04em;
 
   /* Civic green: primary actions, the brand. */
   --color-sign-50: #eaf4ef;
@@ -125,18 +131,20 @@
   --shadow-overlay: var(--elev-floating);
   --shadow-raise: var(--elev-raised);
 
-  /* Motion: three durations, three easings. Animate transform and opacity only. */
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Motion: one language - expo-out for everything that arrives (docs/CINEMATIC_UI.md). Animate transform and
+     opacity only. `ease-standard` / `ease-enter` / `ease-out-soft` are the older names of the same curve. */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ease-spring: linear(0, 0.047, 0.16, 0.305, 0.457, 0.599, 0.724, 0.827, 0.906, 0.964, 1.004, 1.028, 1.041, 1.046, 1.045, 1.04, 1.034, 1.027, 1.02, 1.014, 1.009, 1);
   --ease-spring-bounce: var(--ease-spring);
 
-  --animate-focus-ring: civic-focus-ring-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-row-in: civic-fade-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-pop-in: civic-pop-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-focus-ring: civic-focus-ring-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-row-in: civic-fade-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-pop-in: civic-pop-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-lane: civic-lane-move 0.7s linear infinite;
   --animate-bell-ring: civic-bell-ring 700ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
@@ -175,13 +183,31 @@
   --elev-floating: 0 2px 6px rgb(20 24 31 / 0.05), 0 18px 40px -16px rgb(20 24 31 / 0.22);
   --elev-overlay: 0 4px 12px rgb(20 24 31 / 0.06), 0 32px 72px -24px rgb(20 24 31 / 0.32);
 
-  --sheen-color: rgb(255 255 255 / 0.7);
   --tilt-glare-color: rgb(232 137 43 / 0.08);
+  /* Cinematic surface effects (index.css utilities): the glint across filled buttons (sheen), the calmer
+     skeleton band (shimmer), the cursor spotlight on interactive cards and the film grain over night bands. The
+     sheen is light: at its brightest, white text on the hovered primary fill still reads at 5:1 (4:1 in the dark
+     theme) - for a fraction of a second. */
+  --sheen-color: rgb(255 255 255 / 0.2);
+  --shimmer-color: rgb(255 255 255 / 0.6);
+  --spot-color: rgb(15 107 79 / 0.075);
+  --spot-size: 22rem;
+  --grain-opacity: 0.05;
 
-  /* Motion durations (CSS twins of components/motion/tokens.js). */
-  --dur-fast: 150ms;
-  --dur-base: 300ms;
+  /* Night ink -> deep green -> a faint saffron glow rising from the bottom edge (night bands, the finale).
+     Not theme-dependent. Sampled over phone and desktop boxes: the night palette's ink-3 stays >= 4.8:1 at every
+     point (>= 4.6:1 under the grain), ink-2 >= 7:1. */
+  --grad-dusk:
+    radial-gradient(130% 72% at 50% 122%, rgb(232 137 43 / 0.16), rgb(232 137 43 / 0.05) 40%, transparent 68%),
+    radial-gradient(70% 55% at 12% 0%, rgb(23 128 94 / 0.14), transparent 72%),
+    linear-gradient(180deg, #0e1217 0%, #0c1a19 44%, #0a211b 78%, #0b1c18 100%);
+
+  /* Motion durations (CSS twins of components/motion/tokens.js): 160 ms small things, 320 ms panels,
+     700 ms signature moments, 900 ms cinematic reveals (public pages only). */
+  --dur-fast: 160ms;
+  --dur-base: 320ms;
   --dur-slow: 700ms;
+  --dur-cinematic: 900ms;
   --dur-instant: 90ms;
   --dur-route: var(--dur-base);
   --dur-slower: var(--dur-slow);
@@ -202,8 +228,12 @@
   --public-header-h: 4rem;
 }
 
-/* Dark: designed, not inverted. Night-street ink with surfaces one step lighter per level. */
-.dark {
+/* Dark: designed, not inverted. Night-street ink with surfaces one step lighter per level.
+   `.scheme-night` is a "night band": one section that uses this palette while the page is in the light theme
+   (the same values - one source of truth; index.css also makes the `dark:` variant apply inside it and gives the
+   band its background and text colour). */
+.dark,
+.scheme-night {
   color-scheme: dark;
   --c-bg: #0e1217;
   --c-surface: #151a21;
@@ -217,7 +247,8 @@
   --c-ink-2: #b4b1aa;
   --c-ink-3: #908d86;
   --c-primary: #17805e;
-  --c-primary-hover: #1f8f6a;
+  /* Brighter and more saturated than the fill, but white text keeps 4.57:1 (the old #1f8f6a gave 4.04:1). */
+  --c-primary-hover: #0e8660;
   --c-primary-soft: rgb(23 128 94 / 0.18);
   --c-primary-ink: #5ccb9f;
   --c-accent: #f0a35a;
@@ -234,8 +265,11 @@
   --elev-floating: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 4px 10px rgb(0 0 0 / 0.4), 0 22px 48px -16px rgb(0 0 0 / 0.75);
   --elev-overlay: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 16px rgb(0 0 0 / 0.45), 0 40px 96px -24px rgb(0 0 0 / 0.85);
 
-  --sheen-color: rgb(255 255 255 / 0.04);
+  --sheen-color: rgb(255 255 255 / 0.08);
   --tilt-glare-color: rgb(240 163 90 / 0.08);
+  --shimmer-color: rgb(255 255 255 / 0.045);
+  --spot-color: rgb(92 203 159 / 0.08);
+  --grain-opacity: 0.065;
 }
 
 @theme inline {

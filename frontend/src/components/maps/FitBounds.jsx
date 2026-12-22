@@ -1,42 +1,37 @@
 /**
  * FitBounds - fit the map to a set of points (inside a map).
  *
- * Props:
- * - points: `[{latitude, longitude}]` or `[{lat, lng}]`
- * - padding: pixels kept free around the points (default 40)
- * - maxZoom: never zoom in further than this when fitting (default 16)
+ * Props: points `[{latitude, longitude}]` or `[{lat, lng}]`; padding (px, default 40, or `{top, right, bottom,
+ * left}` to keep clear of open panels); maxZoom (default 16).
  *
- * The map is only re-fitted when the bounding box of the points actually changes, so a list that is
- * refreshed every few seconds with the same complaints does not keep yanking the map away from where the
- * user panned. A single point is centred at street level instead of being zoomed to the maximum.
- *
- * Motion: the first fit is instant - the map simply opens on its points. Later re-fits (new filters) glide,
- * except with reduced motion. An animated first fit would also leave Leaflet's zoom animation pending: with
- * reduced motion (CSS transitions off) its fallback timer then finished it AFTER a view set right behind it
- * (a `?focus=` link on the hotspot map) and snapped the map back to the overview.
+ * The map is only re-fitted when the bounding box actually changes, so a list refreshed every few seconds does not
+ * keep yanking the map away from where the user panned. The first fit is instant (the map opens on its points);
+ * later ones glide, except with reduced motion. A single point is centred at street level.
  */
 import { useEffect, useRef } from 'react'
-import { useMap } from 'react-leaflet'
 import { usePrefersReducedMotion } from '@/components/motion/hooks'
-import { L, toLatLng } from './leaflet'
+import { boundsOf, toLatLng } from './engine'
+import { useMapContext } from './mapContext'
 
 export function FitBounds({ points, padding = 40, maxZoom = 16 }) {
-  const map = useMap()
+  const { map } = useMapContext()
   const reduced = usePrefersReducedMotion()
   const fittedRef = useRef('')
 
   useEffect(() => {
-    const coordinates = (Array.isArray(points) ? points : []).map(toLatLng).filter(Boolean)
-    if (!coordinates.length) return
-    const bounds = L.latLngBounds(coordinates)
-    const key = bounds.toBBoxString()
+    if (!map) return
+    const list = (Array.isArray(points) ? points : []).filter((point) => toLatLng(point))
+    const bounds = boundsOf(list)
+    if (!bounds) return
+    const key = bounds.flat().map((value) => value.toFixed(6)).join(',')
     if (key === fittedRef.current) return
     const animate = Boolean(fittedRef.current) && !reduced
     fittedRef.current = key
-    if (coordinates.length === 1) {
-      map.setView(coordinates[0], Math.min(maxZoom, Math.max(map.getZoom(), 15)), { animate })
+    const duration = animate ? 700 : 0
+    if (list.length === 1 || (bounds[0][0] === bounds[1][0] && bounds[0][1] === bounds[1][1])) {
+      map.easeTo({ center: bounds[0], zoom: Math.min(maxZoom, Math.max(map.getZoom(), 15)), duration })
     } else {
-      map.fitBounds(bounds, { padding: [padding, padding], maxZoom, animate })
+      map.fitBounds(bounds, { padding, maxZoom, duration })
     }
   }, [map, points, padding, maxZoom, reduced])
 

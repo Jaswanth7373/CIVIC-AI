@@ -121,14 +121,15 @@ The fonts are self-hosted through `@fontsource-variable` and imported in `main.j
 
 ## Motion
 
-**Durations:** three of them:
-- **fast**: 150 ms (hover, checks, exits).
-- **base**: 300 ms (menus, dialogs, route changes, lists).
+**Durations** (CSS `--dur-*`, JS `DURATION` in `components/motion/tokens.js`; Tailwind `duration-160` / `duration-320`):
+- **fast**: 160 ms (hover, checks, exits, small things).
+- **base**: 320 ms (menus, dialogs, panels, route changes, lists).
 - **slow**: 700 ms (signature moments only).
+- **cinematic**: 900 ms (scroll reveals on public pages only).
 
-**Easings:** three of them:
-- `--ease-standard`: smooth ease-out, for entrances.
-- `--ease-move`: ease-in-out, for moves between resting states.
+**Easings:** one language - expo-out for everything that arrives:
+- `--ease-expo` / `ease-expo` / `EASE.expo`: `cubic-bezier(0.16, 1, 0.3, 1)`. `--ease-standard`, `--ease-enter` and `--ease-out-soft` are older names of the same curve.
+- `--ease-move`: ease-in-out, for moves between resting states (and the shimmer band).
 - `--ease-spring`: tactile feedback.
 
 `--ease-exit` is used only for elements leaving.
@@ -153,8 +154,9 @@ Anything else that moves is a micro-interaction (`fast` / `base`), never a show.
 **Micro-interactions:**
 - Magnetic primary and accent buttons: they lean up to 4 px toward a mouse (`magnetic.js`, one listener for the whole page). Never with touch, a pen without hover, keyboard focus, or reduced motion.
 - Press squeeze (`pressable`).
-- Input focus glow.
-- Skeleton sheen.
+- Input focus glow (a 4px halo grows out of the border; red on an invalid field).
+- Button sheen (`sheen`): one band of light glints across primary and accent buttons as the mouse arrives.
+- Skeleton shimmer (`shimmer`).
 - The status timeline's lane line filling step by step.
 - Pointer tilt on large cards (`TiltCard`).
 
@@ -172,13 +174,67 @@ All components live in `components/ui`, `components/layout` and `components/comp
   - `link`.
 
   Buttons are pills; on touch screens they are at least 44px high.
-- **Fields:** 44px, 12px radius, a `field` border, and a soft green focus glow plus the two-band focus ring.
-- **Card:** surface, hairline, 20px radius; clickable cards lift onto `elev-raised`.
+- **Fields:** 44px, 12px radius, a `field` border, and a soft green focus glow plus the two-band focus ring. Fields have no box-shadow at rest (the autofill fix in `index.css` needs it). A Select's chevron turns primary on focus.
+- **Card:** surface, hairline, 20px radius; clickable cards (`interactive`, or with `onClick` / `href` / `to`) lift 2px onto `elev-raised`, darken their hairline and get a cursor spotlight (`useSpotlight`). Don't add `before:` classes to an interactive card.
+- **Modal / Drawer:** the dialog grows from 96% and rises 16px (320 ms expo-out) over a dimmed, blurred page; drawers slide from their edge (an edge-anchored panel slides, it does not scale). Reduced motion: both appear and go at once.
+- **DataTable:** every row tints on hover; clickable rows also grow a 3px primary bar at their leading edge (hover and keyboard focus). Header text is never upper-cased (the e2e tests read it).
+- **PageHeader:** optional `eyebrow` (small uppercase label above the h1, not part of it).
+- **StatCard:** linked cards tilt, lift 2px and nudge their icon chip. The value stays the second `<p>`.
+- **Toasts:** elevated card, tone icon in a soft round chip, time-left line in the tone colour.
 - **Badge:** pill, medium weight, soft tone with an inset ring.
 - **Focus ring:** a 2px green outline with a 2px halo in the page colour, so it reads on any fill.
 - **Sidebar rail:** paper surface with a hairline edge. The active item is a soft green pill with a short saffron marker.
 - **Mobile tab bar:** raised green "Report" button; saffron marker on the active tab.
 - **Language switcher:** English / हिन्दी / తెలుగు, in the dashboard top bar and the public header. It sets `<html lang>` and remembers the choice per device.
+
+## Cinematic layer (public pages)
+
+See `docs/CINEMATIC_UI.md` for where these are used. Everything here renders its final, static state with reduced motion and over the pre-rendered first paint, and works without IntersectionObserver / matchMedia / ResizeObserver.
+
+**Tokens** (`styles/tokens.css`):
+- `--text-mega`: `clamp(3.25rem, 1rem + 10.5vw, 11rem)`, line height 0.9. Through `cn()` use the `display-mega` utility: tailwind-merge does not know `text-mega` and would drop it as a colour.
+- `--grad-dusk`: night ink to deep green with a faint saffron glow from the bottom edge. Night-palette `ink-3` stays at 4.8:1 or more on it (4.6:1 under grain), `ink-2` at 7:1.
+- `--dur-cinematic`, `--ease-expo` (above); `--sheen-color`, `--shimmer-color`, `--spot-color`, `--spot-size`, `--grain-opacity` (theme-aware).
+
+**Utilities** (`index.css`):
+- `scheme-night`: one section in the dark palette while the page is light (`.dark, .scheme-night` share one palette; the `dark:` variant applies inside it). Plain CSS elsewhere should write `:is(.dark, .scheme-night)`.
+- `grain`: static film grain over the element (`::after`); `spotlight`: cursor light under the content (`::before`, needs `useSpotlight`).
+- `eyebrow`: 12px, 600, 0.14em tracking, uppercase, `ink-3` (natural spacing in Hindi / Telugu).
+- `display-mega`, `link-draw` (underline draws in on hover / focus / `aria-current`), `shimmer` (`skeleton` is the old name), `sheen`.
+
+```jsx
+<section className="scheme-night grain bg-[image:var(--grad-dusk)]">
+  <p className="eyebrow">02 · Route</p>
+  <h2 className="display-mega">Every report reaches a desk.</h2>
+</section>
+```
+
+**Primitives** (`import { … } from '@/components/motion'`):
+- `PinnedScene({ length = 3, as, pinFrom = '(min-width: 768px)', className, stageClassName })`: a tall wrapper (`length` × 100svh) around a sticky, clipped stage. Inside, `usePinProgress()` gives a MotionValue 0 → 1 and `usePinState()` gives `{ pinned }`. Not pinned (progress 1) on narrow screens, with reduced motion and over the first paint. The wrapper carries `data-pinned`.
+- `ScrubText({ as = 'p', text })`: words light up (opacity 0.18 → 1) as the paragraph crosses the window. Screen readers get the sentence once (an sr-only copy; the words are aria-hidden).
+- `RevealText({ as = 'h2', text, delay, stagger = 0.04, duration = 0.9, wordClassName })`: words rise out of a mask on first view. Headings are named with `aria-label`, other tags get an sr-only copy.
+- `Parallax({ speed = 0.15, media = '(hover: hover) and (pointer: fine)', as, innerClassName })`: content drifts on Y as it crosses the window (mouse / trackpad only by default).
+- `Marquee({ label, speed = 40, reverse, gap = '3rem', pauseLabel, playLabel })`: endless CSS row with a visible pause / play button; copies are `aria-hidden` and `inert`; stops on hover and focus.
+- `HorizontalTrack({ as, stageClassName, trackClassName })`: pinned sideways row of panels from 1024px with a mouse; a vertical stack otherwise. A focused control in an off-screen panel scrolls that panel to the centre.
+- `useSpotlight(ref, { enabled })`: drives the `spotlight` utility (mouse only, never with reduced motion).
+
+```jsx
+<PinnedScene length={4} className="scheme-night" stageClassName="grid place-items-center">
+  <Chapters /> {/* const progress = usePinProgress() */}
+</PinnedScene>
+<ScrubText className="text-title" text="Every street has a story the city should hear." />
+<Marquee label="Departments">{departments.map((d) => <span key={d}>{d}</span>)}</Marquee>
+```
+
+Rules: sticky ancestors use `overflow: clip`, never `hidden`; never `useScroll({ target })` (scroll code lives in `documentScroll.js` / `elementScrollProgress.js`); no scroll hijacking or snapping.
+
+Public page building blocks (in `pages/public/components`):
+
+- `PageIntro`: props `index` and `eyebrow` give an eyebrow such as "01 — How it works"; `objects` lists the `CategoryObject` stills that float on parallax layers (large screens only). Keeps the single h1.
+- `AuthShell`: an `eyebrow` above the title ("Welcome back", "New to CivicAI").
+- `ErrorScreen`: a `code` ("404", "403") drawn as a giant outlined numeral on public pages.
+- The landing beats and their order are described in [CINEMATIC_UI.md](CINEMATIC_UI.md).
+
 
 ## Indian formats
 

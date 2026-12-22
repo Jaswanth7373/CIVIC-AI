@@ -19,8 +19,9 @@
  *   default: title, else the ChartCard title)
  * - animate: play the entrance animation (default true; always off when the user prefers reduced motion)
  *
- * Marks: 2 px monotone lines, area fills as a light wash of the series colour (stacked bands a little
- * stronger, each band edge drawn as its line), no dots except on sparse data (<= 2 points, where a line
+ * Marks: 2 px monotone lines, area fills as a soft wash of the series colour that fades towards the baseline
+ * (a vertical gradient; stacked bands keep an even, slightly stronger fill so part-to-whole stays readable,
+ * each band edge drawn as its line), no dots except on sparse data (<= 2 points, where a line
  * alone would be invisible) and on the hovered point (a 9 px dot with a surface rim inside a soft halo). The
  * hover layer is a vertical crosshair - the AI scan head, a thin road-marking line in a band of light - that
  * snaps to the nearest date and lists every series. A single series gets its last value printed at the line
@@ -29,7 +30,7 @@
  * Motion: the plot mounts when it scrolls into view, lines draw left to right like a pen stroke (areas rise
  * from the baseline), the tooltip glides from date to date. Reduced motion: drawn at once.
  */
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Area, AreaChart, CartesianGrid, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatNumber } from '@/utils/format'
 import { HaloDot, ScanCrosshair } from './ChartCursors'
@@ -75,6 +76,8 @@ export function TrendChart({
 }) {
   const theme = useChartTheme({ animate })
   const svgTitle = useChartCaption(caption, title)
+  // SVG ids for the area washes (React's ids carry characters that are not safe inside url(#...)).
+  const washId = `wash-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const [hidden, setHidden] = useState(() => new Set())
   const rows = useMemo(() => (Array.isArray(data) ? data.filter(Boolean) : []), [data])
   const labelKey = xKey
@@ -101,7 +104,10 @@ export function TrendChart({
   const lastIndex = chartRows.length - 1
   const isArea = variant === 'area'
   const ChartComponent = isArea ? AreaChart : LineChart
-  const fillOpacity = isArea ? (stacked ? 0.22 : seriesList.length > 1 ? 0.08 : 0.12) : 0
+  // Stacked bands: an even fill. Unstacked areas: a wash that fades to the baseline; its top is stronger for one
+  // series and lighter where washes overlap.
+  const washTop = seriesList.length > 1 ? 0.16 : 0.26
+  const washFor = (entry) => `${washId}-${seriesList.indexOf(entry)}`
 
   const toggle = (key) =>
     setHidden((current) => {
@@ -145,6 +151,16 @@ export function TrendChart({
       {(plotHeight) => (
         <ResponsiveContainer width="100%" height={plotHeight}>
           <ChartComponent data={chartRows} margin={{ top: 16, right: 22, bottom: 0, left: 0 }} title={svgTitle}>
+            {isArea && !stacked ? (
+              <defs>
+                {visible.map((entry) => (
+                  <linearGradient key={entry.key} id={washFor(entry)} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={entry.color} stopOpacity={washTop} />
+                    <stop offset="95%" stopColor={entry.color} stopOpacity={0} />
+                  </linearGradient>
+                ))}
+              </defs>
+            ) : null}
             <CartesianGrid vertical={false} stroke={theme.grid} />
             <XAxis
               dataKey="__label"
@@ -192,7 +208,13 @@ export function TrendChart({
               }
               const label = seriesList.length === 1 ? <LabelList dataKey={entry.key} content={endLabel} /> : null
               return isArea ? (
-                <Area {...common} key={entry.key} fill={entry.color} fillOpacity={fillOpacity} stackId={stacked ? 'stack' : undefined}>
+                <Area
+                  {...common}
+                  key={entry.key}
+                  fill={stacked ? entry.color : `url(#${washFor(entry)})`}
+                  fillOpacity={stacked ? 0.22 : 1}
+                  stackId={stacked ? 'stack' : undefined}
+                >
                   {label}
                 </Area>
               ) : (

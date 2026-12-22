@@ -2,6 +2,7 @@ import { AnimatePresence, m as motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { usePrefersReducedMotion } from '@/components/motion/hooks'
 import { DURATION, EASE, SPRING } from '@/components/motion/tokens'
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
@@ -26,6 +27,8 @@ const WIDTHS = {
 }
 const OFFSCREEN = { left: { x: '-100%' }, right: { x: '100%' }, bottom: { y: '100%' } }
 const ONSCREEN = { left: { x: 0 }, right: { x: 0 }, bottom: { y: 0 } }
+/** Reduced motion: the panel and its backdrop appear and go at once. */
+const INSTANT = Object.freeze({ duration: 0 })
 
 /**
  * Off-canvas panel sliding in from the left, right or bottom (mobile navigation, filter panels, detail panels).
@@ -35,7 +38,9 @@ const ONSCREEN = { left: { x: 0 }, right: { x: 0 }, bottom: { y: 0 } }
  * Phones (below 640px): a right or bottom drawer becomes a bottom sheet - it rises from the bottom edge with a
  * drag handle and can be swiped down to close (from the handle or the header). A left drawer (navigation) stays
  * a side panel and can be swiped back to the left. Desktop keeps the side panels. `sheet={false}` opts out.
- * Motion: the panel slides in on a spring (no wobble) over a dimmed, softly blurred page and leaves quickly.
+ * Motion: the panel slides in from its edge on a short spring with no overshoot (an edge-anchored panel slides
+ * rather than scales) over a dimmed, softly blurred page, and leaves quickly. Reduced motion: it appears and goes
+ * at once, backdrop included.
  *
  * @param {object} props
  * @param {boolean} props.open
@@ -72,6 +77,7 @@ export function Drawer({
   const sheet = !roomy && allowSheet && requested !== 'left'
   const position = sheet ? 'bottom' : requested
   const swipeBack = !roomy && requested === 'left'
+  const reduced = usePrefersReducedMotion()
 
   useModalLayer({ open, onClose, containerRef: panelRef, initialFocusRef })
   const { panelProps, handleProps, dim } = useSheetDrag({
@@ -93,11 +99,11 @@ export function Drawer({
             aria-hidden
             className="absolute inset-0"
             onClick={onClose}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: DURATION.base, ease: EASE.standard } }}
-            exit={{ opacity: 0, transition: { duration: DURATION.base, ease: EASE.exit } }}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1, transition: reduced ? INSTANT : { duration: DURATION.base, ease: EASE.expo } }}
+            exit={{ opacity: 0, transition: reduced ? INSTANT : { duration: DURATION.base, ease: EASE.exit } }}
           >
-            <motion.div className="absolute inset-0 bg-overlay backdrop-blur-[3px]" style={{ opacity: dim }} />
+            <motion.div className="absolute inset-0 bg-overlay backdrop-blur-[4px]" style={{ opacity: dim }} />
           </motion.div>
           <motion.div
             ref={panelRef}
@@ -113,9 +119,9 @@ export function Drawer({
               position !== 'bottom' && (WIDTHS[size] ?? WIDTHS.md),
               className,
             )}
-            initial={OFFSCREEN[position]}
-            animate={{ ...ONSCREEN[position], transition: SPRING.panel }}
-            exit={{ ...OFFSCREEN[position], transition: { duration: DURATION.base, ease: EASE.exit } }}
+            initial={reduced ? false : OFFSCREEN[position]}
+            animate={{ ...ONSCREEN[position], transition: reduced ? INSTANT : SPRING.panel }}
+            exit={reduced ? { opacity: 0, transition: INSTANT } : { ...OFFSCREEN[position], transition: { duration: DURATION.base, ease: EASE.exit } }}
             {...panelProps}
             {...(swipeBack ? handleProps : null)}
             // A swipe-back drawer is its own grab zone: keep the drag's position value next to its touch-action.

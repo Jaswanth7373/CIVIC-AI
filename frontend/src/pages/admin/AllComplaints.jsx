@@ -11,7 +11,7 @@
  * - Table, five columns: number + title + reported, category + department, officer, priority gauge + severity,
  *   status + SLA; date, priority and severity sort from the headers and from the sort control
  *   (`ordering` on the server); rows open /admin/complaints/:id. Phones get complaint cards.
- * - Map: the same filters on GET /complaints/map/ (lazy-loaded Leaflet panel).
+ * - Map: the same filters on GET /complaints/map/ (lazy-loaded MapLibre panel).
  */
 import { ClipboardList, List, Map as MapIcon, SearchX } from 'lucide-react'
 import { Suspense, lazy, useMemo } from 'react'
@@ -33,6 +33,7 @@ import { useRealtimeEvents } from '@/hooks/useRealtime'
 import { categoryService, complaintService, departmentService, officerService, userService } from '@/services'
 import { COMPLAINT_ORDERING_OPTIONS, LEVEL_META } from '@/utils/constants'
 import { formatDateTime, timeAgo } from '@/utils/format'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { FilterChip, ListPagination, SegmentedControl, SummaryLine } from './manage/shared/Controls'
 import { OfficerSelect } from './manage/shared/OfficerSelect'
 import { compactParams, omitKeys, toList } from './manage/shared/listUtils'
@@ -234,118 +235,120 @@ export default function AllComplaints() {
         }
       />
 
-      <section aria-label="Filters" className="mb-4 space-y-3">
-        <ComplaintFilters
-          {...list.bind}
-          show={FILTER_CONTROLS}
-          categories={toList(categories.data)}
-          departments={toList(departments.data)}
-          searchPlaceholder="Search number, title, description or area"
-        />
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          {/* py-1.5 / -my-1.5: room for the 6 px focus ring inside the phone scroller; from md the chips wrap, nothing clips */}
-          <div
-            role="group"
-            aria-label="Quick filters"
-            className="scrollbar-none relative -mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
-          >
-            {QUICK_FILTERS.map((chip, index) => {
-              const active = chip.isActive(list.filters)
-              return (
-                <FilterChip
-                  key={chip.key}
-                  active={active}
-                  label={chip.label}
-                  icon={chip.icon}
-                  iconTone={chip.iconTone}
-                  description={chip.description}
-                  count={chipCounts.data?.[index] ?? null}
-                  countLoading={chipCounts.loading && !chipCounts.data}
-                  onClick={() => list.setFilters(chip.toggle(active))}
-                />
-              )
-            })}
-          </div>
-          <OfficerSelect
-            officers={officerRows}
-            value={officerId}
-            onChange={(value) => setUrlParam('assigned_officer', value)}
-            placeholder={officers.loading && !officers.data ? 'Loading officers…' : 'Any assigned officer'}
-            aria-label="Assigned officer"
-            containerClassName="md:w-64 md:shrink-0"
-            className={officerId ? 'border-primary' : undefined}
+      <PageSections>
+        <section aria-label="Filters" className="mb-4 space-y-3">
+          <ComplaintFilters
+            {...list.bind}
+            show={FILTER_CONTROLS}
+            categories={toList(categories.data)}
+            departments={toList(departments.data)}
+            searchPlaceholder="Search number, title, description or area"
           />
-        </div>
-        {selectedOfficer ? (
-          <p className="text-xs text-ink-3">
-            Showing complaints assigned to <span className="font-semibold text-ink-2">{selectedOfficer.user?.full_name}</span>.{' '}
-            <button type="button" onClick={() => setUrlParam('assigned_officer', '')} className="font-semibold text-primary-ink hover:underline">
-              Show every officer
-            </button>
-          </p>
-        ) : null}
-        {citizenId ? (
-          <p className="text-xs text-ink-3">
-            Showing complaints reported by{' '}
-            <span className="font-semibold text-ink-2">{citizen.data?.full_name ?? citizen.data?.email ?? 'one citizen'}</span>.{' '}
-            <button type="button" onClick={() => setUrlParam('citizen', '')} className="font-semibold text-primary-ink hover:underline">
-              Show every citizen
-            </button>
-          </p>
-        ) : null}
-      </section>
-
-      {view === 'map' ? (
-        <Suspense fallback={<MapFallback />}>
-          <ComplaintsMapPanel params={baseParams} />
-        </Suspense>
-      ) : (
-        <>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <SummaryLine count={count} noun="complaint" loading={complaints.loading && Boolean(complaints.data)}>
-              {typeof count === 'number' ? (
-                <span className="text-ink-3">
-                  sorted by{' '}
-                  {(COMPLAINT_ORDERING_OPTIONS.find((option) => option.value === (list.filters.ordering || DEFAULT_ORDERING))?.label ?? 'newest first').toLowerCase()}
-                </span>
-              ) : null}
-            </SummaryLine>
-          </div>
-
-          {complaints.error && complaints.data ? (
-            <Alert
-              tone="danger"
-              title="The list could not be refreshed"
-              className="mb-3"
-              action={
-                <Button size="sm" variant="outline" onClick={() => complaints.refetch()}>
-                  Try again
-                </Button>
-              }
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            {/* py-1.5 / -my-1.5: room for the 6 px focus ring inside the phone scroller; from md the chips wrap, nothing clips */}
+            <div
+              role="group"
+              aria-label="Quick filters"
+              className="scrollbar-none relative -mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
             >
-              Showing the last loaded results.
-            </Alert>
-          ) : null}
-
-          {complaints.error && !complaints.data ? (
-            <ErrorState title="Complaints could not be loaded" error={complaints.error} onRetry={() => complaints.refetch()} />
-          ) : (
-            <ComplaintTable
-              complaints={rows}
-              basePath="/admin/complaints"
-              columns={TABLE_COLUMNS}
-              loading={complaints.loading}
-              sort={list.filters.ordering || DEFAULT_ORDERING}
-              onSortChange={(ordering) => list.setFilters({ ordering })}
-              caption="All complaints"
-              empty={emptyState}
-              className="relative [&_td]:px-3 [&_th]:px-3"
+              {QUICK_FILTERS.map((chip, index) => {
+                const active = chip.isActive(list.filters)
+                return (
+                  <FilterChip
+                    key={chip.key}
+                    active={active}
+                    label={chip.label}
+                    icon={chip.icon}
+                    iconTone={chip.iconTone}
+                    description={chip.description}
+                    count={chipCounts.data?.[index] ?? null}
+                    countLoading={chipCounts.loading && !chipCounts.data}
+                    onClick={() => list.setFilters(chip.toggle(active))}
+                  />
+                )
+              })}
+            </div>
+            <OfficerSelect
+              officers={officerRows}
+              value={officerId}
+              onChange={(value) => setUrlParam('assigned_officer', value)}
+              placeholder={officers.loading && !officers.data ? 'Loading officers…' : 'Any assigned officer'}
+              aria-label="Assigned officer"
+              containerClassName="md:w-64 md:shrink-0"
+              className={officerId ? 'border-primary' : undefined}
             />
-          )}
+          </div>
+          {selectedOfficer ? (
+            <p className="text-xs text-ink-3">
+              Showing complaints assigned to <span className="font-semibold text-ink-2">{selectedOfficer.user?.full_name}</span>.{' '}
+              <button type="button" onClick={() => setUrlParam('assigned_officer', '')} className="font-semibold text-primary-ink hover:underline">
+                Show every officer
+              </button>
+            </p>
+          ) : null}
+          {citizenId ? (
+            <p className="text-xs text-ink-3">
+              Showing complaints reported by{' '}
+              <span className="font-semibold text-ink-2">{citizen.data?.full_name ?? citizen.data?.email ?? 'one citizen'}</span>.{' '}
+              <button type="button" onClick={() => setUrlParam('citizen', '')} className="font-semibold text-primary-ink hover:underline">
+                Show every citizen
+              </button>
+            </p>
+          ) : null}
+        </section>
 
-          <ListPagination data={complaints.data} page={list.page} pageSize={PAGE_SIZE} onPageChange={list.setPage} />
-        </>
-      )}
+        {view === 'map' ? (
+          <Suspense fallback={<MapFallback />}>
+            <ComplaintsMapPanel params={baseParams} />
+          </Suspense>
+        ) : (
+          <>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <SummaryLine count={count} noun="complaint" loading={complaints.loading && Boolean(complaints.data)}>
+                {typeof count === 'number' ? (
+                  <span className="text-ink-3">
+                    sorted by{' '}
+                    {(COMPLAINT_ORDERING_OPTIONS.find((option) => option.value === (list.filters.ordering || DEFAULT_ORDERING))?.label ?? 'newest first').toLowerCase()}
+                  </span>
+                ) : null}
+              </SummaryLine>
+            </div>
+
+            {complaints.error && complaints.data ? (
+              <Alert
+                tone="danger"
+                title="The list could not be refreshed"
+                className="mb-3"
+                action={
+                  <Button size="sm" variant="outline" onClick={() => complaints.refetch()}>
+                    Try again
+                  </Button>
+                }
+              >
+                Showing the last loaded results.
+              </Alert>
+            ) : null}
+
+            {complaints.error && !complaints.data ? (
+              <ErrorState title="Complaints could not be loaded" error={complaints.error} onRetry={() => complaints.refetch()} />
+            ) : (
+              <ComplaintTable
+                complaints={rows}
+                basePath="/admin/complaints"
+                columns={TABLE_COLUMNS}
+                loading={complaints.loading}
+                sort={list.filters.ordering || DEFAULT_ORDERING}
+                onSortChange={(ordering) => list.setFilters({ ordering })}
+                caption="All complaints"
+                empty={emptyState}
+                className="relative [&_td]:px-3 [&_th]:px-3"
+              />
+            )}
+
+            <ListPagination data={complaints.data} page={list.page} pageSize={PAGE_SIZE} onPageChange={list.setPage} />
+          </>
+        )}
+      </PageSections>
     </>
   )
 }

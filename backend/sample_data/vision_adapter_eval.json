@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-19T17:44:02+00:00",
+  "images": "real_images",
+  "clip_model": "clip-ViT-B-32",
+  "model_version": "clip-regions-1.1+adapter-1:clip-ViT-B-32",
+  "trained_on": 70,
+  "tested_on": 64,
+  "selection": {
+    "C": 2.0,
+    "alpha": 0.7,
+    "dev_cv_accuracy": 0.9286
+  },
+  "test": {
+    "zero_shot_accuracy": 0.7344,
+    "adapter_only_accuracy": 0.9531,
+    "blend_accuracy": 0.9219,
+    "blend_ece_calibrated": 0.0655,
+    "per_class": {
+      "pothole": {
+        "support": 7,
+        "zero_shot_recall": 0.714,
+        "adapter_recall": 0.857
+      },
+      "road_crack": {
+        "support": 8,
+        "zero_shot_recall": 0.5,
+        "adapter_recall": 1.0
+      },
+      "garbage": {
+        "support": 8,
+        "zero_shot_recall": 1.0,
+        "adapter_recall": 1.0
+      },
+      "drainage": {
+        "support": 6,
+        "zero_shot_recall": 1.0,
+        "adapter_recall": 1.0
+      },
+      "water_leak": {
+        "support": 7,
+        "zero_shot_recall": 0.143,
+        "adapter_recall": 0.714
+      },
+      "open_manhole": {
+        "support": 7,
+        "zero_shot_recall": 1.0,
+        "adapter_recall": 1.0
+      },
+      "fallen_tree": {
+        "support": 7,
+        "zero_shot_recall": 0.714,
+        "adapter_recall": 0.857
+      },
+      "streetlight": {
+        "support": 7,
+        "zero_shot_recall": 0.571,
+        "adapter_recall": 0.857
+      },
+      "other": {
+        "support": 7,
+        "zero_shot_recall": 1.0,
+        "adapter_recall": 1.0
+      }
+    }
+  },
+  "calibration": {
+    "temperature": 0.25,
+    "fitted_on": "out-of-fold dev predictions",
+    "ece_before": 0.5092,
+    "ece_after": 0.0652
+  },
+  "wall_time_s": 217.4,
+  "note": "test photos were never used for fitting, model selection or calibration"
+}

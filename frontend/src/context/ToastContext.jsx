@@ -15,6 +15,9 @@
  * moving keyboard focus into it fans the cards out into a list; timers pause while it is open and while the
  * browser tab is hidden. A thin line along the front toast shows the time left. Toasts can be swiped away
  * sideways. Reduced motion: no sliding or scaling, only quick fades.
+ *
+ * Look: an elevated card with the tone's icon in a soft round chip (the icon's shape differs per tone, so colour is
+ * never the only cue) and the time-left line in the tone colour.
  */
 import { AnimatePresence, m as motion } from 'framer-motion'
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react'
@@ -41,10 +44,10 @@ const SWIPE_DISTANCE = 90
 const SWIPE_VELOCITY = 600
 
 const TONES = {
-  success: { icon: CircleCheck, accent: 'bg-sign-500', iconClass: 'text-sign-600 dark:text-sign-300', timer: 'bg-sign-500' },
-  error: { icon: CircleX, accent: 'bg-signal-500', iconClass: 'text-signal-600 dark:text-signal-300', timer: 'bg-signal-500' },
-  warning: { icon: TriangleAlert, accent: 'bg-amber-500', iconClass: 'text-amber-700 dark:text-amber-300', timer: 'bg-amber-500' },
-  info: { icon: Info, accent: 'bg-guide-500', iconClass: 'text-guide-600 dark:text-guide-300', timer: 'bg-guide-500' },
+  success: { icon: CircleCheck, chip: 'bg-sign-50 text-sign-600 ring-sign-200/70 dark:bg-sign-500/15 dark:text-sign-300 dark:ring-sign-500/25', timer: 'bg-sign-500' },
+  error: { icon: CircleX, chip: 'bg-signal-50 text-signal-600 ring-signal-200/70 dark:bg-signal-500/15 dark:text-signal-300 dark:ring-signal-500/25', timer: 'bg-signal-500' },
+  warning: { icon: TriangleAlert, chip: 'bg-amber-50 text-amber-700 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25', timer: 'bg-amber-500' },
+  info: { icon: Info, chip: 'bg-guide-50 text-guide-600 ring-guide-200/70 dark:bg-guide-500/20 dark:text-guide-200 dark:ring-guide-400/25', timer: 'bg-guide-500' },
 }
 
 let nextToastId = 0
@@ -131,21 +134,22 @@ function ToastItem({ toast, depth, offset, measuredHeight, frontHeight, expanded
       }}
     >
       <motion.div
-        className="relative overflow-hidden rounded-xl border border-line bg-elevated elev-floating"
+        className="relative overflow-hidden rounded-2xl border border-line bg-elevated elev-floating"
         initial={false}
         animate={{ height }}
         transition={reduced ? { duration: 0 } : { duration: DURATION.base, ease: EASE.standard }}
       >
         <motion.div
           ref={contentRef}
-          className="flex w-full gap-3 py-3 pl-4 pr-2"
+          className="flex w-full items-start gap-3 py-3 pl-3 pr-2"
           initial={false}
           animate={{ opacity: expanded || front ? 1 : 0 }}
           transition={{ duration: DURATION.fast, ease: EASE.standard }}
         >
-          <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1', tone.accent)} />
-          <Icon aria-hidden className={cn('mt-0.5 size-5 shrink-0', tone.iconClass)} />
-          <div className="min-w-0 flex-1 py-0.5">
+          <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-full ring-1 ring-inset', tone.chip)}>
+            <Icon className="size-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1 py-1">
             <p className="text-sm font-semibold text-ink">{toast.title}</p>
             {toast.description ? <p className="mt-0.5 text-sm text-ink-2">{toast.description}</p> : null}
           </div>

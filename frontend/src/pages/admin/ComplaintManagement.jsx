@@ -40,6 +40,7 @@ import { categoryService, complaintService, duplicateService } from '@/services'
 import { ACTION_LABELS, STATUS_GROUPS } from '@/utils/constants'
 import { getErrorMessage, getErrorStatus } from '@/utils/errors'
 import { formatDateTime, timeAgo } from '@/utils/format'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { AdminControls } from './manage/complaint/AdminControls'
 import { ManualVerificationModal } from './manage/complaint/ManualVerificationModal'
 import { OverrideAIModal } from './manage/complaint/OverrideAIModal'
@@ -280,109 +281,111 @@ export default function ComplaintManagement() {
         </p>
       </PageHeader>
 
-      {complaintQuery.error ? (
-        <ErrorState compact className="mb-5" title="The latest changes could not be loaded" error={complaintQuery.error} onRetry={refresh} />
-      ) : null}
+      <PageSections>
+        {complaintQuery.error ? (
+          <ErrorState compact className="mb-5" title="The latest changes could not be loaded" error={complaintQuery.error} onRetry={refresh} />
+        ) : null}
 
-      <Card className="mb-5">
-        <CardBody>
-          <LifecycleStepper status={complaint.status} events={complaint.timeline} />
-        </CardBody>
-      </Card>
+        <Card className="mb-5">
+          <CardBody>
+            <LifecycleStepper status={complaint.status} events={complaint.timeline} />
+          </CardBody>
+        </Card>
 
-      <div className="grid items-start gap-5 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
-        <aside aria-label="Administrator controls" className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-1">
-          <AdminControls complaint={complaint} onOpen={openDialog} onRemarkAdded={refresh} />
-        </aside>
+        <div className="grid items-start gap-5 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+          <aside aria-label="Administrator controls" className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-1">
+            <AdminControls complaint={complaint} onOpen={openDialog} onRemarkAdded={refresh} />
+          </aside>
 
-        <div className="min-w-0 space-y-5 lg:col-span-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <ReportCard complaint={complaint} categories={categories} />
+          <div className="min-w-0 space-y-5 lg:col-span-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <ReportCard complaint={complaint} categories={categories} />
 
-          <Card>
-            <CardHeader
-              icon={ScanSearch}
-              title="AI analysis"
-              description="How the multimodal engine classified the issue and scored its severity."
-              actions={
-                complaint.is_ai_overridden ? (
-                  <Badge tone="violet" size="sm" icon={SlidersHorizontal}>
-                    Corrected by an administrator
-                  </Badge>
-                ) : null
-              }
-            />
-            <CardBody>
-              <AIAnalysisPanel prediction={prediction} categories={categories} />
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader icon={Gauge} title="Priority" description="Each of the five factors and how many points it added to the score." />
-            <CardBody>
-              <PriorityBreakdown priority={complaint.priority} />
-            </CardBody>
-          </Card>
-
-          <ResolutionCard
-            complaint={complaint}
-            allowed={allowed}
-            onVerifyManually={() => openDialog('verify')}
-            onVerified={refresh}
-          />
-
-          {complaint.feedback?.length || STATUS_GROUPS.resolved.includes(complaint.status) ? (
             <Card>
-              <CardHeader icon={MessageSquareText} title="Citizen feedback" />
+              <CardHeader
+                icon={ScanSearch}
+                title="AI analysis"
+                description="How the multimodal engine classified the issue and scored its severity."
+                actions={
+                  complaint.is_ai_overridden ? (
+                    <Badge tone="violet" size="sm" icon={SlidersHorizontal}>
+                      Corrected by an administrator
+                    </Badge>
+                  ) : null
+                }
+              />
               <CardBody>
-                {complaint.feedback?.length ? (
-                  <div className="space-y-3">
-                    {complaint.feedback.map((item) => (
-                      <FeedbackCard key={item.id} feedback={item} showComplaint={false} />
-                    ))}
-                  </div>
+                <AIAnalysisPanel prediction={prediction} categories={categories} />
+              </CardBody>
+            </Card>
+
+            <Card>
+              <CardHeader icon={Gauge} title="Priority" description="Each of the five factors and how many points it added to the score." />
+              <CardBody>
+                <PriorityBreakdown priority={complaint.priority} />
+              </CardBody>
+            </Card>
+
+            <ResolutionCard
+              complaint={complaint}
+              allowed={allowed}
+              onVerifyManually={() => openDialog('verify')}
+              onVerified={refresh}
+            />
+
+            {complaint.feedback?.length || STATUS_GROUPS.resolved.includes(complaint.status) ? (
+              <Card>
+                <CardHeader icon={MessageSquareText} title="Citizen feedback" />
+                <CardBody>
+                  {complaint.feedback?.length ? (
+                    <div className="space-y-3">
+                      {complaint.feedback.map((item) => (
+                        <FeedbackCard key={item.id} feedback={item} showComplaint={false} />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-ink-2">
+                      No feedback yet. {complaint.citizen?.full_name ?? 'The citizen'} is asked to rate the work once the resolution is
+                      verified; the rating and the analysed sentiment appear here.
+                    </p>
+                  )}
+                </CardBody>
+              </Card>
+            ) : null}
+
+            <Card>
+              <CardHeader
+                icon={Copy}
+                title="Possible duplicates"
+                description="Reports the AI linked to this one by description, photo and distance."
+              />
+              <CardBody>
+                {complaint.duplicates?.length ? (
+                  <DuplicatePanel
+                    duplicates={complaint.duplicates}
+                    canReview={allowed.has('review_duplicates')}
+                    onReview={reviewDuplicate}
+                    basePath={BASE_PATH}
+                  />
                 ) : (
                   <p className="text-sm text-ink-2">
-                    No feedback yet. {complaint.citizen?.full_name ?? 'The citizen'} is asked to rate the work once the resolution is
-                    verified; the rating and the analysed sentiment appear here.
+                    No possible duplicates. The AI compared this report with nearby complaints of the last weeks and found no close
+                    match.
                   </p>
                 )}
               </CardBody>
             </Card>
-          ) : null}
+          </div>
 
-          <Card>
-            <CardHeader
-              icon={Copy}
-              title="Possible duplicates"
-              description="Reports the AI linked to this one by description, photo and distance."
-            />
-            <CardBody>
-              {complaint.duplicates?.length ? (
-                <DuplicatePanel
-                  duplicates={complaint.duplicates}
-                  canReview={allowed.has('review_duplicates')}
-                  onReview={reviewDuplicate}
-                  basePath={BASE_PATH}
-                />
-              ) : (
-                <p className="text-sm text-ink-2">
-                  No possible duplicates. The AI compared this report with nearby complaints of the last weeks and found no close
-                  match.
-                </p>
-              )}
-            </CardBody>
-          </Card>
+          <section aria-label="Timeline" className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-2">
+            <Card>
+              <CardHeader title="Timeline" description="Every step, including internal notes the citizen does not see." />
+              <CardBody>
+                <ComplaintTimeline events={complaint.timeline} status={complaint.status} />
+              </CardBody>
+            </Card>
+          </section>
         </div>
-
-        <section aria-label="Timeline" className="min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-2">
-          <Card>
-            <CardHeader title="Timeline" description="Every step, including internal notes the citizen does not see." />
-            <CardBody>
-              <ComplaintTimeline events={complaint.timeline} status={complaint.status} />
-            </CardBody>
-          </Card>
-        </section>
-      </div>
+      </PageSections>
 
       <ReassignDrawer
         key={`reassign-${sessions.reassign ?? 0}`}

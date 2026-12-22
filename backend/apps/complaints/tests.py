@@ -98,7 +98,7 @@ AI_PREDICTION_KEYS = {
     "final_category_slug", "multimodal_confidence", "severity", "severity_score", "severity_reason",
     "severity_factors", "detected_objects", "bounding_boxes", "keywords", "impacts", "probabilities",
     "modality_weights", "location_risk", "explanation", "needs_review", "model_mode", "is_demo", "model_version",
-    "processing_time_ms", "created_at",
+    "processing_time_ms", "created_at", "analysis_report",
 }
 PRIORITY_KEYS = {
     "final_score", "priority_level", "components", "severity_component", "impact_component", "location_component",

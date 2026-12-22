@@ -36,10 +36,10 @@ export function ReportStepper({ steps, current, furthest, onSelect, className })
           <li key={step.key} className="relative flex min-w-0 flex-1 flex-col items-center">
             {index > 0 ? (
               <>
-                <span aria-hidden className="absolute right-1/2 top-[15px] h-[3px] w-full -translate-y-1/2" style={MUTED_LANE_X} />
+                <span aria-hidden className="absolute right-1/2 top-4 h-[3px] w-full -translate-y-1/2" style={MUTED_LANE_X} />
                 <span
                   aria-hidden
-                  className="lane-line-x absolute right-1/2 top-[15px] h-[3px] w-full -translate-y-1/2 transition-[clip-path] duration-500 ease-standard"
+                  className="lane-line-x absolute right-1/2 top-4 h-[3px] w-full -translate-y-1/2 transition-[clip-path] duration-500 ease-standard"
                   style={{ clipPath: index <= current ? 'inset(0% 0% 0% 0%)' : 'inset(0% 100% 0% 0%)' }}
                 />
               </>
@@ -49,13 +49,16 @@ export function ReportStepper({ steps, current, furthest, onSelect, className })
               onClick={() => onSelect?.(index)}
               disabled={!reachable}
               aria-current={isCurrent ? 'step' : undefined}
-              className="group relative z-10 flex min-w-0 flex-col items-center gap-1.5 rounded-lg px-1 disabled:cursor-default pointer-coarse:min-h-11"
+              className="group relative z-10 flex min-w-0 flex-col items-center gap-2 rounded-lg px-1 disabled:cursor-default pointer-coarse:min-h-11"
             >
               <span
                 className={cn(
-                  'grid size-[30px] place-items-center rounded-full font-display text-sm font-bold tabular transition-[color,background-color,box-shadow] duration-300 ease-standard',
-                  complete && 'bg-sign-600 text-white group-enabled:group-hover:bg-sign-700',
-                  isCurrent && 'bg-surface text-ink ring-[3px] ring-marking-500',
+                  'grid size-8 place-items-center rounded-full font-display text-sm font-bold tabular transition-[color,background-color,box-shadow] duration-300 ease-standard',
+                  complete &&
+                    'bg-sign-600 text-white shadow-[0_6px_14px_-8px_rgb(15_107_79/0.8)] group-enabled:group-hover:bg-sign-700',
+                  // The open step: the road-marking ring with a soft halo of light around it.
+                  isCurrent &&
+                    'bg-surface text-ink shadow-[0_0_0_3px_rgb(232_137_43),0_0_0_8px_rgb(232_137_43/0.14)] dark:shadow-[0_0_0_3px_rgb(237_154_69),0_0_0_8px_rgb(240_163_90/0.14)]',
                   !complete && !isCurrent && 'bg-surface text-ink-3 ring-1 ring-line-strong',
                   !complete && !isCurrent && reachable && 'group-hover:text-ink group-hover:ring-ink-3',
                 )}

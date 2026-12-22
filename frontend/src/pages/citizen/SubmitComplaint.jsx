@@ -30,6 +30,7 @@ import { ArrowLeft, Link2, MapPinPlus, Route, ScanSearch, UserCheck } from 'luci
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AIScanOverlay } from '@/components/ai/AIScanOverlay'
 import { AnalysisProgress } from '@/components/complaints/AnalysisProgress'
+import { Stagger, StaggerItem } from '@/components/motion/Stagger'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -42,6 +43,7 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { useToast } from '@/hooks/useToast'
 import { categoryService } from '@/services/categoryService'
 import { complaintService } from '@/services/complaintService'
+import { systemService } from '@/services/systemService'
 import { getErrorMessage, getFieldErrors, isNetworkError, isTimeoutError } from '@/utils/errors'
 import { prepareUpload } from '@/utils/imageCompress'
 import { saveToOutbox } from '@/utils/outbox'
@@ -67,6 +69,16 @@ import { useCategorySuggestion } from './components/report/useCategorySuggestion
 import { useSimilarReports } from './components/report/useSimilarReports'
 import { useObjectUrl } from './components/report/useObjectUrl'
 import { useLeaveGuard } from './components/useLeaveGuard'
+
+/** `{lat, lng}` from `?lat=..&lng=..` (rounded to 6 decimals), or null. */
+function positionFromQuery(search) {
+  const params = new URLSearchParams(search)
+  const lat = Number(params.get('lat'))
+  const lng = Number(params.get('lng'))
+  if (!params.get('lat') || !params.get('lng') || !Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
+  return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 }
+}
 import { useOwnComplaintIds } from './components/useOwnComplaintIds'
 
 export default function SubmitComplaint() {
@@ -83,7 +95,8 @@ export default function SubmitComplaint() {
     [categoryData],
   )
 
-  const [form, setForm] = useState(() => initialReport())
+  // "Report here" on a map opens this page with ?lat=&lng=: the pin starts there (the address is looked up below).
+  const [form, setForm] = useState(() => ({ ...initialReport(), position: positionFromQuery(window.location.search) }))
   const [step, setStep] = useState(STEP_INDEX.photo)
   const [furthest, setFurthest] = useState(STEP_INDEX.photo)
   const [errors, setErrors] = useState({})
@@ -219,6 +232,23 @@ export default function SubmitComplaint() {
     },
     [clearErrors],
   )
+
+  // A pin that came from the map link has no address yet: look it up once, like a pin placed by hand.
+  const prefilled = useRef(Boolean(form.position))
+  useEffect(() => {
+    if (!prefilled.current || !form.position) return undefined
+    prefilled.current = false
+    let cancelled = false
+    systemService
+      .reverseGeocode(form.position.lat, form.position.lng)
+      .then((found) => {
+        if (!cancelled) handleAddress({ ...found, source: found?.source ?? 'map' })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [form.position, handleAddress])
 
   const handleAddressField = useCallback(
     (key, value) => {
@@ -460,116 +490,118 @@ export default function SubmitComplaint() {
       />
 
       <OutboxNotice className="mb-5" />
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <Card ref={cardRef} as="section" aria-labelledby="report-step-heading" className="scroll-mt-20">
-          <div className="border-b border-line px-3 py-4 sm:px-6">
-            <ReportStepper steps={REPORT_STEPS} current={step} furthest={furthest} onSelect={goTo} />
-          </div>
+      <Stagger className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]" step={0.07} y={8}>
+        <StaggerItem index={0} className="min-w-0">
+          <Card ref={cardRef} as="section" aria-labelledby="report-step-heading" className="scroll-mt-20">
+            <div className="rounded-t-xl border-b border-line bg-surface-2/70 px-3 pb-4 pt-5 sm:px-6 dark:bg-white/[0.015]">
+              <ReportStepper steps={REPORT_STEPS} current={step} furthest={furthest} onSelect={goTo} />
+            </div>
 
-          <form noValidate onSubmit={handleFormSubmit}>
-            <div className="px-4 py-5 sm:px-6 sm:py-6">
-              <p className="text-xs font-semibold text-ink-3 tabular">
-                {t('Step {n} of {total}', { n: step + 1, total: REPORT_STEPS.length })}
-              </p>
-              <h2
-                id="report-step-heading"
-                ref={headingRef}
-                tabIndex={-1}
-                className="mt-0.5 font-display text-xl font-bold text-ink outline-hidden"
-              >
-                {t(meta.title)}
-              </h2>
-              <p className="mt-1 text-sm text-ink-2">{t(meta.description)}</p>
+            <form noValidate onSubmit={handleFormSubmit}>
+              <div className="px-4 py-5 sm:px-6 sm:py-6">
+                <p className="eyebrow">
+                  {t('Step {n} of {total}', { n: step + 1, total: REPORT_STEPS.length })}
+                </p>
+                <h2
+                  id="report-step-heading"
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-1.5 font-display text-[1.375rem] font-semibold leading-tight tracking-[-0.015em] text-ink outline-hidden"
+                >
+                  {t(meta.title)}
+                </h2>
+                <p className="mt-1 text-sm text-ink-2">{t(meta.description)}</p>
 
-              <motion.div
-                key={step}
-                className="mt-5"
-                initial={reducedMotion ? false : { opacity: 0, x: direction * 18 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-              >
-                {step === STEP_INDEX.photo ? (
-                  <PhotoStep
-                    form={form}
-                    onImage={handleImage}
-                    onExtraImages={handleExtraImages}
-                    onToggleLinked={toggleLinked}
-                    error={errors.image}
-                    suggestion={suggestion}
-                    categories={categories}
-                    onApplyCategory={(slug) => setField('category', slug)}
-                    accept={acceptFromExtensions(upload?.allowed_extensions)}
-                    maxSizeMB={maxImageMB}
-                  />
+                <motion.div
+                  key={step}
+                  className="mt-5"
+                  initial={reducedMotion ? false : { opacity: 0, x: direction * 18 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {step === STEP_INDEX.photo ? (
+                    <PhotoStep
+                      form={form}
+                      onImage={handleImage}
+                      onExtraImages={handleExtraImages}
+                      onToggleLinked={toggleLinked}
+                      error={errors.image}
+                      suggestion={suggestion}
+                      categories={categories}
+                      onApplyCategory={(slug) => setField('category', slug)}
+                      accept={acceptFromExtensions(upload?.allowed_extensions)}
+                      maxSizeMB={maxImageMB}
+                    />
+                  ) : null}
+                  {step === STEP_INDEX.details ? (
+                    <DetailsStep
+                      form={form}
+                      errors={errors}
+                      onField={setField}
+                      suggestion={suggestion}
+                      categories={categories}
+                      onApplyCategory={(slug) => setField('category', slug)}
+                    />
+                  ) : null}
+                  {step === STEP_INDEX.location ? (
+                    <h3 className="mb-3 mt-8 border-t border-line pt-6 font-display text-base font-bold text-ink">
+                      {t('Where is it?')}
+                    </h3>
+                  ) : null}
+                  {step === STEP_INDEX.location ? (
+                    <LocationStep
+                      form={form}
+                      errors={errors}
+                      onPosition={handlePosition}
+                      onAddress={handleAddress}
+                      onAddressField={handleAddressField}
+                      addressSource={addressSource}
+                    />
+                  ) : null}
+                  {isReview ? (
+                    <ReviewStep
+                      form={form}
+                      categories={categories}
+                      suggestion={suggestion}
+                      similar={similar}
+                      ownIds={ownIds}
+                      onEdit={goTo}
+                    />
+                  ) : null}
+                </motion.div>
+
+                {isReview && generalError ? (
+                  <Alert tone="danger" title="The complaint was not submitted" className="mt-5">
+                    {generalError} Your report is still here, so you can try again.
+                  </Alert>
                 ) : null}
-                {step === STEP_INDEX.details ? (
-                  <DetailsStep
-                    form={form}
-                    errors={errors}
-                    onField={setField}
-                    suggestion={suggestion}
-                    categories={categories}
-                    onApplyCategory={(slug) => setField('category', slug)}
-                  />
+              </div>
+
+              <div className="app-wizard-bar flex items-center gap-2 rounded-b-xl border-t border-line bg-surface-2 px-4 py-3 sm:px-6">
+                {step > STEP_INDEX.photo ? (
+                  <Button variant="ghost" leftIcon={ArrowLeft} onClick={() => goTo(step - 1)}>
+                    {t('Back')}
+                  </Button>
                 ) : null}
-                {step === STEP_INDEX.location ? (
-                  <h3 className="mb-3 mt-8 border-t border-line pt-6 font-display text-base font-bold text-ink">
-                    {t('Where is it?')}
-                  </h3>
-                ) : null}
-                {step === STEP_INDEX.location ? (
-                  <LocationStep
-                    form={form}
-                    errors={errors}
-                    onPosition={handlePosition}
-                    onAddress={handleAddress}
-                    onAddressField={handleAddressField}
-                    addressSource={addressSource}
-                  />
-                ) : null}
+                <div className="hidden flex-1 sm:block" />
                 {isReview ? (
-                  <ReviewStep
-                    form={form}
-                    categories={categories}
-                    suggestion={suggestion}
-                    similar={similar}
-                    ownIds={ownIds}
-                    onEdit={goTo}
-                  />
-                ) : null}
-              </motion.div>
+                  <Button type="submit" size="lg" leftIcon={ScanSearch} className="flex-1 sm:flex-none">
+                    {t('Analyze & Submit')}
+                  </Button>
+                ) : (
+                  <Button type="submit" className="flex-1 sm:flex-none">
+                    {t(step === STEP_INDEX.photo && !form.image ? 'Continue without a photo' : 'Continue')}
+                  </Button>
+                )}
+              </div>
+            </form>
+          </Card>
+        </StaggerItem>
 
-              {isReview && generalError ? (
-                <Alert tone="danger" title="The complaint was not submitted" className="mt-5">
-                  {generalError} Your report is still here, so you can try again.
-                </Alert>
-              ) : null}
-            </div>
-
-            <div className="app-wizard-bar flex items-center gap-2 rounded-b-xl border-t border-line bg-surface-2 px-4 py-3 sm:px-6">
-              {step > STEP_INDEX.photo ? (
-                <Button variant="ghost" leftIcon={ArrowLeft} onClick={() => goTo(step - 1)}>
-                  {t('Back')}
-                </Button>
-              ) : null}
-              <div className="hidden flex-1 sm:block" />
-              {isReview ? (
-                <Button type="submit" size="lg" leftIcon={ScanSearch} className="flex-1 sm:flex-none">
-                  {t('Analyze & Submit')}
-                </Button>
-              ) : (
-                <Button type="submit" className="flex-1 sm:flex-none">
-                  {t(step === STEP_INDEX.photo && !form.image ? 'Continue without a photo' : 'Continue')}
-                </Button>
-              )}
-            </div>
-          </form>
-        </Card>
-
-        <aside aria-label="Report checklist" className="hidden xl:block">
+        <StaggerItem as="aside" index={1} aria-label="Report checklist" className="hidden xl:block">
           <ReportRail form={form} categories={categories} suggestion={suggestion} />
-        </aside>
-      </div>
+        </StaggerItem>
+      </Stagger>
     </>
   )
 }

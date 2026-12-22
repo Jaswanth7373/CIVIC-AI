@@ -22,7 +22,8 @@
   --ops-scan-haze: rgb(232 137 43 / 0.045);
 }
 
-.dark {
+.dark,
+.scheme-night {
   --ops-scan-core: rgb(240 163 90 / 0.8);
   --ops-scan-glow: rgb(240 163 90 / 0.1);
   --ops-scan-haze: rgb(240 163 90 / 0.035);
@@ -176,30 +177,6 @@
   }
 }
 
-/* The selected hotspot's dashed ring on the hotspot map: the dashes (10 + 8 px) flow round it like lane
-   markings, one period every 1.6 s. */
-.civic-selection-ring {
-  animation: civic-ring-flow 1.6s linear infinite;
-}
-
-/* A programmatic flight (MapFocus marks the map .civic-flying): Leaflet scales the vector layer on the way, which
-   would balloon the 2-3 px hotspot circles into thick blurred rings. The circles wait out the flight - badges and
-   tiles keep moving - and fade back in when the map lands. */
-.leaflet-container .leaflet-overlay-pane {
-  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.leaflet-container.civic-flying .leaflet-overlay-pane {
-  opacity: 0;
-  transition: none;
-}
-
-@keyframes civic-ring-flow {
-  to {
-    stroke-dashoffset: -36;
-  }
-}
-
 /* --- 5. Matrix cells -------------------------------------------------------------------------------------------
    Confusion-matrix cells settle in along the diagonal (--cell-delay set per cell), held until the matrix is
    on screen ([data-seen] on an ancestor). */
@@ -228,7 +205,6 @@
 
   .chart-tooltip,
   .chart-plot .recharts-label-list,
-  .civic-selection-ring,
   .civic-map-hotspot [data-enter],
   .ops-cell-in,
   .ops-reading {

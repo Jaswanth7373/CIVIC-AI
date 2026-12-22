@@ -87,6 +87,11 @@ logger = logging.getLogger("apps.complaints")
 
 #: Upper bound of pins returned by ``GET /api/complaints/map/`` (newest first).
 MAP_MAX_POINTS = 3000
+#: Upper bound of rows returned by ``GET /api/complaints/geo/`` (newest first; the map asks per visible area).
+GEO_MAX_POINTS = 20000
+#: Column order of the ``geo`` rows.
+GEO_FIELDS = ("id", "lat", "lng", "category", "priority", "severity", "status", "emergency", "created",
+              "jurisdiction", "overdue", "department", "officer")
 
 
 class ServiceUnavailable(APIException):
@@ -193,7 +198,7 @@ class ComplaintViewSet(viewsets.ModelViewSet):
         "map_points": ComplaintMapSerializer,
     }
     #: Actions whose results are filtered by the query string (filters, search, ordering).
-    FILTERED_ACTIONS = ("list", "map_points")
+    FILTERED_ACTIONS = ("list", "map_points", "geo_points")
 
     # --- plumbing ----------------------------------------------------------------------------------
     def get_permissions(self):
@@ -216,6 +221,8 @@ class ComplaintViewSet(viewsets.ModelViewSet):
             scoped = scope_complaints(Complaint.objects.all(), user, officer_scope=self._officer_list_scope())
             if self.action == "map_points":
                 return optimize_complaint_map_queryset(scoped)
+            if self.action == "geo_points":
+                return scoped
             return optimize_complaint_list_queryset(scoped)
         scoped = scope_complaints(Complaint.objects.all(), user, officer_scope=OFFICER_SCOPE_DEPARTMENT)
         if self.action == "retrieve":
@@ -351,6 +358,37 @@ class ComplaintViewSet(viewsets.ModelViewSet):
         """Map pins: same scope and filters as the list, not paginated, newest ``MAP_MAX_POINTS``."""
         queryset = self.filter_queryset(self.get_queryset())[:MAP_MAX_POINTS]
         return Response(ComplaintMapSerializer(queryset, many=True, context=self.get_serializer_context()).data)
+
+    @action(detail=False, methods=["get"], url_path="geo", url_name="geo")
+    def geo_points(self, request):
+        """Compact map data: same scope and filters as the list (plus ``bbox`` / ``ids``), newest first, at most
+        ``GEO_MAX_POINTS`` rows. One array per complaint in ``fields`` order, so 10 000 pins stay small:
+
+        ``{"fields": [...], "rows": [[id, lat, lng, category_id, priority_level, severity, status, is_emergency,
+        created_at (unix s), jurisdiction_id, is_overdue, department_id, assigned_officer_id], ...],
+        "categories": {id: {name, slug, color}}, "count": n, "truncated": bool}``
+        """
+        now = timezone.now()
+        queryset = self.filter_queryset(self.get_queryset()).filter(location__isnull=False)
+        values = list(queryset.values_list(
+            "id", "location__latitude", "location__longitude", "category_id", "priority_level", "severity", "status",
+            "is_emergency", "created_at", "jurisdiction_id", "sla_due_at", "department_id", "assigned_officer_id",
+            "category__name", "category__slug", "category__color",
+        )[:GEO_MAX_POINTS + 1])
+        truncated = len(values) > GEO_MAX_POINTS
+        rows, categories = [], {}
+        open_statuses = set(Complaint.OPEN_STATUSES)
+        for (pk, lat, lng, category_id, priority, severity, state, emergency, created, jurisdiction_id, due,
+             department_id, officer_id, category_name, category_slug, category_color) in values[:GEO_MAX_POINTS]:
+            rows.append([
+                pk, round(float(lat), 6), round(float(lng), 6), category_id, priority, severity, state, emergency,
+                int(created.timestamp()), jurisdiction_id, bool(due and state in open_statuses and due < now),
+                department_id, officer_id,
+            ])
+            if category_id is not None and category_id not in categories:
+                categories[category_id] = {"name": category_name, "slug": category_slug, "color": category_color}
+        return Response({"fields": GEO_FIELDS, "rows": rows, "categories": categories, "count": len(rows),
+                         "truncated": truncated})
 
     @action(detail=True, methods=["get"])
     def timeline(self, request, pk=None):

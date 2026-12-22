@@ -3,7 +3,7 @@
  * badges on the city map (HotspotLayer), fitted to the clusters, with the severity legend.
  *
  * Its own module so that CityPulseCard can load it lazily: the card opens on the 3D view (the list on phones),
- * and the dashboard should not download and parse Leaflet until someone picks "Map".
+ * and the dashboard should not download and parse MapLibre until someone picks "Map".
  *
  * Props: clusters (hotspot clusters from GET /analytics/hotspots/), categories (CategoryOut list for popups).
  */

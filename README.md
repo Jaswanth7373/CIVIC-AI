@@ -148,7 +148,7 @@ settings. [docs/AI_ENGINE.md](docs/AI_ENGINE.md) explains each component in dept
 | AI and data | NumPy 2.4.3, pandas 3.0.1, SciPy 1.17.1, scikit-learn 1.8.0, OpenCV (opencv-python-headless 5.0.0.93), ImageHash 4.3.2, Pillow 12.1.1 |
 | Production AI (`requirements-ml.txt`) | PyTorch 2.14.0, Transformers 5.17.0, Sentence-Transformers 6.1.0; Ultralytics (YOLO26) is listed but not installed on the development machine |
 | Reports and jobs | ReportLab 5.0.1 (PDF), Celery 5.6.3 + redis 8.1.0 (optional; a built-in scheduler is the default) |
-| Frontend | React 19.3.1, React Router 7.18.4, Vite 7.3.7, Tailwind CSS 4.3.3, Axios 1.20.0, Framer Motion 12.43.0, Recharts 3.10.1, Leaflet 1.9.4, React-Leaflet 5.0.0, leaflet.markercluster 1.5.3, Lucide React 1.59.0, date-fns 4.4.0, ESLint 9.39.5 |
+| Frontend | React 19.3.1, React Router 7.18.4, Vite 7.3.7, Tailwind CSS 4.3.3, Axios 1.20.0, Framer Motion 12.43.0, Recharts 3.10.1, MapLibre GL JS 6.23.0, maplibre-contour 0.2.0, Lucide React 1.59.0, date-fns 4.4.0, ESLint 9.39.5 |
 | Maps | OpenStreetMap tiles; Nominatim geocoding through the backend |
 | Tests | Django test runner (unittest); pytest 9.1.1 and Playwright 1.64.0 for the end-to-end suite |
 
@@ -490,8 +490,12 @@ public demo (12 per minute) and new complaints (6 per minute and 40 per day per 
 **Academic project.** This repository is a B.Tech CSE final-year project and does not contain a licence file.
 
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open
-  Database License (ODbL). The maps use OpenStreetMap tiles through [Leaflet](https://leafletjs.com/), and
-  addresses come from OpenStreetMap's Nominatim service under its usage policy.
+  Database License (ODbL). The maps use [MapLibre GL JS](https://maplibre.org/) with OpenFreeMap tiles, EOX
+  Sentinel-2 cloudless imagery (CC BY 4.0) and AWS Terrain Tiles; addresses come from OpenStreetMap's Nominatim
+  service under its usage policy, and directions from OSRM. See [docs/MAPS.md](docs/MAPS.md).
 - The production mode uses pretrained models published on Hugging Face: sentence-transformers/all-MiniLM-L6-v2,
   cardiffnlp/twitter-roberta-base-sentiment-latest and CLIP ViT-B/32 (sentence-transformers/clip-ViT-B-32).
+- The optional Vision Intelligence Engine V2 (officer / admin "Vision AI" workspace) uses Ultralytics YOLOE-26
+  (**AGPL-3.0**) on the server's CPU; its evaluation sets are CC BY 4.0 Roboflow Universe exports. Measured accuracy,
+  licences and limits: [docs/VISION_V2.md](docs/VISION_V2.md).
 - CivicAI is built on the open-source libraries listed under [Tech stack](#tech-stack).

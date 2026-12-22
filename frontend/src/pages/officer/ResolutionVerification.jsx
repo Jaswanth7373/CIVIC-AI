@@ -36,6 +36,7 @@ import { Disclosure } from '@/components/ui/Disclosure'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useApi } from '@/hooks/useApi'
 import { useToast } from '@/hooks/useToast'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { aiService } from '@/services/aiService'
 import { complaintService } from '@/services/complaintService'
 import { ACTION_LABELS, getVerificationMeta } from '@/utils/constants'
@@ -233,152 +234,154 @@ export default function ResolutionVerification() {
         }
       />
 
-      <StateAlert complaint={complaint} allowed={allowed} />
+      <PageSections>
+        <StateAlert complaint={complaint} allowed={allowed} />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,360px)]">
-        <div className="min-w-0 space-y-5">
-          <Card>
-            <CardHeader
-              title="Before and after"
-              icon={ImageUp}
-              description={
-                latest && evidence
-                  ? 'The photos compared by the latest verification.'
-                  : 'The before photo next to the latest after photo of the site.'
-              }
-            />
-            <CardBody>
-              {before?.url && after ? (
-                <BeforeAfterSlider key={`${evidence?.id}-${before.url}`} before={before.url} after={after} alt={alt} />
-              ) : before?.url || after ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <SinglePhoto src={before?.url} label="Before" alt={alt} />
-                  <SinglePhoto src={after} label="After" alt={alt} />
-                </div>
-              ) : (
-                <EmptyState
-                  icon={ImageOff}
-                  compact
-                  bordered={false}
-                  title="No photos to compare yet"
-                  description="Upload a before and an after photo of the site from the resolution update."
-                />
-              )}
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
-                {before?.source === 'citizen' ? <span>Before: the citizen&apos;s original photo</span> : null}
-                {before?.source === 'evidence' || before?.source === 'uploaded' ? <span>Before: uploaded by the officer</span> : null}
-                {evidence?.uploaded_by ? (
-                  <span>
-                    After: {evidence.uploaded_by.full_name},{' '}
-                    <time dateTime={evidence.uploaded_at} className="tabular">
-                      {formatDateTime(evidence.uploaded_at)}
-                    </time>
-                  </span>
-                ) : null}
-              </div>
-              {!after && allowed.has('upload_evidence') ? (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-line-strong bg-surface-2 px-4 py-3">
-                  <p className="text-sm text-ink-2">The AI needs an after photo of the repaired site to verify the work.</p>
-                  <Button size="sm" leftIcon={ImageUp} to={complaintPath(complaint.id, 'resolve')}>
-                    Upload after photo
-                  </Button>
-                </div>
-              ) : null}
-              {resolution?.remarks ? (
-                <div className="mt-4">
-                  <p className="mb-1 text-xs font-semibold text-ink-2">
-                    Resolution remarks{resolution.actor_label ? ` from ${resolution.actor_label}` : ''}
-                  </p>
-                  <p className="whitespace-pre-line rounded-lg border-l-[3px] border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink-2">
-                    {resolution.remarks}
-                  </p>
-                </div>
-              ) : null}
-            </CardBody>
-          </Card>
-
-          <Card aria-busy={running || undefined}>
-            <CardHeader
-              title="AI verification result"
-              icon={ScanEye}
-              description="Score out of 100, the verdict and the measurements behind it."
-            />
-            <CardBody>
-              {running ? (
-                <div role="status" className="mb-4 rounded-lg border border-line bg-surface-2 px-3 py-3">
-                  <div aria-hidden className="mb-2 h-1 overflow-hidden rounded-full bg-sunken">
-                    <div className="lane-line-x animate-lane h-full w-full" />
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,360px)]">
+          <div className="min-w-0 space-y-5">
+            <Card>
+              <CardHeader
+                title="Before and after"
+                icon={ImageUp}
+                description={
+                  latest && evidence
+                    ? 'The photos compared by the latest verification.'
+                    : 'The before photo next to the latest after photo of the site.'
+                }
+              />
+              <CardBody>
+                {before?.url && after ? (
+                  <BeforeAfterSlider key={`${evidence?.id}-${before.url}`} before={before.url} after={after} alt={alt} />
+                ) : before?.url || after ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <SinglePhoto src={before?.url} label="Before" alt={alt} />
+                    <SinglePhoto src={after} label="After" alt={alt} />
                   </div>
-                  <p className="text-sm text-ink-2">
-                    Aligning the after photo onto the before photo and measuring the change where the issue was detected. This takes a few
-                    seconds.
-                  </p>
+                ) : (
+                  <EmptyState
+                    icon={ImageOff}
+                    compact
+                    bordered={false}
+                    title="No photos to compare yet"
+                    description="Upload a before and an after photo of the site from the resolution update."
+                  />
+                )}
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
+                  {before?.source === 'citizen' ? <span>Before: the citizen&apos;s original photo</span> : null}
+                  {before?.source === 'evidence' || before?.source === 'uploaded' ? <span>Before: uploaded by the officer</span> : null}
+                  {evidence?.uploaded_by ? (
+                    <span>
+                      After: {evidence.uploaded_by.full_name},{' '}
+                      <time dateTime={evidence.uploaded_at} className="tabular">
+                        {formatDateTime(evidence.uploaded_at)}
+                      </time>
+                    </span>
+                  ) : null}
                 </div>
-              ) : null}
-              {latest ? (
-                <VerificationResult
-                  verification={latest}
-                  onOverride={allowed.has('manual_verify') ? () => setDialog('manual') : undefined}
-                  actions={resultActions}
-                />
-              ) : (
-                <EmptyState
-                  icon={ScanEye}
-                  compact
-                  bordered={false}
-                  title="Not verified yet"
-                  description={
-                    allowed.has('verify')
-                      ? 'Run the AI verification to score how well the after photo shows the issue fixed.'
-                      : 'The AI verification runs when the complaint is resolved with an after photo.'
-                  }
-                  action={
-                    allowed.has('verify') || allowed.has('manual_verify') || allowed.has('request_manual_review') ? (
-                      <>
-                        {allowed.has('request_manual_review') ? (
-                          <Button variant="outline" leftIcon={Send} onClick={() => setDialog('review')}>
-                            Request manual verification
-                          </Button>
-                        ) : null}
-                        {allowed.has('manual_verify') ? (
-                          <Button variant="outline" leftIcon={UserSearch} onClick={() => setDialog('manual')} disabled={running}>
-                            {ACTION_LABELS.manual_verify}
-                          </Button>
-                        ) : null}
-                        {allowed.has('verify') ? (
-                          <Button leftIcon={ScanEye} onClick={runVerification} loading={running}>
-                            {ACTION_LABELS.verify}
-                          </Button>
-                        ) : null}
-                      </>
-                    ) : null
-                  }
-                />
-              )}
-            </CardBody>
-          </Card>
+                {!after && allowed.has('upload_evidence') ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-line-strong bg-surface-2 px-4 py-3">
+                    <p className="text-sm text-ink-2">The AI needs an after photo of the repaired site to verify the work.</p>
+                    <Button size="sm" leftIcon={ImageUp} to={complaintPath(complaint.id, 'resolve')}>
+                      Upload after photo
+                    </Button>
+                  </div>
+                ) : null}
+                {resolution?.remarks ? (
+                  <div className="mt-4">
+                    <p className="mb-1 text-xs font-semibold text-ink-2">
+                      Resolution remarks{resolution.actor_label ? ` from ${resolution.actor_label}` : ''}
+                    </p>
+                    <p className="whitespace-pre-line rounded-lg border-l-[3px] border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink-2">
+                      {resolution.remarks}
+                    </p>
+                  </div>
+                ) : null}
+              </CardBody>
+            </Card>
 
-          <Disclosure
-            title={verifications.length ? `Details: verification history (${verifications.length})` : 'Details: verification history'}
-            icon={ListChecks}
-            description="Every AI run and manual decision, newest first."
-          >
-            <VerificationHistory verifications={verifications} />
-          </Disclosure>
+            <Card aria-busy={running || undefined}>
+              <CardHeader
+                title="AI verification result"
+                icon={ScanEye}
+                description="Score out of 100, the verdict and the measurements behind it."
+              />
+              <CardBody>
+                {running ? (
+                  <div role="status" className="mb-4 rounded-lg border border-line bg-surface-2 px-3 py-3">
+                    <div aria-hidden className="mb-2 h-1 overflow-hidden rounded-full bg-sunken">
+                      <div className="lane-line-x animate-lane h-full w-full" />
+                    </div>
+                    <p className="text-sm text-ink-2">
+                      Aligning the after photo onto the before photo and measuring the change where the issue was detected. This takes a few
+                      seconds.
+                    </p>
+                  </div>
+                ) : null}
+                {latest ? (
+                  <VerificationResult
+                    verification={latest}
+                    onOverride={allowed.has('manual_verify') ? () => setDialog('manual') : undefined}
+                    actions={resultActions}
+                  />
+                ) : (
+                  <EmptyState
+                    icon={ScanEye}
+                    compact
+                    bordered={false}
+                    title="Not verified yet"
+                    description={
+                      allowed.has('verify')
+                        ? 'Run the AI verification to score how well the after photo shows the issue fixed.'
+                        : 'The AI verification runs when the complaint is resolved with an after photo.'
+                    }
+                    action={
+                      allowed.has('verify') || allowed.has('manual_verify') || allowed.has('request_manual_review') ? (
+                        <>
+                          {allowed.has('request_manual_review') ? (
+                            <Button variant="outline" leftIcon={Send} onClick={() => setDialog('review')}>
+                              Request manual verification
+                            </Button>
+                          ) : null}
+                          {allowed.has('manual_verify') ? (
+                            <Button variant="outline" leftIcon={UserSearch} onClick={() => setDialog('manual')} disabled={running}>
+                              {ACTION_LABELS.manual_verify}
+                            </Button>
+                          ) : null}
+                          {allowed.has('verify') ? (
+                            <Button leftIcon={ScanEye} onClick={runVerification} loading={running}>
+                              {ACTION_LABELS.verify}
+                            </Button>
+                          ) : null}
+                        </>
+                      ) : null
+                    }
+                  />
+                )}
+              </CardBody>
+            </Card>
+
+            <Disclosure
+              title={verifications.length ? `Details: verification history (${verifications.length})` : 'Details: verification history'}
+              icon={ListChecks}
+              description="Every AI run and manual decision, newest first."
+            >
+              <VerificationHistory verifications={verifications} />
+            </Disclosure>
+          </div>
+
+          <aside aria-label="Work order and scoring" className="min-w-0 space-y-5">
+            <WorkOrderSummaryCard complaint={complaint} />
+            <Disclosure title="Details: how the score reads" icon={Ruler} description="The score bands the AI uses.">
+              <ScoreBands
+                resolvedThreshold={aiConfig?.verification_resolved_threshold}
+                partialThreshold={aiConfig?.verification_partial_threshold}
+                score={latest?.score}
+                status={latest?.status}
+              />
+            </Disclosure>
+          </aside>
         </div>
-
-        <aside aria-label="Work order and scoring" className="min-w-0 space-y-5">
-          <WorkOrderSummaryCard complaint={complaint} />
-          <Disclosure title="Details: how the score reads" icon={Ruler} description="The score bands the AI uses.">
-            <ScoreBands
-              resolvedThreshold={aiConfig?.verification_resolved_threshold}
-              partialThreshold={aiConfig?.verification_partial_threshold}
-              score={latest?.score}
-              status={latest?.status}
-            />
-          </Disclosure>
-        </aside>
-      </div>
+      </PageSections>
 
       {allowed.has('manual_verify') ? (
         <ManualVerificationModal

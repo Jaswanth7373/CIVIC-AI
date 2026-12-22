@@ -5,7 +5,8 @@
     CRUD         /api/risk-zones/           sensitive places for the location-risk factor (non-paginated)
     POST         /api/contact/              public contact form (rate limited); GET/PATCH for admins
     GET          /api/geo/reverse/?lat=&lng=  Nominatim reverse geocoding proxy
-    GET          /api/geo/search/?q=        Nominatim place search proxy
+    GET          /api/geo/search/?q=&lat=&lng=  Nominatim place search proxy (lat / lng: prefer results near there)
+    (geo_views.py: /api/geo/suggest/, /api/geo/route/, /api/geo/trip/)
 
 The module also holds small helpers shared by the B1 viewsets (accounts, departments, officers):
 ``subquery_count`` for N+1-free counters, ``snapshot`` / ``diff_snapshots`` for audit-log change sets, and
@@ -32,6 +33,7 @@ from apps.audit.services import log_action
 from apps.complaints.models import Complaint, Level
 
 from .geocoding import reverse_geocode, search_places
+from .routing import available_profiles
 from .models import AIConfiguration, ContactMessage, RiskZone
 from .permissions import IsAdmin, IsOfficerOrAdmin
 from .serializers import (
@@ -172,6 +174,8 @@ class SystemConfigView(APIView):
                 "allowed_extensions": list(getattr(settings, "ALLOWED_IMAGE_EXTENSIONS", [])),
             },
             "geocoding_enabled": bool(conf.get("GEOCODING_ENABLED", True)),
+            # Travel modes the routing proxy can answer (apps/core/routing.py); empty = no directions.
+            "routing": {"profiles": available_profiles()},
             "reopen_window_days": conf.get("REOPEN_WINDOW_DAYS", 14),
             "statuses": [{"value": value, "label": label} for value, label in Complaint.Status.choices],
             "levels": [{"value": value, "label": label} for value, label in Level.choices],
@@ -376,5 +380,7 @@ class GeoSearchView(APIView):
     def get(self, request):
         query = PlaceSearchQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
-        results, source = search_places(query.validated_data["q"], limit=query.validated_data["limit"])
+        data = query.validated_data
+        near = (data["lat"], data["lng"]) if data.get("lat") is not None and data.get("lng") is not None else None
+        results, source = search_places(data["q"], limit=data["limit"], near=near)
         return Response(results, headers={"X-Geocoding-Source": source})

@@ -47,9 +47,9 @@ export function UserMenu() {
         <button
           type="button"
           aria-label={`Account menu, signed in as ${user.full_name}`}
-          className="pressable flex items-center justify-center gap-2 rounded-lg p-1 [--press-scale:0.96] hover:bg-sunken pointer-coarse:min-h-11 pointer-coarse:min-w-11 xl:pr-2"
+          className="pressable flex h-10 items-center justify-center gap-2 rounded-full p-1 transition-colors duration-150 ease-standard [--press-scale:0.96] hover:bg-sunken pointer-coarse:min-h-11 pointer-coarse:min-w-11 xl:pr-2.5 dark:hover:bg-white/[0.05]"
         >
-          <Avatar src={user.avatar} name={user.full_name} size="sm" decorative />
+          <Avatar src={user.avatar} name={user.full_name} size="sm" decorative className="ring-2 ring-surface" />
           <span className="hidden max-w-32 truncate text-sm font-semibold text-ink xl:block">{user.first_name || user.full_name}</span>
           <ChevronDown aria-hidden className="hidden size-4 text-ink-3 xl:block" />
         </button>

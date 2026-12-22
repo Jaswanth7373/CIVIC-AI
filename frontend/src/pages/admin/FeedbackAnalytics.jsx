@@ -29,6 +29,7 @@ import { analyticsService } from '@/services/analyticsService'
 import { feedbackService } from '@/services/feedbackService'
 import { RATING_LABELS, SENTIMENT_META, SENTIMENT_OPTIONS } from '@/utils/constants'
 import { formatDate, formatNumber } from '@/utils/format'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { FeedbackTable } from './insights/FeedbackTable'
 import { InsightFilterBar } from './insights/InsightFilterBar'
 import { InvalidFiltersAlert } from './insights/InvalidFiltersAlert'
@@ -222,256 +223,258 @@ export default function FeedbackAnalytics() {
         }
       />
 
-      <InsightFilterBar
-        filters={filters}
-        onChange={setFilters}
-        onReset={reset}
-        activeCount={activeCount}
-        departments={departments}
-        categories={categories}
-        className="mb-4"
-      />
+      <PageSections>
+        <InsightFilterBar
+          filters={filters}
+          onChange={setFilters}
+          onReset={reset}
+          activeCount={activeCount}
+          departments={departments}
+          categories={categories}
+          className="mb-4"
+        />
 
-      {invalidFilters ? (
-        <InvalidFiltersAlert error={invalidFilters} onReset={reset} />
-      ) : sentiment.error && !data ? (
-        <ErrorState error={sentiment.error} onRetry={sentiment.refetch} title="Feedback analytics could not load" />
-      ) : (
-        <>
-          <KpiStrip items={kpis} loading={loadingFirst} label="Feedback key figures" className="elev-raised" />
+        {invalidFilters ? (
+          <InvalidFiltersAlert error={invalidFilters} onReset={reset} />
+        ) : sentiment.error && !data ? (
+          <ErrorState error={sentiment.error} onRetry={sentiment.refetch} title="Feedback analytics could not load" />
+        ) : (
+          <>
+            <KpiStrip items={kpis} loading={loadingFirst} label="Feedback key figures" className="elev-raised" />
 
-          {data && !total ? (
-            <EmptyState
-              className="mt-4"
-              icon={MessagesSquare}
-              title={filtered ? 'No feedback matches these filters' : 'No feedback yet'}
-              description={emptyMessage}
-              action={
-                filtered ? (
-                  <Button variant="outline" onClick={reset}>
-                    Clear filters
-                  </Button>
-                ) : null
-              }
-            />
-          ) : (
-            <>
-              <div className="mt-4 grid gap-4 xl:grid-cols-12">
-                <ChartCard
-                  className="xl:col-span-8"
-                  title="Sentiment over time"
-                  description={windowText}
-                  actions={wide ? periodControl : null}
-                  loading={sentiment.loading}
-                >
-                  {wide ? null : <div className="mb-3">{periodControl}</div>}
-                  <StackedBarChart caption="Sentiment over time" data={data?.over_time} series={sentimentSeries} height={260} />
-                </ChartCard>
-
-                <DonutChart
-                  className="xl:col-span-4"
-                  title="Sentiment split"
-                  description="Feedback by analysed sentiment"
-                  data={data?.distribution}
-                  centerLabel="Feedback"
-                  height={200}
-                  loading={sentiment.loading}
-                  emptyDescription={emptyMessage}
-                />
-              </div>
-
-              <div className="mt-4 grid gap-4 xl:grid-cols-12">
-                <RatingBars
-                  className="xl:col-span-4"
-                  title="Rating distribution"
-                  description={
-                    data?.total_feedback
-                      ? `${formatPct(data.satisfaction_rate)} rated 4 or 5 stars`
-                      : 'Stars given to resolved complaints'
-                  }
-                  data={data?.rating_distribution}
-                  average={data?.average_rating || null}
-                  total={data?.total_feedback}
-                  loading={sentiment.loading}
-                />
-                <LineTrendChart
-                  className="xl:col-span-8"
-                  title="Average rating over time"
-                  description={`${periodMeta.adjective} average of the stars given (gaps mean no feedback)`}
-                  data={ratingTrend}
-                  yKey="avg_rating"
-                  seriesLabel="Average rating"
-                  color="#cc9600"
-                  domain={[0, 5]}
-                  valueFormatter={(value) => formatRating(value)}
-                  yTickFormatter={(value) => formatNumber(value)}
-                  height={230}
-                  loading={sentiment.loading}
-                  emptyDescription={emptyMessage}
-                />
-              </div>
-
-              <div className="mt-4 grid gap-4 xl:grid-cols-2">
-                <StackedBarChart
-                  title="Sentiment by department"
-                  description={
-                    departmentView === 'share'
-                      ? 'Share of positive, neutral and negative feedback'
-                      : 'Feedback received per department'
-                  }
-                  actions={
-                    <SegmentedControl
-                      label="Show department sentiment as"
-                      options={SHARE_OPTIONS}
-                      value={departmentView}
-                      onChange={setDepartmentView}
-                    />
-                  }
-                  data={departmentRows}
-                  series={sentimentSeries}
-                  horizontal
-                  percent={departmentView === 'share'}
-                  height={barHeight}
-                  loading={sentiment.loading}
-                  emptyDescription={emptyMessage}
-                />
-                <StackedBarChart
-                  title="Sentiment by category"
-                  description={
-                    categoryView === 'share'
-                      ? 'Share of positive, neutral and negative feedback'
-                      : 'Feedback received per category'
-                  }
-                  actions={
-                    <SegmentedControl
-                      label="Show category sentiment as"
-                      options={SHARE_OPTIONS}
-                      value={categoryView}
-                      onChange={setCategoryView}
-                    />
-                  }
-                  data={categoryRows}
-                  xKey="label"
-                  series={sentimentSeries}
-                  horizontal
-                  percent={categoryView === 'share'}
-                  height={barHeight}
-                  loading={sentiment.loading}
-                  emptyDescription={emptyMessage}
-                />
-              </div>
-
-              <Card className="mt-4 min-w-0">
-                <CardHeader
-                  title="Top keywords"
-                  description="Words and phrases that appear most in positive and in negative comments"
-                />
-                <CardBody>{loadingFirst ? <Skeleton lines={8} /> : <KeywordLists keywords={data?.top_keywords} />}</CardBody>
-              </Card>
-            </>
-          )}
-        </>
-      )}
-
-      {invalidFilters || (data && !total) ? null : (
-        <Card className="mt-4 min-w-0">
-          <CardHeader
-            title="Recent feedback"
-            description={
-              feedback.data
-                ? `${countLabel(feedback.data.count, 'comment')}, newest first. Select one to open its complaint.`
-                : 'Newest first'
-            }
-            actions={
-              <div className="flex flex-wrap items-center gap-2">
-                <Select
-                  aria-label="Filter feedback by sentiment"
-                  size="sm"
-                  placeholder="All sentiments"
-                  options={SENTIMENT_OPTIONS}
-                  value={sentimentFilter}
-                  onChange={(event) => setTableParam('sentiment', event.target.value)}
-                  containerClassName="w-auto min-w-36"
-                />
-                <Select
-                  aria-label="Filter feedback by rating"
-                  size="sm"
-                  placeholder="All ratings"
-                  options={RATING_OPTIONS}
-                  value={ratingFilter}
-                  onChange={(event) => setTableParam('rating', event.target.value)}
-                  containerClassName="w-auto min-w-36"
-                />
-              </div>
-            }
-          />
-          {feedback.error && !feedback.data ? (
-            <ErrorState
-              compact
-              bordered={false}
-              error={feedback.error}
-              onRetry={feedback.refetch}
-              title="Recent feedback could not load"
-            />
-          ) : (
-            <>
-              <FeedbackTable
-                data={results}
-                loading={feedback.loading}
-                className="rounded-none border-0"
-                empty={
-                  <EmptyState
-                    compact
-                    bordered={false}
-                    icon={MessagesSquare}
-                    title="No feedback matches"
-                    description={
-                      sentimentFilter || ratingFilter || filtered
-                        ? 'Try another sentiment or rating, or clear the page filters.'
-                        : 'Comments appear here as citizens rate resolved complaints.'
-                    }
-                    action={
-                      sentimentFilter || ratingFilter ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            setSearchParams(
-                              (current) => {
-                                const next = new URLSearchParams(current)
-                                next.delete('sentiment')
-                                next.delete('rating')
-                                next.delete('page')
-                                return next
-                              },
-                              { replace: true },
-                            )
-                          }
-                        >
-                          Show all feedback
-                        </Button>
-                      ) : null
-                    }
-                  />
+            {data && !total ? (
+              <EmptyState
+                className="mt-4"
+                icon={MessagesSquare}
+                title={filtered ? 'No feedback matches these filters' : 'No feedback yet'}
+                description={emptyMessage}
+                action={
+                  filtered ? (
+                    <Button variant="outline" onClick={reset}>
+                      Clear filters
+                    </Button>
+                  ) : null
                 }
               />
-              {feedback.data?.total_pages > 1 ? (
-                // Local fix: the shared Pagination's previous / next buttons are inline-grid, which stacks the chevron
-                // above the label; flex keeps them on one line (reported to the foundation owner).
-                <div className="border-t border-line px-4 py-3 sm:px-5 [&_nav_button]:inline-flex [&_nav_button]:items-center [&_nav_button]:justify-center">
-                  <Pagination
-                    page={feedback.data.page ?? page}
-                    totalPages={feedback.data.total_pages}
-                    count={feedback.data.count}
-                    pageSize={feedback.data.page_size ?? PAGE_SIZE}
-                    onPageChange={setPage}
+            ) : (
+              <>
+                <div className="mt-4 grid gap-4 xl:grid-cols-12">
+                  <ChartCard
+                    className="xl:col-span-8"
+                    title="Sentiment over time"
+                    description={windowText}
+                    actions={wide ? periodControl : null}
+                    loading={sentiment.loading}
+                  >
+                    {wide ? null : <div className="mb-3">{periodControl}</div>}
+                    <StackedBarChart caption="Sentiment over time" data={data?.over_time} series={sentimentSeries} height={260} />
+                  </ChartCard>
+
+                  <DonutChart
+                    className="xl:col-span-4"
+                    title="Sentiment split"
+                    description="Feedback by analysed sentiment"
+                    data={data?.distribution}
+                    centerLabel="Feedback"
+                    height={200}
+                    loading={sentiment.loading}
+                    emptyDescription={emptyMessage}
                   />
                 </div>
-              ) : null}
-            </>
-          )}
-        </Card>
-      )}
+
+                <div className="mt-4 grid gap-4 xl:grid-cols-12">
+                  <RatingBars
+                    className="xl:col-span-4"
+                    title="Rating distribution"
+                    description={
+                      data?.total_feedback
+                        ? `${formatPct(data.satisfaction_rate)} rated 4 or 5 stars`
+                        : 'Stars given to resolved complaints'
+                    }
+                    data={data?.rating_distribution}
+                    average={data?.average_rating || null}
+                    total={data?.total_feedback}
+                    loading={sentiment.loading}
+                  />
+                  <LineTrendChart
+                    className="xl:col-span-8"
+                    title="Average rating over time"
+                    description={`${periodMeta.adjective} average of the stars given (gaps mean no feedback)`}
+                    data={ratingTrend}
+                    yKey="avg_rating"
+                    seriesLabel="Average rating"
+                    color="#cc9600"
+                    domain={[0, 5]}
+                    valueFormatter={(value) => formatRating(value)}
+                    yTickFormatter={(value) => formatNumber(value)}
+                    height={230}
+                    loading={sentiment.loading}
+                    emptyDescription={emptyMessage}
+                  />
+                </div>
+
+                <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                  <StackedBarChart
+                    title="Sentiment by department"
+                    description={
+                      departmentView === 'share'
+                        ? 'Share of positive, neutral and negative feedback'
+                        : 'Feedback received per department'
+                    }
+                    actions={
+                      <SegmentedControl
+                        label="Show department sentiment as"
+                        options={SHARE_OPTIONS}
+                        value={departmentView}
+                        onChange={setDepartmentView}
+                      />
+                    }
+                    data={departmentRows}
+                    series={sentimentSeries}
+                    horizontal
+                    percent={departmentView === 'share'}
+                    height={barHeight}
+                    loading={sentiment.loading}
+                    emptyDescription={emptyMessage}
+                  />
+                  <StackedBarChart
+                    title="Sentiment by category"
+                    description={
+                      categoryView === 'share'
+                        ? 'Share of positive, neutral and negative feedback'
+                        : 'Feedback received per category'
+                    }
+                    actions={
+                      <SegmentedControl
+                        label="Show category sentiment as"
+                        options={SHARE_OPTIONS}
+                        value={categoryView}
+                        onChange={setCategoryView}
+                      />
+                    }
+                    data={categoryRows}
+                    xKey="label"
+                    series={sentimentSeries}
+                    horizontal
+                    percent={categoryView === 'share'}
+                    height={barHeight}
+                    loading={sentiment.loading}
+                    emptyDescription={emptyMessage}
+                  />
+                </div>
+
+                <Card className="mt-4 min-w-0">
+                  <CardHeader
+                    title="Top keywords"
+                    description="Words and phrases that appear most in positive and in negative comments"
+                  />
+                  <CardBody>{loadingFirst ? <Skeleton lines={8} /> : <KeywordLists keywords={data?.top_keywords} />}</CardBody>
+                </Card>
+              </>
+            )}
+          </>
+        )}
+
+        {invalidFilters || (data && !total) ? null : (
+          <Card className="mt-4 min-w-0">
+            <CardHeader
+              title="Recent feedback"
+              description={
+                feedback.data
+                  ? `${countLabel(feedback.data.count, 'comment')}, newest first. Select one to open its complaint.`
+                  : 'Newest first'
+              }
+              actions={
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select
+                    aria-label="Filter feedback by sentiment"
+                    size="sm"
+                    placeholder="All sentiments"
+                    options={SENTIMENT_OPTIONS}
+                    value={sentimentFilter}
+                    onChange={(event) => setTableParam('sentiment', event.target.value)}
+                    containerClassName="w-auto min-w-36"
+                  />
+                  <Select
+                    aria-label="Filter feedback by rating"
+                    size="sm"
+                    placeholder="All ratings"
+                    options={RATING_OPTIONS}
+                    value={ratingFilter}
+                    onChange={(event) => setTableParam('rating', event.target.value)}
+                    containerClassName="w-auto min-w-36"
+                  />
+                </div>
+              }
+            />
+            {feedback.error && !feedback.data ? (
+              <ErrorState
+                compact
+                bordered={false}
+                error={feedback.error}
+                onRetry={feedback.refetch}
+                title="Recent feedback could not load"
+              />
+            ) : (
+              <>
+                <FeedbackTable
+                  data={results}
+                  loading={feedback.loading}
+                  className="rounded-none border-0"
+                  empty={
+                    <EmptyState
+                      compact
+                      bordered={false}
+                      icon={MessagesSquare}
+                      title="No feedback matches"
+                      description={
+                        sentimentFilter || ratingFilter || filtered
+                          ? 'Try another sentiment or rating, or clear the page filters.'
+                          : 'Comments appear here as citizens rate resolved complaints.'
+                      }
+                      action={
+                        sentimentFilter || ratingFilter ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setSearchParams(
+                                (current) => {
+                                  const next = new URLSearchParams(current)
+                                  next.delete('sentiment')
+                                  next.delete('rating')
+                                  next.delete('page')
+                                  return next
+                                },
+                                { replace: true },
+                              )
+                            }
+                          >
+                            Show all feedback
+                          </Button>
+                        ) : null
+                      }
+                    />
+                  }
+                />
+                {feedback.data?.total_pages > 1 ? (
+                  // Local fix: the shared Pagination's previous / next buttons are inline-grid, which stacks the chevron
+                  // above the label; flex keeps them on one line (reported to the foundation owner).
+                  <div className="border-t border-line px-4 py-3 sm:px-5 [&_nav_button]:inline-flex [&_nav_button]:items-center [&_nav_button]:justify-center">
+                    <Pagination
+                      page={feedback.data.page ?? page}
+                      totalPages={feedback.data.total_pages}
+                      count={feedback.data.count}
+                      pageSize={feedback.data.page_size ?? PAGE_SIZE}
+                      onPageChange={setPage}
+                    />
+                  </div>
+                ) : null}
+              </>
+            )}
+          </Card>
+        )}
+      </PageSections>
     </>
   )
 }

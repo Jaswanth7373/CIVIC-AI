@@ -87,7 +87,7 @@ date-fns 4, tailwindcss 4.3 (`@tailwindcss/vite`).
 | Location | complaints | latitude, longitude (Decimal 9,6), address, landmark, area, city, pincode |
 | Complaint | complaints | complaint_number (`CIV-YYYY-000123`, auto), citizen, title, description, reported_category, category, status, severity, severity_score, priority_score, priority_level, department, assigned_officer, location (1:1), incident_at, duplicate_of, duplicate_count, reopen_count, is_ai_overridden, needs_manual_review, sla_due_at, created_at, updated_at, accepted_at, resolved_at, verified_at, closed_at; status groups `PENDING_STATUSES`, `IN_PROGRESS_STATUSES`, `RESOLVED_STATUSES`, `OPEN_STATUSES`, `OPEN_ASSIGNED_STATUSES`; props `latest_prediction`, `latest_priority`, `latest_verification`, `primary_image`, `is_open`, `is_overdue`; `compute_sla_due()` |
 | ComplaintImage | complaints | complaint, image, kind, phash, dhash, width, height, file_size |
-| AIPrediction | complaints | image_category/confidence, text_category/confidence, final_category (FK) + final_category_slug, multimodal_confidence, severity, severity_score, severity_reason, severity_factors, detected_objects, bounding_boxes, keywords, impacts, probabilities, modality_weights, location_risk, explanation, needs_review, model_mode, is_demo, model_version, processing_time_ms, raw_output |
+| AIPrediction | complaints | image_category/confidence, text_category/confidence, final_category (FK) + final_category_slug, multimodal_confidence, severity, severity_score, severity_reason, severity_factors, detected_objects, bounding_boxes, keywords, impacts, probabilities, modality_weights, location_risk, explanation, needs_review, model_mode, is_demo, model_version, processing_time_ms, raw_output, analysis_report |
 | PriorityScore | complaints | severity/impact/location/frequency/duplicate _component, final_score, priority_level, weights, factors, explanation, trigger, is_override, created_by |
 | DuplicateComplaint | complaints | complaint (newer), similar_complaint (original), text/image/location/overall_similarity, distance_m, category_match, status (`pending_review`/`confirmed_duplicate`/`not_duplicate`), explanation, reviewed_by/at, review_notes |
 | StatusHistory | complaints | complaint, **event** (see `StatusHistory.Event`), old_status, new_status, changed_by (null = system/AI), remarks, metadata, is_public, timestamp |
@@ -418,7 +418,12 @@ unless stated "non-paginated"): `?page=&page_size=` → `{"count","next","previo
 "final_category": CategoryMini|null, "final_category_slug", "multimodal_confidence", "severity", "severity_score",
 "severity_reason", "severity_factors", "detected_objects", "bounding_boxes", "keywords", "impacts",
 "probabilities": {"image": {}, "text": {}, "fused": {}}, "modality_weights", "location_risk", "explanation",
-"needs_review", "model_mode", "is_demo", "model_version", "processing_time_ms", "created_at"}`
+"needs_review", "model_mode", "is_demo", "model_version", "processing_time_ms", "created_at", "analysis_report"}`.
+`analysis_report` (added 19 December 2026) explains the result: `{review_reasons: [str], agreement, auto_route,
+photo: {quality_issues: [{code, level, message}], retake, other_issues: [{category, confidence}], safety:
+{is_emergency, reasons, message}, checks: {agrees, learned_top, zero_shot_top}|null, review_reasons, calibrated,
+photos, photos_consistent}|null, text: {uncertain, reasons, language}|null}`
+(`apps/complaints/services/analysis_report.py`; filled for existing predictions by migration 0009).
 
 **PriorityBreakdown**: `{"final_score": 87, "priority_level": "critical", "components": [{"key": "severity",
 "label": "Severity", "score": 35.0, "max": 40.0, "raw": 0.875}, {"key": "public_impact", …}, {"key":

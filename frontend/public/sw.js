@@ -8,8 +8,12 @@
  * - /assets/* (Vite output with content hashes in the file names): CACHE FIRST. A hashed file never changes,
  *   so a cached copy is always correct; new builds use new names. The cache is trimmed to the newest entries.
  * - Shell files (manifest, favicon, icons): stale-while-revalidate.
- * - NEVER cached: /api/* and /media/* (live data and uploads must always come from the server) and every
- *   cross-origin request (the API host, map tiles, web fonts) - the browser handles those normally.
+ * - Map tiles, styles, fonts and sprites of the key-free map providers (MAP_HOSTS): NETWORK FIRST with a 4 s
+ *   timeout, falling back to the copy cached when the area was last viewed - so streets seen recently still show
+ *   offline or on a dead connection. Limited to MAX_TILE_ENTRIES (oldest dropped; ~25-60 MB at most). Providers
+ *   that need a key are not cached (their terms may forbid it).
+ * - NEVER cached: /api/* and /media/* (live data and uploads must always come from the server) and every other
+ *   cross-origin request (the API host, web fonts) - the browser handles those normally.
  *
  * Robustness: Cache Storage can fail (storage quota, private browsing, a corrupted profile). Every cache
  * operation is guarded and degrades to a plain network request, so the worker can never break the app; cache
@@ -24,6 +28,10 @@ const CACHE_PREFIX = 'civicai-'
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${BUILD_ID}`
 const ASSET_CACHE = `${CACHE_PREFIX}assets-v1`
 const MAX_ASSET_ENTRIES = 160
+const TILE_CACHE = `${CACHE_PREFIX}map-tiles-v1`
+const MAX_TILE_ENTRIES = 2500
+const TILE_TIMEOUT_MS = 4000
+const MAP_HOSTS = new Set(['tiles.openfreemap.org', 'tiles.maps.eox.at', 's3.amazonaws.com'])
 
 const SHELL_URLS = ['/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
 const SHELL_PATHS = new Set(SHELL_URLS.filter((url) => url !== '/index.html'))
@@ -94,7 +102,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       try {
-        const keep = new Set([SHELL_CACHE, ASSET_CACHE])
+        const keep = new Set([SHELL_CACHE, ASSET_CACHE, TILE_CACHE])
         const names = await caches.keys()
         await Promise.all(names.filter((name) => name.startsWith(CACHE_PREFIX) && !keep.has(name)).map((name) => caches.delete(name)))
       } catch {
@@ -145,10 +153,33 @@ async function staleWhileRevalidate(event) {
   return response || new Response('', { status: 504, statusText: 'Offline' })
 }
 
+/** Map tiles: the network (up to TILE_TIMEOUT_MS), else the last cached copy, else the network's answer / error. */
+async function networkFirstTile(event) {
+  const { request } = event
+  const network = fetch(request).then((response) => {
+    if (response.ok) event.waitUntil(putIn(TILE_CACHE, request, response.clone(), MAX_TILE_ENTRIES))
+    return response
+  })
+  network.catch(() => {}) // a late failure after the timeout must not surface as an unhandled rejection
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), TILE_TIMEOUT_MS))
+  try {
+    const fast = await Promise.race([network, timeout])
+    if (fast) return fast
+  } catch {
+    // Offline or blocked: try the cache below.
+  }
+  const cached = await matchIn(await openCache(TILE_CACHE), request)
+  return cached || network
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
   const url = new URL(request.url)
+  if (MAP_HOSTS.has(url.hostname) && (url.hostname !== 's3.amazonaws.com' || url.pathname.startsWith('/elevation-tiles-prod/'))) {
+    event.respondWith(networkFirstTile(event))
+    return
+  }
   if (url.origin !== self.location.origin) return
   if (NEVER_CACHE.some((pattern) => pattern.test(url.pathname))) return
 

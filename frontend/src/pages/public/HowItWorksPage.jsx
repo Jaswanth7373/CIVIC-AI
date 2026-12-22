@@ -25,12 +25,13 @@
  * list this page already loads. The monitor's own sign counts the twelve stages, like the index (the scene's
  * five-chapter sign is hidden here). Decorative (aria-hidden); phones and tablets keep the text only.
  */
-import { AnimatePresence, LayoutGroup, m as motion, motionValue } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, m as motion, motionValue, useMotionValueEvent, useTransform } from 'framer-motion'
 import { ArrowRight, Camera, ChevronDown, ScanSearch, Send, ShieldCheck } from 'lucide-react'
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
 import { DepartmentBadge } from '@/components/complaints/DepartmentBadge'
+import { PinnedScene, usePinProgress, usePinState } from '@/components/motion'
 import { useInViewOnce, usePrefersReducedMotion } from '@/components/motion/hooks'
 import { RevealHeading } from '@/components/motion/MaskReveal'
 import { EASE, SPRING } from '@/components/motion/tokens'
@@ -370,40 +371,140 @@ const ROLES = [
   { key: 'admin', title: 'Administrators' },
 ]
 
-function FourSteps() {
+/**
+ * One numbered step of the story. Pinned (768px and up, motion allowed): the step being read is lit and the
+ * others wait dimmed; stacked (phones, reduced motion): every step reads at full strength.
+ */
+function StoryStep({ step, index, active, pinned }) {
+  const Icon = step.icon
+  const lit = !pinned || index === active
   return (
-    <section aria-labelledby="steps-title" className="border-t border-line bg-surface">
-      <Container className="py-12 sm:py-16">
-        <h2 id="steps-title" className="sr-only">
+    <li
+      className={cn(
+        'pub-story-step relative grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-5 border-t border-line py-6 sm:grid-cols-[4.5rem_minmax(0,1fr)] md:py-[clamp(1rem,3svh,2rem)]',
+        pinned && 'transition-opacity duration-500 ease-[var(--ease-expo)]',
+        lit ? 'opacity-100' : 'opacity-70',
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'absolute -top-px left-0 h-0.5 bg-marking-500 transition-[width] duration-700 ease-[var(--ease-expo)]',
+          lit && pinned ? 'w-full' : 'w-0',
+        )}
+      />
+      <span
+        className={cn(
+          'font-display text-[2.5rem] font-bold leading-none tracking-[-0.04em] tabular transition-colors duration-500 sm:text-[3.25rem]',
+          lit && pinned ? 'text-marking-500' : 'text-ink-3',
+        )}
+      >
+        {String(index + 1).padStart(2, '0')}
+      </span>
+      <div className="min-w-0">
+        <h3 className="flex items-center gap-3 font-display text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)] font-bold leading-tight tracking-[-0.02em] text-ink">
+          {step.title}
+          <Icon aria-hidden className="size-5 shrink-0 text-marking-500" />
+        </h3>
+        <p className="mt-2 max-w-xl text-base leading-relaxed text-ink-2 sm:text-[17px]">{step.text}</p>
+      </div>
+    </li>
+  )
+}
+
+/** The stage of the story: a sticky index (the giant numeral of the step being read and a progress rail) beside the steps. */
+function StoryStage() {
+  const progress = usePinProgress()
+  const { pinned } = usePinState()
+  const [active, setActive] = useState(STEPS.length - 1)
+  const fill = useTransform(progress, [0.04, 0.96], [0, 1])
+  useMotionValueEvent(progress, 'change', (value) => {
+    setActive(Math.min(STEPS.length - 1, Math.max(0, Math.floor(value * STEPS.length * 0.999))))
+  })
+  // Entering a fresh pin starts from the first step (progress may already sit at 0 and send no change).
+  useEffect(() => {
+    if (pinned) setActive(Math.min(STEPS.length - 1, Math.floor(progress.get() * STEPS.length * 0.999)))
+  }, [pinned, progress])
+  const shown = pinned ? active : STEPS.length - 1
+
+  return (
+    <Container
+      className={cn(
+        'grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12 lg:gap-20',
+        pinned ? 'h-full items-center pt-[var(--public-header-h)]' : 'py-16 sm:py-24 md:items-center',
+      )}
+    >
+      <div className="min-w-0">
+        <h2 id="steps-title" className="eyebrow flex items-center gap-3">
+          <span className="text-ink">01</span>
+          <span aria-hidden className="h-px w-10 bg-line-strong" />
           The four steps
         </h2>
-        <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((step, index) => {
-            const Icon = step.icon
-            return (
-              <li key={step.title}>
-                <span className="grid size-11 place-items-center rounded-full bg-primary-soft text-primary-ink">
-                  <Icon aria-hidden className="size-5" />
-                </span>
-                <h3 className="mt-4 font-display text-lg font-bold text-ink">
-                  <span className="mr-2 text-ink-3 tabular">{index + 1}</span>
-                  {step.title}
-                </h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">{step.text}</p>
-              </li>
-            )
-          })}
-        </ol>
-        <dl className="mt-12 grid gap-6 border-t border-line pt-8 sm:grid-cols-3">
-          {ROLES.map((role) => (
-            <div key={role.key}>
-              <dt className="font-semibold text-ink">{role.title}</dt>
-              <dd className="mt-1 text-sm text-ink-2">{ROLE_DESCRIPTIONS[role.key]}</dd>
-            </div>
-          ))}
-        </dl>
-      </Container>
-    </section>
+        <p className="mt-6 max-w-sm font-display text-[clamp(1.75rem,1.2rem+1.8vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
+          From a photo to a fixed street.
+        </p>
+        <div aria-hidden className="mt-8 hidden items-end gap-4 md:flex">
+          <span className="relative block h-[clamp(7rem,22svh,12rem)] overflow-clip">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={shown}
+                className="block font-display text-[clamp(7rem,22svh,12rem)] font-bold leading-[0.85] tracking-[-0.06em] text-ink tabular"
+                initial={{ y: '100%' }}
+                animate={{ y: '0%' }}
+                exit={{ y: '-100%' }}
+                transition={{ duration: 0.7, ease: EASE.expo }}
+              >
+                {String(shown + 1).padStart(2, '0')}
+              </motion.span>
+            </AnimatePresence>
+          </span>
+          <span className="pb-3 font-display text-2xl font-bold text-ink-3">/ 04</span>
+        </div>
+        {pinned ? (
+          <div aria-hidden className="mt-8 hidden h-0.5 max-w-sm overflow-clip rounded-full bg-line md:block">
+            <motion.span className="block h-full origin-left bg-marking-500" style={{ scaleX: fill }} />
+          </div>
+        ) : null}
+      </div>
+      <ol className="min-w-0 border-b border-line">
+        {STEPS.map((step, index) => (
+          <StoryStep key={step.title} step={step} index={index} active={active} pinned={pinned} />
+        ))}
+      </ol>
+    </Container>
+  )
+}
+
+/**
+ * The four steps everyone needs, as a short scroll story in a night band (the technical stages are behind "Learn
+ * more"): from 768px up, with motion allowed, the band pins while the steps light up one by one; on phones and with
+ * reduced motion it is an ordinary stacked section. The three roles follow in a plain row.
+ */
+function FourSteps() {
+  return (
+    <>
+      <PinnedScene
+        length={3.2}
+        aria-labelledby="steps-title"
+        className="scheme-night grain bg-[image:var(--grad-dusk)]"
+      >
+        <StoryStage />
+      </PinnedScene>
+      <section aria-label="Who uses CivicAI" className="border-b border-line bg-surface">
+        <Container>
+          <dl className="grid divide-line py-12 sm:grid-cols-3 sm:divide-x sm:py-16">
+            {ROLES.map((role, index) => (
+              <div key={role.key} className="py-4 sm:px-8 sm:py-0 sm:first:pl-0 sm:last:pr-0">
+                <dt className="eyebrow">{String(index + 1).padStart(2, '0')} · {role.title}</dt>
+                <dd className="mt-3 font-display text-xl font-bold leading-snug tracking-[-0.01em] text-ink">
+                  {ROLE_DESCRIPTIONS[role.key]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Container>
+      </section>
+    </>
   )
 }
 
@@ -438,15 +539,23 @@ export default function HowItWorksPage() {
     <div className={MUTED_TEXT_AA}>
       <PageIntro
         title="How it works"
+        index="01"
+        eyebrow="How it works"
+        objects={['pothole', 'streetlight', 'drainage']}
         lead="Four steps from a photo to a fixed street. Officers and administrators see the same complaint from their side."
       />
       <FourSteps />
 
-      <div className="border-t border-line bg-bg">
-        <Container className="flex flex-wrap items-center justify-between gap-4 py-8">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-xl font-bold text-ink">The technical detail</h2>
-            <p className="mt-1 text-sm text-ink-2">
+      <div className="bg-bg">
+        <Container className="grid gap-8 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 lg:py-24">
+          <div className="max-w-3xl">
+            <p className="eyebrow flex items-center gap-3">
+              <span className="text-ink">02</span>
+              <span aria-hidden className="h-px w-10 bg-line-strong" />
+              Under the hood
+            </p>
+            <h2 className="display-xl mt-5 text-ink">The technical detail</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
               Twelve stages and the formulas the engines use,{' '}
               {loading ? 'with this deployment\'s settings.' : live ? 'with this deployment\'s live settings.' : 'with the documented default settings.'}
             </p>
@@ -456,10 +565,12 @@ export default function HowItWorksPage() {
             aria-expanded={detailOpen}
             aria-controls="technical-walkthrough"
             onClick={() => setDetailOpen((open) => !open)}
-            className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-5 text-sm font-semibold text-ink hover:bg-surface-2"
+            className="pressable group/more inline-flex min-h-14 items-center gap-3 justify-self-start rounded-full bg-ink px-7 text-base font-semibold text-bg transition-[background-color,transform] duration-200 hover:bg-ink/90"
           >
             {detailOpen ? 'Hide the detail' : 'Learn more'}
-            <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150', detailOpen && 'rotate-180')} />
+            <span className="grid size-7 place-items-center rounded-full bg-bg/15">
+              <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-300 ease-[var(--ease-expo)]', detailOpen && 'rotate-180')} />
+            </span>
           </button>
         </Container>
       </div>

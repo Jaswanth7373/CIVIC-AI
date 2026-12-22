@@ -7,11 +7,11 @@
  * - levels: true adds the four severity levels as circles (for HotspotLayer)
  * - showCritical: adds the "critical priority" pin badge entry (default true when categories are given)
  * - title: default "Legend"
- * - position: Leaflet corner when rendered inside a map (default 'bottomleft')
+ * - position: map corner when rendered inside a map (default 'bottomleft')
  * - className
  *
  * Inside a map (any child of BaseMap / ComplaintMap, detected through InsideMapContext) it renders as a
- * Leaflet control (MapControl);
+ * map control (MapControl);
  * anywhere else it renders inline, e.g. under the map on small screens. It is a disclosure (`<details>`),
  * so it can be folded away on a phone; it starts open from the md breakpoint.
  */

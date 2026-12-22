@@ -15,6 +15,9 @@ import { NAVIGATION, findActiveNavItem } from './navigation'
 
 const SIDEBAR_BUTTON = 'text-ink-3 hover:bg-sidebar-2 hover:text-ink'
 
+/** Small uppercase group label (the eyebrow of the house style), tracked out and quiet. */
+const EYEBROW = 'eyebrow px-3 pb-1.5'
+
 /** Fade at the top / bottom of the nav while more items are scrolled out of view there. */
 function NavFade({ side }) {
   return (
@@ -40,43 +43,44 @@ function SidebarLink({ item: source, active, current, collapsed, badgeCount, onN
       aria-current={current ? 'page' : undefined}
       aria-label={collapsed ? (badge ? `${item.label}, ${badge} unread` : item.label) : undefined}
       className={cn(
-        'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150 ease-standard pointer-coarse:min-h-11',
+        'group relative flex min-h-9 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors duration-150 ease-standard pointer-coarse:min-h-11',
         nested && !collapsed && 'pl-9',
-        active ? 'text-ink' : 'text-ink-2 hover:bg-sidebar-2 hover:text-ink',
-        collapsed && 'justify-center px-0',
+        active ? 'font-semibold text-ink' : 'font-medium text-ink-2 hover:bg-sidebar-2 hover:text-ink',
+        collapsed && 'mx-auto size-11 justify-center px-0 py-0',
       )}
     >
       {active ? (
         <>
           {/* Both slide to the clicked item (shared layout, scoped to this sidebar by its LayoutGroup). The pill
               sits on layer 0 and every label / icon on layer 1, so while it travels it passes UNDER the other
-              items instead of covering them. */}
+              items instead of covering them. A hairline ring and a soft lift give it a little depth. */}
           <motion.span
             aria-hidden
             layoutId="sidebar-active-pill"
             transition={SPRING.indicator}
             style={{ borderRadius: 12 }}
-            className="absolute inset-0 z-0 bg-primary-soft"
+            className="absolute inset-0 z-0 bg-primary-soft shadow-[inset_0_0_0_1px_rgb(15_107_79/0.1),0_1px_2px_rgb(20_24_31/0.04)] dark:shadow-[inset_0_0_0_1px_rgb(92_203_159/0.14)]"
           />
           <motion.span
             aria-hidden
             layoutId="sidebar-active-lane"
             transition={SPRING.indicator}
-            className="absolute -left-3 top-1/2 -mt-2.5 h-5 w-[3px] rounded-full bg-accent"
+            // At the rail's own edge: the nav is inset 12px, and a collapsed 44px square another 4px.
+            className={cn('absolute top-1/2 -mt-2.5 h-5 w-[3px] rounded-full bg-accent', collapsed ? '-left-4' : '-left-3')}
           />
         </>
       ) : null}
       <Icon
         aria-hidden
         className={cn(
-          'relative z-[1] size-[18px] shrink-0 transition-colors duration-150',
+          'relative z-[1] size-[18px] shrink-0 transition-[color,translate] duration-150 ease-standard',
           active ? 'text-primary-ink' : 'text-ink-3 group-hover:text-ink-2',
         )}
       />
       {!collapsed ? <span className="relative z-[1] min-w-0 flex-1 truncate">{item.label}</span> : null}
       {badge > 0 ? (
         collapsed ? (
-          <span aria-hidden className="absolute right-2.5 top-1.5 z-[1] size-2 rounded-full bg-signal-500 ring-2 ring-sidebar" />
+          <span aria-hidden className="absolute right-2 top-2 z-[1] size-2 rounded-full bg-signal-500 ring-2 ring-sidebar" />
         ) : (
           <span className="relative z-[1] rounded-full bg-signal-500 px-1.5 py-px text-[11px] font-bold text-white tabular">
             <span className="sr-only">, </span>
@@ -135,13 +139,17 @@ function MoreItem({ item, activeTo, currentTo, collapsed, badgeCount, onNavigate
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpenByUser(!open)}
-        className="group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-sidebar-2 hover:text-ink pointer-coarse:min-h-11"
+        className="group flex min-h-9 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-sidebar-2 hover:text-ink pointer-coarse:min-h-11"
       >
         <Icon aria-hidden className="size-[18px] shrink-0 text-ink-3 group-hover:text-ink-2" />
         <span className="min-w-0 flex-1 truncate text-left">{t(item.label)}</span>
-        <ChevronDown aria-hidden className={cn('size-4 shrink-0 text-ink-3 transition-transform duration-150', open && 'rotate-180')} />
+        <ChevronDown
+          aria-hidden
+          className={cn('size-4 shrink-0 text-ink-3 transition-transform duration-300 ease-standard', open && 'rotate-180')}
+        />
       </button>
-      <ul id={listId} hidden={!open} className="mt-0.5 space-y-0.5">
+      {/* A hairline guide on the left ties the nested pages to "More". */}
+      <ul id={listId} hidden={!open} className="relative mt-0.5 space-y-0.5 before:absolute before:inset-y-1 before:left-[1.375rem] before:w-px before:bg-line">
         {links}
       </ul>
     </li>
@@ -149,10 +157,14 @@ function MoreItem({ item, activeTo, currentTo, collapsed, badgeCount, onNavigate
 }
 
 /**
- * Dashboard navigation rail on the paper surface: role-specific groups from navigation.js, the active item on a
- * soft green pill with a short saffron marker, unread notification count, and the signed-in user.
+ * Dashboard navigation rail on the paper surface: role-specific groups from navigation.js (labelled groups get a
+ * small uppercase eyebrow, unlabelled ones are set apart by a hairline), the active item on a soft green pill with
+ * a short saffron marker, unread notification count, and the signed-in user at the foot.
  * Short lists (citizens 4 items, officers 4, administrators 7 with a "More" disclosure); on short screens the list
  * scrolls and a fade at its edge shows that there is more.
+ *
+ * Icon-only rail (desktop, collapsed): square 44px targets centred in the rail, each with a tooltip on the right
+ * that names it; group labels become hairlines; the foot shows the avatar over the expand button.
  *
  * Motion: the active pill and its marker slide to the
  * clicked item on a critically damped spring. They follow the location being navigated to, so they move the
@@ -168,6 +180,7 @@ function MoreItem({ item, activeTo, currentTo, collapsed, badgeCount, onNavigate
  */
 export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse, onNavigate, onClose, className }) {
   const { user, role, homePath } = useAuth()
+  const { t } = useI18n()
   const { unreadCount } = useNotifications()
   const latest = useLatestLocation()
   const location = useLocation()
@@ -177,6 +190,7 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
   const currentTo = findActiveNavItem(role, location.pathname, location.search)?.item?.to
   const isCollapsed = variant === 'rail' && collapsed
   const [navRef, navEdges] = useScrollEdges({ axis: 'y' })
+  const roleLabel = ROLE_LABELS[role] ?? role
 
   return (
     <div
@@ -185,7 +199,7 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
         className,
       )}
     >
-      <div className={cn('flex h-16 shrink-0 items-center gap-2 border-b border-line', isCollapsed ? 'justify-center px-2' : 'px-5')}>
+      <div className={cn('flex h-16 shrink-0 items-center gap-2', isCollapsed ? 'justify-center px-2' : 'pl-5 pr-3')}>
         <Link
           to={homePath}
           onClick={onNavigate}
@@ -206,14 +220,14 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
             layoutScroll
             aria-label="Main navigation"
             // In the phone drawer a sideways swipe closes the drawer, so only vertical pans scroll the list.
-            className={cn('scrollbar-thin h-full overflow-y-auto px-3 py-3', variant === 'drawer' && 'touch-pan-y')}
+            className={cn('scrollbar-thin h-full overflow-y-auto px-3 pb-3 pt-2', variant === 'drawer' && 'touch-pan-y')}
           >
             {groups.map((group, index) => (
-              <div key={group.label ?? index} className={cn(index > 0 && 'mt-3')}>
-                {group.label && !isCollapsed ? (
-                  <p className="px-3 pb-1 text-xs font-medium text-ink-3">{group.label}</p>
+              <div key={group.label ?? index} className={cn(index > 0 && (group.label && !isCollapsed ? 'mt-6' : 'mt-3'))}>
+                {group.label && !isCollapsed ? <p className={EYEBROW}>{t(group.label)}</p> : null}
+                {index > 0 && (isCollapsed || !group.label) ? (
+                  <div aria-hidden className={cn('mb-3 h-px bg-line', isCollapsed ? 'mx-auto w-8' : 'mx-3')} />
                 ) : null}
-                {group.label && isCollapsed && index > 0 ? <div aria-hidden className="mx-auto mb-3 h-px w-8 bg-line" /> : null}
                 <ul className="space-y-0.5">
                   {group.items.map((item) =>
                     item.children ? (
@@ -248,28 +262,43 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
         {navEdges.end ? <NavFade side="end" /> : null}
       </div>
 
-      <div className={cn('flex shrink-0 items-center gap-2 border-t border-line p-3', isCollapsed && 'justify-center px-2')}>
-        {user && !isCollapsed ? (
-          <div className="flex min-w-0 flex-1 items-center gap-3 px-2 py-1">
-            <Avatar src={user.avatar} name={user.full_name} size="sm" decorative />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-ink">{user.full_name}</p>
-              <p className="truncate text-xs text-ink-3">{ROLE_LABELS[role] ?? role}</p>
-            </div>
-          </div>
-        ) : null}
-        {variant === 'rail' && onToggleCollapse ? (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-expanded={!isCollapsed}
-            className={cn('pressable grid size-9 shrink-0 place-items-center rounded-lg [--press-scale:0.9] pointer-coarse:size-11', SIDEBAR_BUTTON)}
-          >
-            {isCollapsed ? <PanelLeftOpen aria-hidden className="size-[18px]" /> : <PanelLeftClose aria-hidden className="size-[18px]" />}
-          </button>
-        ) : null}
+      {/* Who is signed in, on a quiet card at the foot of the rail, with the collapse control beside it. */}
+      <div className={cn('shrink-0 border-t border-line p-3', isCollapsed && 'px-2')}>
+        <div
+          className={cn(
+            'flex items-center gap-2',
+            isCollapsed ? 'flex-col' : 'rounded-xl border border-line bg-surface/70 py-1.5 pl-2 pr-1.5 dark:bg-white/[0.02]',
+          )}
+        >
+          {user ? (
+            isCollapsed ? (
+              <Avatar src={user.avatar} name={user.full_name} size="sm" decorative className="ring-2 ring-sidebar" />
+            ) : (
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <Avatar src={user.avatar} name={user.full_name} size="sm" decorative />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold leading-5 text-ink">{user.full_name}</p>
+                  <p className="truncate text-xs leading-4 text-ink-3">{roleLabel}</p>
+                </div>
+              </div>
+            )
+          ) : null}
+          {variant === 'rail' && onToggleCollapse ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!isCollapsed}
+              className={cn(
+                'pressable grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-150 [--press-scale:0.9] pointer-coarse:size-11',
+                SIDEBAR_BUTTON,
+              )}
+            >
+              {isCollapsed ? <PanelLeftOpen aria-hidden className="size-[18px]" /> : <PanelLeftClose aria-hidden className="size-[18px]" />}
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   )

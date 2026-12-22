@@ -34,7 +34,7 @@ export function AuthScene({ tagline, className }) {
 
   return (
     <div className={cn('pub-auth-window', className)}>
-      <div ref={frameRef} className="relative isolate h-full overflow-hidden bg-sunken lg:rounded-[1.375rem] lg:ring-1 lg:ring-line">
+      <div ref={frameRef} className="grain relative isolate h-full overflow-hidden bg-sunken">
         <SceneCanvas
           className="absolute inset-0"
           stillOnReducedMotion
@@ -45,13 +45,18 @@ export function AuthScene({ tagline, className }) {
           <StreetScene stage="calm" theme={resolvedTheme} framing="auto" interactive />
         </SceneCanvas>
         <div aria-hidden className="pub-auth-scrim" />
+        <div aria-hidden className="pub-auth-edge" />
         {play3D.offer && (play3D.hold || sceneState === 'loading') ? (
           <ScenePlayButton state={play3D.hold ? 'idle' : 'loading'} onPlay={play3D.play} className="absolute right-3 top-3 z-10" />
         ) : null}
-        <div aria-hidden className="absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 lg:inset-x-8 lg:bottom-8">
-          <div className="glass inline-flex max-w-[30rem] flex-col gap-2 rounded-2xl px-5 py-4 ring-1 ring-white/30 dark:ring-white/10">
+        <div aria-hidden className="absolute inset-x-3 bottom-9 sm:inset-x-5 sm:bottom-12 lg:inset-x-12 lg:bottom-12 [@media(max-height:32rem)]:bottom-6">
+          <div className="glass inline-flex max-w-[32rem] flex-col gap-3 rounded-2xl px-5 py-4 ring-1 ring-white/30 lg:px-7 lg:py-6 dark:ring-white/10">
             <Logo size="sm" />
-            {tagline ? <p className="hidden text-[15px] leading-snug text-ink-2 lg:block">{tagline}</p> : null}
+            {tagline ? (
+              <p className="hidden font-display text-[clamp(1.375rem,0.9rem+1vw,2rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink lg:block">
+                {tagline}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

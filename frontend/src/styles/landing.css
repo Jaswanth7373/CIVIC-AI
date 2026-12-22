@@ -297,17 +297,93 @@ html[data-shell-handoff] .hero-rise-text {
   }
 }
 
+/* --- 4b. Cinematic beats (landing redesign) ----------------------------------- */
+
+/* Hero: the scroll cue runs a short lane marking down, over and over. */
+.hero-cue-line::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 40%;
+  background: var(--color-marking-500);
+  animation: hero-cue 2.2s var(--ease-expo, cubic-bezier(0.16, 1, 0.3, 1)) infinite;
+}
+
+@keyframes hero-cue {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(260%);
+  }
+}
+
+/* Story: full-bleed street; the shade keeps the cards (left) and the rail (right) readable over it. */
+.story-shade {
+  background:
+    linear-gradient(90deg, rgb(10 14 18 / 0.42) 0%, rgb(10 14 18 / 0.12) 38%, transparent 60%, rgb(10 14 18 / 0.28) 100%),
+    linear-gradient(180deg, transparent 70%, rgb(10 14 18 / 0.3) 100%);
+}
+
+.story-card {
+  will-change: opacity, transform;
+  /* Denser than the default glass: the card sits over busy 3D (trees, wires), and its body text must stay at AA. */
+  background-color: color-mix(in srgb, var(--c-surface) 90%, transparent);
+}
+
+/* AI lens: a soft band of scanning light with a bright leading edge. */
+.lens-scan-line {
+  background: linear-gradient(180deg, transparent 0%, rgb(242 179 61 / 0.18) 70%, rgb(255 226 166 / 0.95) 98%, transparent 100%);
+  mix-blend-mode: screen;
+}
+
+.lens-box {
+  filter: drop-shadow(0 0 6px rgb(242 179 61 / 0.75));
+}
+
+/* Desks: the panels' pictures sit on a faint grid, like a drawing board. */
+.desk-panel {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--c-ink) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--c-ink) 5%, transparent) 1px, transparent 1px);
+  background-size: 2rem 2rem;
+}
+
+/* The desks run sideways only while the track is pinned (HorizontalTrack); otherwise they stack. */
+[data-pinned='true'] .desks-track {
+  flex-direction: row;
+  align-items: center;
+  gap: 2rem;
+  padding-bottom: 0;
+}
+
+/* Finale: the street at night under a dusk shade that deepens towards the words. */
+.finale-shade {
+  background:
+    linear-gradient(180deg, var(--c-bg) 0%, color-mix(in srgb, var(--c-bg) 35%, transparent) 30%, color-mix(in srgb, var(--c-bg) 55%, transparent) 60%, var(--c-bg) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--c-bg) 70%, transparent) 0%, transparent 70%);
+}
+
+/* The manifesto band picks up where the hero's street fades out. */
+.landing-manifesto {
+  margin-top: -1px;
+}
+
 /* --- 5. Reduced motion and forced colours -------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-rise {
+  .hero-rise,
+  .hero-cue-line::after {
     animation: none;
   }
 }
 
 @media (forced-colors: active) {
   .hero-copy-scrim,
-  .landing-night::before {
+  .landing-night::before,
+  .story-shade,
+  .finale-shade {
     display: none;
   }
 }

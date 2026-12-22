@@ -63,41 +63,60 @@ function validate(values) {
 }
 
 /**
- * Emergency numbers in the page's aside. A plain panel with a guide-blue chip: the sign-panel border is
- * reserved for the logo and the landing hero headline (BUILD_SPEC 5.2).
+ * Emergency numbers as a night band right under the page intro, before anything else: the national number very
+ * large, the classic services beside it. A guide-blue chip marks it (the sign-panel border stays reserved for the
+ * logo and the landing hero headline, BUILD_SPEC 5.2).
  */
 function EmergencyNumbers() {
   return (
-    <section aria-labelledby="emergency-title" className="rounded-xl border border-line bg-surface-2 p-5">
-      <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-guide-600 text-white">
-          <Siren aria-hidden className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <h2 id="emergency-title" className="font-display text-lg font-bold leading-tight text-ink">
-            Someone in danger?
-          </h2>
-          <p className="mt-1 text-sm text-ink-2">Call the emergency number first, then report the issue here.</p>
+    <section aria-labelledby="emergency-title" className="scheme-night grain bg-[image:var(--grad-dusk)]">
+      <Container className="grid gap-10 py-14 sm:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:py-20">
+        <div className="flex items-start gap-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-guide-600 text-white">
+            <Siren aria-hidden className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="emergency-title" className="display-md text-ink">
+              Someone in danger?
+            </h2>
+            <p className="mt-2 text-base text-ink-2">Call the emergency number first, then report the issue here.</p>
+          </div>
         </div>
-      </div>
-      <a
-        href="tel:112"
-        className="mt-4 inline-flex items-baseline gap-3 rounded-md font-display font-black leading-none text-guide-700 underline-offset-4 hover:underline dark:text-guide-300"
-      >
-        <span className="text-6xl">112</span>
-        <span className="text-base font-bold text-ink">Emergency</span>
-      </a>
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3">
-        {EMERGENCY_NUMBERS.map((item) => (
-          <li key={item.number}>
-            <a href={`tel:${item.number}`} className="inline-flex items-baseline gap-1.5 text-sm underline-offset-4 hover:underline pointer-coarse:min-h-11 pointer-coarse:pt-2">
-              <span className="text-ink-2">{item.label}</span>
-              <span className="font-display text-lg font-extrabold text-ink">{item.number}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between lg:justify-end lg:gap-14">
+          <a
+            href="tel:112"
+            className="group/sos inline-flex items-end gap-4 rounded-md font-display leading-none text-guide-300 underline-offset-8 hover:underline"
+          >
+            <span className="text-[clamp(5rem,3rem+8vw,9.5rem)] font-bold tracking-[-0.05em]">112</span>
+            <span className="pb-3 text-lg font-bold text-ink">Emergency</span>
+          </a>
+          <ul className="flex flex-wrap gap-x-7 gap-y-2 border-line sm:flex-col sm:border-l sm:pb-3 sm:pl-7">
+            {EMERGENCY_NUMBERS.map((item) => (
+              <li key={item.number}>
+                <a
+                  href={`tel:${item.number}`}
+                  className="inline-flex items-baseline gap-2 text-sm underline-offset-4 hover:underline pointer-coarse:min-h-11 pointer-coarse:pt-2"
+                >
+                  <span className="font-display text-2xl font-bold text-ink tabular">{item.number}</span>
+                  <span className="text-ink-2">{item.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Container>
     </section>
+  )
+}
+
+/** Small numbered label above a column (the editorial index of the page). */
+function ColumnLabel({ index, children }) {
+  return (
+    <p className="eyebrow mb-5 flex items-center gap-3">
+      <span className="text-ink">{index}</span>
+      <span aria-hidden className="h-px w-10 bg-line-strong" />
+      <span>{children}</span>
+    </p>
   )
 }
 
@@ -106,9 +125,9 @@ function DepartmentDesks() {
   const departments = Array.isArray(data) ? data : []
 
   return (
-    <section aria-labelledby="desks-title" className="rounded-xl border border-line bg-surface">
+    <section aria-labelledby="desks-title" className="overflow-clip rounded-2xl border border-line bg-surface">
       <div className="border-b border-line px-5 py-4">
-        <h2 id="desks-title" className="font-display text-lg font-bold text-ink">
+        <h2 id="desks-title" className="font-display text-xl font-bold text-ink">
           Department desks
         </h2>
         <p className="mt-1 text-sm text-ink-2">
@@ -125,7 +144,13 @@ function DepartmentDesks() {
           ))}
         </div>
       ) : error && !departments.length ? (
-        <ErrorState compact bordered={false} title="Departments could not load" error={error} onRetry={() => refetch()} />
+        <ErrorState
+          compact
+          bordered={false}
+          title="Departments could not load"
+          error={error}
+          onRetry={() => refetch()}
+        />
       ) : (
         <Stagger as="ul" className="divide-y divide-line" y={8}>
           {departments.map((department, index) => (
@@ -138,16 +163,23 @@ function DepartmentDesks() {
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3 pointer-coarse:mt-0.5 pointer-coarse:gap-y-0">
                 <span>
-                  {formatNumber(department.open_complaints)} open {Number(department.open_complaints) === 1 ? 'complaint' : 'complaints'}
+                  {formatNumber(department.open_complaints)} open{' '}
+                  {Number(department.open_complaints) === 1 ? 'complaint' : 'complaints'}
                 </span>
                 {department.phone ? (
-                  <a href={`tel:${department.phone}`} className="inline-flex items-center gap-1 font-semibold text-primary-ink hover:underline pointer-coarse:min-h-11">
+                  <a
+                    href={`tel:${department.phone}`}
+                    className="inline-flex items-center gap-1 font-semibold text-primary-ink hover:underline pointer-coarse:min-h-11"
+                  >
                     <Phone aria-hidden className="size-3.5" />
                     {department.phone}
                   </a>
                 ) : null}
                 {department.email ? (
-                  <a href={`mailto:${department.email}`} className="inline-flex items-center gap-1 font-semibold text-primary-ink hover:underline pointer-coarse:min-h-11">
+                  <a
+                    href={`mailto:${department.email}`}
+                    className="inline-flex items-center gap-1 font-semibold text-primary-ink hover:underline pointer-coarse:min-h-11"
+                  >
                     <Mail aria-hidden className="size-3.5" />
                     {department.email}
                   </a>
@@ -169,7 +201,17 @@ function SentConfirmation({ sent, onAnother }) {
   return (
     <div role="status" className="flex flex-col items-start gap-4 py-6">
       <span className="grid size-14 place-items-center rounded-full bg-sign-50 text-sign-700 dark:bg-sign-500/15 dark:text-sign-300">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+          className="size-8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <DrawPath as="circle" cx="12" cy="12" r="9.5" duration={0.6} />
           <DrawPath d="M7.6 12.4 10.6 15.3 16.6 9" duration={0.42} delay={0.42} />
         </svg>
@@ -177,7 +219,8 @@ function SentConfirmation({ sent, onAnother }) {
       <div>
         <h2 className="font-display text-2xl font-extrabold text-ink">Message sent</h2>
         <p className="mt-2 text-base leading-relaxed text-ink-2">
-          Thanks, {sent.name}. The CivicAI team will reply to <span className="font-semibold text-ink">{sent.email}</span>.
+          Thanks, {sent.name}. The CivicAI team will reply to{' '}
+          <span className="font-semibold text-ink">{sent.email}</span>.
         </p>
       </div>
       <Button variant="outline" leftIcon={Send} onClick={onAnother}>
@@ -277,83 +320,108 @@ export default function ContactPage() {
   return (
     <div className={MUTED_TEXT_AA}>
       <PageIntro
-        aside={<EmergencyNumbers />}
         title="Contact us"
+        index="03"
+        eyebrow="Contact"
+        objects={['water_leak', 'open_manhole', 'pothole']}
         lead="Questions about CivicAI, a pilot in your ward, or a data request? Write to the team. To report a pothole, a broken streetlight or any other civic problem, use Report an issue instead: it reaches the right department directly and you can track it."
       >
         {canReport ? (
-          <Button className="mt-6" variant="outline" to="/citizen/report" leftIcon={MapPinPlus}>
+          <Button className="mt-8" variant="outline" size="lg" to="/citizen/report" leftIcon={MapPinPlus}>
             Report an issue instead
           </Button>
         ) : null}
       </PageIntro>
 
-      <section className="border-t border-line bg-bg py-12 sm:py-16">
-        <Container className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-12">
-          <div ref={cardRef} aria-busy={sending || undefined} className="relative min-w-0 rounded-2xl border border-line bg-surface p-5 sm:p-7">
-            {sending ? (
-              <span aria-hidden className="pub-scan">
-                <span className="pub-busy-lane" />
-              </span>
-            ) : null}
-            <AnimatePresence mode="wait" initial={false}>
-              {sent ? (
-                <motion.div
-                  key="sent"
-                  initial={reduced ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.36, ease: EASE.enter }}
-                >
-                  <SentConfirmation sent={sent} onAnother={() => setSent(null)} />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="form"
-                  initial={reduced ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduced ? undefined : { opacity: 0, y: -6, transition: { duration: 0.16, ease: EASE.exit } }}
-                  transition={{ duration: 0.36, ease: EASE.enter }}
-                >
-                  <form onSubmit={submit} noValidate className="space-y-5">
-                    <h2 className="font-display text-xl font-bold text-ink">Write to the CivicAI team</h2>
-                    <FormAlert message={formError} title="Your message wasn't sent" />
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <FormField label="Name" htmlFor="contact-name" error={errors.name} required>
-                        <Input id="contact-name" autoComplete="name" maxLength={120} {...bind('name')} />
-                      </FormField>
-                      <FormField label="Email" htmlFor="contact-email" error={errors.email} required>
+      <EmergencyNumbers />
+
+      <section aria-label="Write to us" className="bg-bg py-16 sm:py-20 lg:py-28">
+        <Container className="grid gap-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-16">
+          <div className="min-w-0">
+            <ColumnLabel index="01">Write to us</ColumnLabel>
+            <div
+              ref={cardRef}
+              aria-busy={sending || undefined}
+              className="pub-form-card relative min-w-0 rounded-[1.5rem] border border-line bg-surface p-5 sm:p-8"
+            >
+              {sending ? (
+                <span aria-hidden className="pub-scan">
+                  <span className="pub-busy-lane" />
+                </span>
+              ) : null}
+              <AnimatePresence mode="wait" initial={false}>
+                {sent ? (
+                  <motion.div
+                    key="sent"
+                    initial={reduced ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.36, ease: EASE.enter }}
+                  >
+                    <SentConfirmation sent={sent} onAnother={() => setSent(null)} />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="form"
+                    initial={reduced ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={
+                      reduced
+                        ? undefined
+                        : {
+                            opacity: 0,
+                            y: -6,
+                            transition: { duration: 0.16, ease: EASE.exit },
+                          }
+                    }
+                    transition={{ duration: 0.36, ease: EASE.enter }}
+                  >
+                    <form onSubmit={submit} noValidate className="space-y-5">
+                      <h2 className="display-sm text-ink">Write to the CivicAI team</h2>
+                      <FormAlert message={formError} title="Your message wasn't sent" />
+                      <div className="grid gap-5 sm:grid-cols-2">
+                        <FormField label="Name" htmlFor="contact-name" error={errors.name} required>
+                          <Input id="contact-name" autoComplete="name" maxLength={120} {...bind('name')} />
+                        </FormField>
+                        <FormField label="Email" htmlFor="contact-email" error={errors.email} required>
+                          <Input
+                            id="contact-email"
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            placeholder="name@example.com"
+                            rightSlot={<ValidTick show={!errors.email && EMAIL_PATTERN.test(values.email.trim())} />}
+                            {...bind('email')}
+                          />
+                        </FormField>
+                      </div>
+                      <FormField label="Subject" htmlFor="contact-subject" error={errors.subject} required>
                         <Input
-                          id="contact-email"
-                          type="email"
-                          inputMode="email"
-                          autoComplete="email"
-                          autoCapitalize="none"
-                          spellCheck={false}
-                          placeholder="name@example.com"
-                          rightSlot={<ValidTick show={!errors.email && EMAIL_PATTERN.test(values.email.trim())} />}
-                          {...bind('email')}
+                          id="contact-subject"
+                          maxLength={160}
+                          placeholder="Pilot for our ward"
+                          {...bind('subject')}
                         />
                       </FormField>
-                    </div>
-                    <FormField label="Subject" htmlFor="contact-subject" error={errors.subject} required>
-                      <Input id="contact-subject" maxLength={160} placeholder="Pilot for our ward" {...bind('subject')} />
-                    </FormField>
-                    <FormField label="Message" htmlFor="contact-message" error={errors.message} required>
-                      <Textarea id="contact-message" rows={6} maxLength={MESSAGE_LIMIT} {...bind('message')} />
-                    </FormField>
-                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <p className="text-xs text-ink-3">The team replies to the email address you give.</p>
-                      <Button type="submit" leftIcon={Send} loading={sending} className="sm:shrink-0">
-                        Send message
-                      </Button>
-                    </div>
-                  </form>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                      <FormField label="Message" htmlFor="contact-message" error={errors.message} required>
+                        <Textarea id="contact-message" rows={6} maxLength={MESSAGE_LIMIT} {...bind('message')} />
+                      </FormField>
+                      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-xs text-ink-3">The team replies to the email address you give.</p>
+                        <Button type="submit" leftIcon={Send} loading={sending} className="sm:shrink-0">
+                          Send message
+                        </Button>
+                      </div>
+                    </form>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 lg:sticky lg:top-[calc(var(--public-header-h)+2rem)]">
+            <ColumnLabel index="02">Department desks</ColumnLabel>
             <DepartmentDesks />
           </div>
         </Container>

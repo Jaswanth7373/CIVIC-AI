@@ -185,8 +185,12 @@ def normalize_query(query):
     return " ".join(str(query or "").split()).lower()[:SEARCH_MAX_LENGTH]
 
 
-def search_places(query, *, limit=SEARCH_LIMIT_DEFAULT):
+def search_places(query, *, limit=SEARCH_LIMIT_DEFAULT, near=None):
     """Forward geocoding. Returns ``(results, source)``.
+
+    ``near`` = ``(lat, lng)`` of the map view: results around it are preferred (not enforced) instead of results
+    around the configured city. It is rounded to 0.1 degree (about 11 km) for the cache key, so panning a little
+    does not make every search a new upstream request.
 
     ``results`` = ``[{"display_name", "latitude", "longitude", "address", "area", "city", "pincode"}]``;
     ``source`` = ``"nominatim"``, ``"fallback"`` (disabled / unavailable -> empty list) or ``"skipped"``
@@ -200,12 +204,14 @@ def search_places(query, *, limit=SEARCH_LIMIT_DEFAULT):
         conf = _config()
         if not conf["enabled"]:
             return [], SOURCE_FALLBACK
-        digest = hashlib.sha1(f"{text}|{limit}".encode("utf-8")).hexdigest()
+        lat, lng, bias = conf["default_lat"], conf["default_lng"], SEARCH_BIAS_DEGREES
+        if near is not None:
+            lat, lng = round(float(near[0]), 1), round(float(near[1]), 1)
+        digest = hashlib.sha1(f"{text}|{limit}|{lat:.1f}|{lng:.1f}".encode("utf-8")).hexdigest()
         cache_key = f"civicai:geo:search:{digest}"
         cached = cache.get(cache_key)
         if cached is not None:
             return cached, SOURCE_NOMINATIM
-        lat, lng, bias = conf["default_lat"], conf["default_lng"], SEARCH_BIAS_DEGREES
         payload = _nominatim_get("search", {
             "q": text,
             "limit": limit,

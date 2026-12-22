@@ -20,7 +20,10 @@
  *
  * Props: chapter (index into STORY_CHAPTERS), progress (MotionValue 0..1 within the chapter), chapterProgress
  * (MotionValue[] - one per chapter, for the rail), className, hud (default true; false hides the chapter pill,
- * for a host that names the stage itself). (`categories` is accepted for the old call sites and not used.)
+ * for a host that names the stage itself), rail (default true; false hides the progress rail), position (optional
+ * MotionValue 0..1 of the whole story: overrides chapter + progress for the camera, for a host that drives the story
+ * from one scroll value), framing (StreetScene framing, default 'center'), sizes (the still's `sizes`).
+ * (`categories` is accepted for the old call sites and not used.)
  */
 import { AnimatePresence, m as motion, useMotionValue } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
@@ -44,7 +47,7 @@ const STILL_DISSOLVE = 0.45
  * The chapter still, as a stack of plates: a new chapter's still is laid on top and dissolves in while the one
  * underneath stays fully opaque; once it is in, the plates underneath are dropped.
  */
-function StoryStill({ stage, reduced }) {
+function StoryStill({ stage, reduced, sizes }) {
   const [plates, setPlates] = useState(() => [{ stage, id: 0 }])
   const [shown, setShown] = useState(stage)
   if (stage !== shown) {
@@ -68,7 +71,7 @@ function StoryStill({ stage, reduced }) {
       onAnimationComplete={plate.id === top.id ? () => settle(plate.id) : undefined}
     >
       <StillFrame>
-        <StreetPoster shot={plate.stage} sizes="(min-width: 1024px) 55vw, 100vw" />
+        <StreetPoster shot={plate.stage} sizes={sizes} />
       </StillFrame>
     </motion.div>
   ))
@@ -143,7 +146,17 @@ function RailSegment({ value }) {
   )
 }
 
-export function StoryScene({ chapter, progress, chapterProgress, className, hud = true }) {
+export function StoryScene({
+  chapter,
+  progress,
+  chapterProgress,
+  className,
+  hud = true,
+  rail: showRail = true,
+  position: storyPosition = null,
+  framing = 'center',
+  sizes = '(min-width: 1024px) 55vw, 100vw',
+}) {
   const reduced = usePrefersReducedMotion()
   const index = Number.isInteger(chapter) && STORY_CHAPTERS[chapter] ? chapter : 0
   const current = STORY_CHAPTERS[index]
@@ -152,22 +165,23 @@ export function StoryScene({ chapter, progress, chapterProgress, className, hud 
   const mount3D = useNearAndIdle(frameRef)
   // Leaving the page: the 3D layer is cut out of the removed page, so a lingering renderer cannot hold it.
   useReleaseScenes(frameRef)
-  const position = useStoryPosition(index, progress)
+  const chapterPosition = useStoryPosition(index, progress)
+  const position = storyPosition ?? chapterPosition
   const stillStage = useSettledValue(current.stage, reduced ? 0 : STILL_SETTLE_MS)
-  const still = <StoryStill stage={stillStage} reduced={reduced} />
+  const still = <StoryStill stage={stillStage} reduced={reduced} sizes={sizes} />
 
   return (
     <div ref={frameRef} aria-hidden data-stage={current.stage} className={cn('relative isolate h-full overflow-hidden bg-sunken', className)}>
       {mount3D ? (
         <SceneCanvas className="absolute inset-0" stillOnReducedMotion fallback={still}>
-          <StreetScene stage="story" progress={position} framing="center" />
+          <StreetScene stage="story" progress={position} framing={framing} />
         </SceneCanvas>
       ) : (
         <div className="absolute inset-0">{still}</div>
       )}
 
       {/* HUD legibility: a soft shade at the bottom of the frame. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/35 to-transparent" />
+      <div hidden={!showRail && !hud} className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/35 to-transparent" />
 
       {hud ? (
         <div className="pointer-events-none absolute left-3 top-3 sm:left-5 sm:top-5">
@@ -189,11 +203,13 @@ export function StoryScene({ chapter, progress, chapterProgress, className, hud 
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-full bg-black/35 px-3 py-2.5 backdrop-blur-sm sm:inset-x-5 sm:bottom-5">
-        {rail.map((value, railIndex) => (
-          <RailSegment key={STORY_CHAPTERS[railIndex]?.key ?? railIndex} value={value} />
-        ))}
-      </div>
+      {showRail ? (
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-full bg-black/35 px-3 py-2.5 backdrop-blur-sm sm:inset-x-5 sm:bottom-5">
+          {rail.map((value, railIndex) => (
+            <RailSegment key={STORY_CHAPTERS[railIndex]?.key ?? railIndex} value={value} />
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }

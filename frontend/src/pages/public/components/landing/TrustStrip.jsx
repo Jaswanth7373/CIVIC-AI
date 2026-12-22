@@ -29,7 +29,7 @@ export function TrustStrip({ stats, loading, error }) {
         </div>
         {canReport ? (
           <Button size="lg" to="/citizen/report" leftIcon={MapPinPlus} className="w-full sm:w-auto">
-            Report an Issue
+            Start a report
           </Button>
         ) : null}
       </Container>

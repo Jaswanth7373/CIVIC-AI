@@ -261,6 +261,11 @@ pushed apart along the line between their centres until 4 pixels separate them. 
 moves further, and the circles stay on the true centroids. The test passes now, and the screenshots
 `docs/screenshots/hotspot-map.png` and `guide-admin-hotspots.png` were retaken to show the separated badges.
 
+After the move to MapLibre the same check failed again (`covered by civic-map-marker "20"`): the separation was
+applied inside each badge, while the marker elements themselves stayed on the centroids, so the top one still
+caught the pointer. The offset is now given to the MapLibre marker itself (`Marker offset`, updated with
+`setOffset`), and both hotspot tests pass.
+
 ## Live API smoke test
 
 `backend/scripts/smoke_test_api.py` checks a running API with plain HTTP requests (no Django imports): it logs in
@@ -286,6 +291,9 @@ and 2 when the server cannot be reached or a login fails.
 [DEPLOYMENT.md](DEPLOYMENT.md#post-deploy-checks) shows how to run it against a deployed API.
 
 ## Frontend checks
+
+Map-specific tests (Vitest `src/components/maps/*.test.*`, backend `apps/core/test_maps.py`) and the 10,000-point
+measurement are described in [MAPS.md](MAPS.md#tests).
 
 ```powershell
 cd frontend
@@ -400,6 +408,13 @@ The real photos (sources and licences in `sample_data/real_images/CREDITS.md`) s
 the demo heuristics do not transfer to real streets, which is why the fusion counts them half in demo mode. CLIP
 recognises garbage, open manholes and fallen trees reliably and confuses water on the road (leaks, flooded potholes)
 with drainage. The photos were chosen to show their category clearly, so both numbers are optimistic.
+
+### Vision Intelligence Engine V2 (`scripts/vision_v2/evaluate.py`)
+
+Object-level precision / recall / AP on public annotated test sets, plus routing on the labelled real photos. Method,
+results and the domains that are not measured: [VISION_V2.md](VISION_V2.md#measured-results). Unit and API tests:
+`python manage.py test ai.tests.test_vision_v2 apps.vision` (engine with fake detectors, verification rules, merging,
+damage and safety wording, API permissions, scope, review, export).
 
 ## How QA was done
 

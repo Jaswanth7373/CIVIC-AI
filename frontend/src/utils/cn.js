@@ -49,6 +49,8 @@ const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       color: [...SEMANTIC_COLORS, isPaletteColor],
+      // Custom type sizes from tokens.css (`text-caption` ... `text-mega`): font sizes, not text colours.
+      text: ['caption', 'body', 'lead', 'title', 'headline', 'hero', 'mega'],
       shadow: ['overlay', 'raise'],
       font: ['sans', 'display'],
       animate: ['lane'],

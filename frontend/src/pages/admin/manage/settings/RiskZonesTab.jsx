@@ -4,12 +4,11 @@
  * Data: GET /risk-zones/ (non-paginated). Create / edit in a modal with a map picker; delete asks first
  * (DELETE /risk-zones/{id}/). On the map each zone is a circle of its real radius, filled in a single-hue
  * sequential scale by risk level (legend below the map), inactive zones dashed and grey. Lazy-loaded by the
- * settings page because it uses Leaflet.
+ * settings page because it uses the map engine (MapLibre).
  */
 import { MapPinPlus, MapPinned, MoreHorizontal, Pencil, ShieldAlert, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Circle, Tooltip as MapTooltip } from 'react-leaflet'
-import { BaseMap, FitBounds } from '@/components/maps'
+import { BaseMap, CircleLayer, FitBounds } from '@/components/maps'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
@@ -46,29 +45,35 @@ function RiskLevel({ level }) {
 
 function ZoneMap({ zones, onSelect }) {
   const points = useMemo(() => zones.map((zone) => ({ latitude: zone.latitude, longitude: zone.longitude })), [zones])
+  const circles = useMemo(
+    () =>
+      zones.map((zone) => ({
+        id: zone.id,
+        center: [Number(zone.latitude), Number(zone.longitude)],
+        radius: Number(zone.radius_m) || 100,
+        color: zone.is_active ? riskColor(zone.risk_level) : '#8c9a96',
+        fillOpacity: zone.is_active ? 0.22 : 0.08,
+        weight: 2,
+        dashed: !zone.is_active,
+        zone,
+      })),
+    [zones],
+  )
   return (
-    <BaseMap height={null} className="h-[340px] sm:h-[420px]" label="Risk zones map">
-      {zones.map((zone) => {
-        const color = zone.is_active ? riskColor(zone.risk_level) : '#8c9a96'
-        return (
-          <Circle
-            key={zone.id}
-            center={[Number(zone.latitude), Number(zone.longitude)]}
-            radius={Number(zone.radius_m) || 100}
-            pathOptions={{ color, weight: 2, fillColor: color, fillOpacity: zone.is_active ? 0.22 : 0.08, dashArray: zone.is_active ? undefined : '6 6' }}
-            eventHandlers={{ click: () => onSelect(zone) }}
-          >
-            <MapTooltip direction="top" sticky>
-              <span className="font-sans text-xs">
-                <strong>{zone.name}</strong>
-                <br />
-                {zoneTypeLabel(zone.zone_type)}, risk {zone.risk_level}/5, {formatDistance(zone.radius_m)}
-                {zone.is_active ? '' : ', inactive'}
-              </span>
-            </MapTooltip>
-          </Circle>
-        )
-      })}
+    <BaseMap height={null} className="h-[340px] sm:h-[420px]" label="Risk zones map" screen="admin-risk-zones">
+      <CircleLayer
+        id="risk-zones"
+        circles={circles}
+        onClick={(circle) => onSelect(circle.zone)}
+        tooltip={({ zone }) => (
+          <span className="font-sans text-xs">
+            <strong>{zone.name}</strong>
+            <br />
+            {zoneTypeLabel(zone.zone_type)}, risk {zone.risk_level}/5, {formatDistance(zone.radius_m)}
+            {zone.is_active ? '' : ', inactive'}
+          </span>
+        )}
+      />
       {points.length ? <FitBounds points={points} padding={36} maxZoom={15} /> : null}
     </BaseMap>
   )

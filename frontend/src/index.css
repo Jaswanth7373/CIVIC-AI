@@ -1,13 +1,28 @@
 /* CivicAI - global styles. Tokens live in styles/tokens.css; docs/DESIGN_SYSTEM.md is the guide.
    This file holds only what utilities cannot express: base element styles, a few shared utilities,
-   view transitions, third-party theming (Leaflet) and accessibility guards. */
+   view transitions, third-party theming and accessibility guards. */
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* `dark:` applies in the dark theme and inside a night band (`scheme-night`, a section on the dark palette while
+   the page is light), so every component reads correctly in both. Plain CSS can write `:is(.dark, .scheme-night)`. */
+@custom-variant dark (&:where(.dark, .dark *, .scheme-night, .scheme-night *));
 
 /* --- Base ---------------------------------------------------------------- */
 @layer base {
+  /* A night band paints its own page colour and text colour (the inherited colour was resolved with the light
+     palette). Zero specificity: any bg-* / text-* utility on the same element wins. */
+  :where(.scheme-night) {
+    background-color: var(--c-bg);
+    color: var(--c-ink);
+  }
+
+  /* The grain and spotlight layers are absolutely positioned: their host becomes their containing block unless
+     a utility already positions it (absolute, fixed, sticky win over this zero-specificity rule). */
+  :where(.grain, .spotlight) {
+    position: relative;
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
@@ -207,15 +222,129 @@
   text-wrap: pretty;
 }
 
-/* Loading placeholder with one soft sheen crossing every skeleton on screen together. */
-@utility skeleton {
+/* Loading placeholder: one soft band of light crosses every placeholder on screen together (the background is
+   fixed to the window), slowly, then rests before the next pass. `shimmer` is the name to use; `skeleton` is the
+   older name of the same thing. Still with reduced motion and in forced colours. */
+@utility shimmer {
   background-color: var(--c-sunken);
-  background-image: linear-gradient(100deg, transparent 30%, var(--sheen-color) 50%, transparent 70%);
-  background-size: 70vw 100%;
+  background-image: linear-gradient(100deg, transparent 32%, var(--shimmer-color) 50%, transparent 68%);
+  background-size: 80vw 100%;
   background-repeat: no-repeat;
   background-attachment: fixed;
-  background-position: -140vw 0;
-  animation: civic-sheen 1.6s var(--ease-move) infinite;
+  background-position: -80vw 0;
+  animation: civic-shimmer 2.4s var(--ease-move) infinite;
+}
+
+@utility skeleton {
+  background-color: var(--c-sunken);
+  background-image: linear-gradient(100deg, transparent 32%, var(--shimmer-color) 50%, transparent 68%);
+  background-size: 80vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-position: -80vw 0;
+  animation: civic-shimmer 2.4s var(--ease-move) infinite;
+}
+
+/* --- Cinematic utilities (docs/CINEMATIC_UI.md, "Foundation API") -------------------------------------------- */
+
+/* Film grain: a static SVG noise tile over the element (its ::after), about 6% strong, never animated. It sits
+   over the element's own content except children with a positive z-index, and takes no pointer events. Use it on
+   night bands and over the hero; the measured text contrast under it is in tokens.css (--grad-dusk). */
+@utility grain {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 220px 220px;
+  }
+}
+
+/* Eyebrow: the small index label above a section heading, e.g. "01 - Report". Hindi and Telugu keep their
+   natural spacing (tracking breaks up conjuncts; there is no upper case). 5.2:1 or more on every surface. */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink-3);
+
+  &:where(:lang(hi), :lang(te)) {
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Mega display type for public pages: up to 11rem, set tight. Mind descenders in an overflow mask (0.9 leading). */
+@utility display-mega {
+  font-family: var(--font-display);
+  font-size: var(--text-mega);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+/* Underline that draws in from the left on hover / keyboard focus and leaves to the right; drawn for the current
+   page. Links inside running text keep a real underline (they must not rely on colour alone). */
+@utility link-draw {
+  text-decoration-line: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
+  background-size: 0% max(1px, 0.07em);
+  transition: background-size var(--dur-base) var(--ease-expo);
+
+  &:hover,
+  &:focus-visible,
+  &[aria-current="page"] {
+    background-position: 0 100%;
+    background-size: 100% max(1px, 0.07em);
+  }
+}
+
+/* Cursor spotlight: a soft radial highlight under the content that follows the mouse. The element needs
+   useSpotlight(ref) (components/motion), which writes --spot-x / --spot-y and turns it on with [data-spot] (fine
+   pointer only, never with reduced motion). Uses ::before - don't combine with TiltCard's glare. */
+@utility spotlight {
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(var(--spot-size) circle at var(--spot-x, 50%) var(--spot-y, 50%), var(--spot-color), transparent 72%);
+    transition: opacity var(--dur-base) var(--ease-expo);
+  }
+
+  &[data-spot]::before {
+    opacity: 1;
+  }
+}
+
+/* Sheen: as the mouse arrives, one band of light glints across a filled button (primary and accent, through
+   buttonStyles.js) and settles off its far edge. A background image, so it needs no overflow clipping and no extra
+   element; nothing on touch screens, with reduced motion or in forced colours. */
+@utility sheen {
+  background-image: linear-gradient(110deg, transparent 40%, var(--sheen-color) 50%, transparent 60%);
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  background-position: 100% 0;
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover {
+      animation: civic-sheen var(--dur-cinematic) var(--ease-expo) both;
+    }
+  }
 }
 
 /* Press feedback: a short squeeze, a springy release (--press-scale: 1 turns it off). */
@@ -279,6 +408,27 @@
   opacity: 1;
 }
 
+/* Marquee (components/motion/Marquee.jsx): the row of copies moves left by one copy per cycle, endlessly. The
+   edges fade out; the row stops while the pointer or keyboard focus is in it, and while its pause button is on. */
+.marquee-viewport {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+.marquee-track {
+  animation: civic-marquee var(--marquee-duration, 40s) linear infinite;
+}
+
+.marquee-track[data-reverse] {
+  animation-direction: reverse;
+}
+
+.marquee[data-paused] .marquee-track,
+.marquee-viewport:hover .marquee-track,
+.marquee-viewport:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
 .toast-timer {
   transform-origin: left center;
   animation: civic-toast-timer var(--toast-duration, 5s) linear forwards;
@@ -304,7 +454,8 @@
   --ill-sign-shadow: rgb(20 24 31 / 0.14);
 }
 
-.dark {
+.dark,
+.scheme-night {
   --ill-ground: #151a21;
   --ill-road: #1d242e;
   --ill-road-edge: #333b47;
@@ -335,47 +486,6 @@
   .ill-glow {
     animation: civic-fade-in var(--dur-slow) var(--ease-standard) 300ms both;
   }
-}
-
-/* --- Leaflet follows the theme -------------------------------------------- */
-.leaflet-container {
-  font-family: var(--font-sans);
-  background: var(--c-sunken);
-  z-index: 0;
-}
-
-.leaflet-container a {
-  color: var(--c-primary-ink);
-}
-
-.leaflet-container a.leaflet-popup-close-button {
-  color: var(--c-ink-3);
-}
-
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background: var(--c-elevated);
-  color: var(--c-ink);
-  box-shadow: var(--elev-floating);
-}
-
-.leaflet-popup-content-wrapper {
-  border-radius: var(--radius-lg);
-}
-
-.leaflet-bar a {
-  background-color: var(--c-elevated);
-  border-bottom-color: var(--c-line);
-  color: var(--c-ink);
-}
-
-.leaflet-bar a:hover {
-  background-color: var(--c-surface-2);
-}
-
-.dark .leaflet-control-attribution {
-  background: rgb(14 18 23 / 0.8);
-  color: var(--c-ink-2);
 }
 
 /* --- View transitions (started from JS only; never with reduced motion) ----
@@ -551,6 +661,15 @@
   }
 }
 
+@keyframes civic-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
 @keyframes civic-focus-ring-in {
   from {
     outline-color: transparent;
@@ -630,12 +749,20 @@
   }
 }
 
-@keyframes civic-sheen {
-  from {
-    background-position: -70vw 0;
+/* Shimmer: one pass in the first 70% of the cycle, then a rest. */
+@keyframes civic-shimmer {
+  0% {
+    background-position: -80vw 0;
   }
+  70%,
+  100% {
+    background-position: 180vw 0;
+  }
+}
+
+@keyframes civic-marquee {
   to {
-    background-position: 170vw 0;
+    transform: translate3d(var(--marquee-shift, -50%), 0, 0);
   }
 }
 
@@ -710,11 +837,17 @@ html.lenis.lenis-smooth iframe {
     animation: none !important;
   }
 
-  .skeleton {
+  .skeleton,
+  .shimmer {
     background-image: none;
   }
 
+  .marquee-track {
+    animation: none;
+  }
+
   .tilt-surface::before,
+  .spotlight::before,
   .toast-timer {
     display: none;
   }
@@ -722,8 +855,20 @@ html.lenis.lenis-smooth iframe {
 
 @media (forced-colors: active) {
   .tilt-surface::before,
+  .spotlight::before,
+  .grain::after,
   .route-progress {
     display: none;
+  }
+
+  .link-draw:is(:hover, :focus-visible, [aria-current="page"]) {
+    text-decoration-line: underline;
+  }
+
+  .sheen,
+  .shimmer,
+  .skeleton {
+    background-image: none;
   }
 
   .loader-road {
@@ -732,7 +877,8 @@ html.lenis.lenis-smooth iframe {
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .grain::after {
     display: none !important;
   }
 

@@ -18,6 +18,7 @@ export default function NotFoundPage() {
 
   return (
     <ErrorScreen
+      code="404"
       object="other"
       title="Page not found"
       compact={isProtectedPath(location.pathname)}

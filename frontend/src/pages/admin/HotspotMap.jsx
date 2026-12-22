@@ -30,12 +30,11 @@ import { useTheme } from '@/hooks/useTheme'
 import { useToast } from '@/hooks/useToast'
 import { analyticsService } from '@/services/analyticsService'
 import { complaintService } from '@/services/complaintService'
-import { cn } from '@/utils/cn'
 import { LEVEL_META, LEVEL_ORDER } from '@/utils/constants'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 import { formatNumber } from '@/utils/format'
 import { HotspotPanel } from './insights/HotspotPanel'
-import { LayerControl, MapFocus, SelectionRing } from './insights/HotspotMapLayers'
+import { MapFocus, SelectionRing } from './insights/HotspotMapLayers'
 import { InsightFilterBar } from './insights/InsightFilterBar'
 import { HOTSPOT_RANGE_PRESETS, countLabel, filterValidationError } from './insights/insightUtils'
 import { InvalidFiltersAlert } from './insights/InvalidFiltersAlert'
@@ -233,7 +232,7 @@ export default function HotspotMap() {
 
   return (
     <div className="flex min-w-0 flex-col lg:h-[calc(100dvh-7rem)]">
-      <PageHeader
+      <PageHeader eyebrow="Maps"
         className="mb-4 shrink-0"
         title="Hotspot map"
         description="DBSCAN groups complaints that pile up close together, so crews can be sent where issues concentrate."
@@ -274,14 +273,15 @@ export default function HotspotMap() {
             emptyMessage={
               hotspots.loading ? 'Loading complaints' : 'No complaints for these filters. Widen the period or clear a filter.'
             }
-            className={cn(
-              'h-[62dvh] min-h-[22rem] lg:h-full lg:min-h-0',
-              // Both rules override Leaflet, hence `!`: leaflet.css (unlayered) sets the markers' display and
-              // Leaflet stacks them by latitude with an inline z-index, which let pins and grouped bubbles
-              // cover the hotspot badges. The badges - the page's subject - always stay on top.
-              '[&_.civic-map-hotspot]:z-[100000]!',
-              !showPoints && '[&_.civic-map-cluster]:hidden! [&_.civic-map-pin]:hidden!',
-            )}
+            showPoints={showPoints}
+            dataLayers={[
+              { id: 'pins', label: 'Complaint pins', checked: showPoints, onToggle: setShowPoints },
+              { id: 'grouped', label: 'Group nearby pins', checked: grouped, onToggle: setGrouped, disabled: !showPoints },
+              { id: 'hotspots', label: 'Hotspot circles', checked: showHotspots, onToggle: setShowHotspots },
+            ]}
+            screen="admin-hotspots"
+            defaultBase="minimal"
+            className="h-[62dvh] min-h-[22rem] lg:h-full lg:min-h-0"
           >
             {showHotspots ? (
               <HotspotLayer
@@ -292,14 +292,6 @@ export default function HotspotMap() {
             ) : null}
             {ring ? <SelectionRing center={ring.center} radius={ring.radius} /> : null}
             <MapFocus target={target} />
-            <LayerControl
-              showPoints={showPoints}
-              onShowPoints={setShowPoints}
-              grouped={grouped}
-              onGrouped={setGrouped}
-              showHotspots={showHotspots}
-              onShowHotspots={setShowHotspots}
-            />
             {legendItems.length ? <MapLegend items={legendItems} position="bottomleft" /> : null}
           </ComplaintMap>
           {hotspots.loading && data ? (

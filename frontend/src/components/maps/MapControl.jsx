@@ -1,42 +1,20 @@
 /**
- * MapControl - render React content inside a Leaflet control corner (legends, small toolbars).
+ * MapControl - React content in a corner of the map (legends, toolbars, panels).
  *
- * Props:
- * - position: 'topleft' | 'topright' | 'bottomleft' | 'bottomright' (default 'topright')
- * - className: classes for the wrapper inside the control
- * - children
- *
- * Must be rendered inside a map (BaseMap / ComplaintMap children). Technique: an `L.Control` creates the
- * container element, React portals the children into it, and `disableClickPropagation` /
- * `disableScrollPropagation` stop clicks and wheel events inside the control from also panning, zooming or
- * dropping a pin on the map underneath.
+ * Props: position 'topleft' | 'topright' | 'bottomleft' | 'bottomright' (default 'topright'), className, children.
+ * Rendered inside a map (any BaseMap child). The corners are flex columns that stack controls with a gap, keep
+ * clear of the attribution line, and let clicks fall through between controls (the controls themselves catch
+ * them), so a control never pans or zooms the map underneath.
  */
-import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useMap } from 'react-leaflet'
-import { L } from './leaflet'
+import { cn } from '@/utils/cn'
+import { useMapContext } from './mapContext'
 
 export function MapControl({ position = 'topright', className, children }) {
-  const map = useMap()
-  const [container, setContainer] = useState(null)
-
-  useEffect(() => {
-    const control = L.control({ position })
-    control.onAdd = () => {
-      const element = L.DomUtil.create('div', 'leaflet-civic-control')
-      L.DomEvent.disableClickPropagation(element)
-      L.DomEvent.disableScrollPropagation(element)
-      return element
-    }
-    control.addTo(map)
-    setContainer(control.getContainer())
-    return () => {
-      control.remove()
-      setContainer(null)
-    }
-  }, [map, position])
-
-  return container ? createPortal(<div className={className}>{children}</div>, container) : null
+  const { corners } = useMapContext()
+  const target = corners[position]
+  if (!target) return null
+  return createPortal(<div className={cn('pointer-events-auto', className)}>{children}</div>, target)
 }
 
 export default MapControl

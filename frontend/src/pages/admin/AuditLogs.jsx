@@ -15,6 +15,7 @@ import { systemService } from '@/services'
 import { cn } from '@/utils/cn'
 import { AUDIT_ACTION_OPTIONS } from '@/utils/constants'
 import { formatDate, formatDateInput, formatDateTime, timeAgo } from '@/utils/format'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { ChangesDiff } from './manage/audit/ChangesDiff'
 import { ENTITY_TYPES, changesLabel, entityLabel, entityPath, getActionMeta, isSnapshotAction } from './manage/audit/auditMeta'
 import { ListPagination, PersonCell, SummaryLine } from './manage/shared/Controls'
@@ -142,200 +143,202 @@ export default function AuditLogs() {
         description="Every sensitive action on the platform, with the person, the time and the exact values that changed."
       />
 
-      <section aria-label="Filters" className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))_auto_auto] lg:items-end">
-        <FormField label="Search" htmlFor="audit-search" className="col-span-2 lg:col-span-1">
-          <SearchInput
-            id="audit-search"
-            value={values.search}
-            onSearch={(search) => setValues({ search })}
-            placeholder="Description, entity id or person"
-            label="Search audit logs"
-          />
-        </FormField>
-        <FormField label="Action" htmlFor="audit-action">
-          <Select
-            id="audit-action"
-            placeholder="Any action"
-            value={values.action}
-            onChange={(event) => setValues({ action: event.target.value })}
-            options={AUDIT_ACTION_OPTIONS}
-            className={values.action ? 'border-primary' : undefined}
-          />
-        </FormField>
-        <FormField label="Entity" htmlFor="audit-entity">
-          <Select
-            id="audit-entity"
-            placeholder="Any entity"
-            value={values.entity_type}
-            onChange={(event) => setValues({ entity_type: event.target.value })}
-            options={ENTITY_TYPES}
-            className={values.entity_type ? 'border-primary' : undefined}
-          />
-        </FormField>
-        <FormField label="From" htmlFor="audit-from">
-          <Input
-            id="audit-from"
-            type="date"
-            value={values.date_from}
-            max={values.date_to || today}
-            onChange={(event) => setValues({ date_from: event.target.value })}
-            className={cn('lg:w-40', values.date_from && 'border-primary')}
-          />
-        </FormField>
-        <FormField label="To" htmlFor="audit-to">
-          <Input
-            id="audit-to"
-            type="date"
-            value={values.date_to}
-            min={values.date_from || undefined}
-            max={today}
-            onChange={(event) => setValues({ date_to: event.target.value })}
-            className={cn('lg:w-40', values.date_to && 'border-primary')}
-          />
-        </FormField>
-      </section>
+      <PageSections>
+        <section aria-label="Filters" className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))_auto_auto] lg:items-end">
+          <FormField label="Search" htmlFor="audit-search" className="col-span-2 lg:col-span-1">
+            <SearchInput
+              id="audit-search"
+              value={values.search}
+              onSearch={(search) => setValues({ search })}
+              placeholder="Description, entity id or person"
+              label="Search audit logs"
+            />
+          </FormField>
+          <FormField label="Action" htmlFor="audit-action">
+            <Select
+              id="audit-action"
+              placeholder="Any action"
+              value={values.action}
+              onChange={(event) => setValues({ action: event.target.value })}
+              options={AUDIT_ACTION_OPTIONS}
+              className={values.action ? 'border-primary' : undefined}
+            />
+          </FormField>
+          <FormField label="Entity" htmlFor="audit-entity">
+            <Select
+              id="audit-entity"
+              placeholder="Any entity"
+              value={values.entity_type}
+              onChange={(event) => setValues({ entity_type: event.target.value })}
+              options={ENTITY_TYPES}
+              className={values.entity_type ? 'border-primary' : undefined}
+            />
+          </FormField>
+          <FormField label="From" htmlFor="audit-from">
+            <Input
+              id="audit-from"
+              type="date"
+              value={values.date_from}
+              max={values.date_to || today}
+              onChange={(event) => setValues({ date_from: event.target.value })}
+              className={cn('lg:w-40', values.date_from && 'border-primary')}
+            />
+          </FormField>
+          <FormField label="To" htmlFor="audit-to">
+            <Input
+              id="audit-to"
+              type="date"
+              value={values.date_to}
+              min={values.date_from || undefined}
+              max={today}
+              onChange={(event) => setValues({ date_to: event.target.value })}
+              className={cn('lg:w-40', values.date_to && 'border-primary')}
+            />
+          </FormField>
+        </section>
 
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <SummaryLine count={logs.data?.count} noun="entry" plural="entries" loading={logs.loading && Boolean(logs.data)}>
-          {values.date_from || values.date_to ? (
-            <span className="text-ink-3">
-              {values.date_from ? `from ${formatDate(values.date_from)}` : ''}
-              {values.date_from && values.date_to ? ' ' : ''}
-              {values.date_to ? `until ${formatDate(values.date_to)}` : ''}
-            </span>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <SummaryLine count={logs.data?.count} noun="entry" plural="entries" loading={logs.loading && Boolean(logs.data)}>
+            {values.date_from || values.date_to ? (
+              <span className="text-ink-3">
+                {values.date_from ? `from ${formatDate(values.date_from)}` : ''}
+                {values.date_from && values.date_to ? ' ' : ''}
+                {values.date_to ? `until ${formatDate(values.date_to)}` : ''}
+              </span>
+            ) : null}
+          </SummaryLine>
+          {filtered ? (
+            <Button variant="ghost" size="sm" onClick={reset}>
+              Clear filters
+            </Button>
           ) : null}
-        </SummaryLine>
-        {filtered ? (
-          <Button variant="ghost" size="sm" onClick={reset}>
-            Clear filters
-          </Button>
-        ) : null}
-      </div>
+        </div>
 
-      {logs.error && !logs.data ? (
-        <ErrorState title="Audit logs could not be loaded" error={logs.error} onRetry={() => logs.refetch()} />
-      ) : logs.loading && !logs.data ? (
-        <TableSkeleton />
-      ) : !rows.length ? (
-        empty
-      ) : (
-        <div className="relative min-w-0 overflow-hidden rounded-xl border border-line bg-surface" aria-busy={logs.loading || undefined}>
-          {logs.loading ? (
-            <div aria-hidden className="h-1 overflow-hidden bg-sunken">
-              <div className="lane-line-x animate-lane h-full w-full" />
-            </div>
-          ) : null}
+        {logs.error && !logs.data ? (
+          <ErrorState title="Audit logs could not be loaded" error={logs.error} onRetry={() => logs.refetch()} />
+        ) : logs.loading && !logs.data ? (
+          <TableSkeleton />
+        ) : !rows.length ? (
+          empty
+        ) : (
+          <div className="relative min-w-0 overflow-hidden rounded-xl border border-line bg-surface" aria-busy={logs.loading || undefined}>
+            {logs.loading ? (
+              <div aria-hidden className="h-1 overflow-hidden bg-sunken">
+                <div className="lane-line-x animate-lane h-full w-full" />
+              </div>
+            ) : null}
 
-          <ul className="divide-y divide-line md:hidden" aria-label="Audit entries">
-            {rows.map((entry) => {
-              const label = changesLabel(entry.changes, entry.action)
-              const open = Boolean(label) && expanded.has(entry.id)
-              return (
-                <li key={entry.id} className="space-y-2.5 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <Actor actor={entry.actor} action={entry.action} />
-                    <ActionBadge entry={entry} />
-                  </div>
-                  <p className="text-sm text-ink">{entry.description}</p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
-                    <span className="flex flex-wrap gap-x-3 gap-y-0.5">
-                      <time dateTime={entry.created_at} title={formatDateTime(entry.created_at)} className="tabular">
-                        {formatDateTime(entry.created_at)}
-                      </time>
-                      <span>
-                        {entityLabel(entry.entity_type)}
-                        {entry.entity_id ? ` #${entry.entity_id}` : ''}
-                      </span>
-                      {entry.ip_address ? <span className="tabular">IP {entry.ip_address}</span> : null}
-                    </span>
-                    {label ? (
-                      <ToggleButton label={label} expanded={open} onToggle={() => toggle(entry.id)} controls={`audit-changes-card-${entry.id}`} />
-                    ) : null}
-                  </div>
-                  {open ? (
-                    <div id={`audit-changes-card-${entry.id}`} className="rounded-lg bg-surface-2 p-3">
-                      <ChangesDiff changes={entry.changes} snapshot={isSnapshotAction(entry.action)} />
+            <ul className="divide-y divide-line md:hidden" aria-label="Audit entries">
+              {rows.map((entry) => {
+                const label = changesLabel(entry.changes, entry.action)
+                const open = Boolean(label) && expanded.has(entry.id)
+                return (
+                  <li key={entry.id} className="space-y-2.5 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <Actor actor={entry.actor} action={entry.action} />
+                      <ActionBadge entry={entry} />
                     </div>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
+                    <p className="text-sm text-ink">{entry.description}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
+                      <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+                        <time dateTime={entry.created_at} title={formatDateTime(entry.created_at)} className="tabular">
+                          {formatDateTime(entry.created_at)}
+                        </time>
+                        <span>
+                          {entityLabel(entry.entity_type)}
+                          {entry.entity_id ? ` #${entry.entity_id}` : ''}
+                        </span>
+                        {entry.ip_address ? <span className="tabular">IP {entry.ip_address}</span> : null}
+                      </span>
+                      {label ? (
+                        <ToggleButton label={label} expanded={open} onToggle={() => toggle(entry.id)} controls={`audit-changes-card-${entry.id}`} />
+                      ) : null}
+                    </div>
+                    {open ? (
+                      <div id={`audit-changes-card-${entry.id}`} className="rounded-lg bg-surface-2 p-3">
+                        <ChangesDiff changes={entry.changes} snapshot={isSnapshotAction(entry.action)} />
+                      </div>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
 
-          <div className="scrollbar-thin relative hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
-              <caption className="sr-only">Audit log entries</caption>
-              <thead className="bg-surface-2">
-                <tr className="border-b border-line text-xs font-semibold text-ink-2">
-                  <th scope="col" className="whitespace-nowrap px-4 py-2.5">Time</th>
-                  <th scope="col" className="px-4 py-2.5">Actor</th>
-                  <th scope="col" className="px-4 py-2.5">Action</th>
-                  <th scope="col" className="px-4 py-2.5">Entity</th>
-                  <th scope="col" className="px-4 py-2.5">Description</th>
-                  <th scope="col" className="px-4 py-2.5">IP address</th>
-                  <th scope="col" className="px-4 py-2.5 text-right">
-                    <span className="sr-only">Changes</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((entry) => {
-                  const label = changesLabel(entry.changes, entry.action)
-                  const open = Boolean(label) && expanded.has(entry.id)
-                  return (
-                    <Fragment key={entry.id}>
-                      <tr
-                        onClick={(event) => {
-                          if (label && !event.target.closest('a, button')) toggle(entry.id)
-                        }}
-                        className={cn(
-                          'border-b border-line align-top transition-colors',
-                          label && 'cursor-pointer hover:bg-surface-2',
-                          open && 'bg-surface-2',
-                        )}
-                      >
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <time dateTime={entry.created_at} className="block tabular text-ink">
-                            {formatDateTime(entry.created_at)}
-                          </time>
-                          <span className="block text-xs text-ink-3">{timeAgo(entry.created_at)}</span>
-                        </td>
-                        <td className="max-w-56 px-4 py-3">
-                          <Actor actor={entry.actor} action={entry.action} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <ActionBadge entry={entry} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <EntityCell entry={entry} />
-                        </td>
-                        <td className="min-w-64 px-4 py-3 text-ink">{entry.description}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-2 tabular">{entry.ip_address || <span className="text-ink-3">Not recorded</span>}</td>
-                        <td className="px-4 py-2 text-right">
-                          {label ? (
-                            <ToggleButton label={label} expanded={open} onToggle={() => toggle(entry.id)} controls={`audit-changes-${entry.id}`} />
-                          ) : null}
-                        </td>
-                      </tr>
-                      {open ? (
-                        <tr id={`audit-changes-${entry.id}`} className="border-b border-line bg-surface-2">
-                          <td colSpan={7} className="px-4 pb-4 pt-1">
-                            <div className="rounded-lg border border-line bg-surface p-3.5">
-                              <ChangesDiff changes={entry.changes} snapshot={isSnapshotAction(entry.action)} />
-                            </div>
+            <div className="scrollbar-thin relative hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
+                <caption className="sr-only">Audit log entries</caption>
+                <thead className="bg-surface-2">
+                  <tr className="border-b border-line text-xs font-semibold text-ink-2">
+                    <th scope="col" className="whitespace-nowrap px-4 py-2.5">Time</th>
+                    <th scope="col" className="px-4 py-2.5">Actor</th>
+                    <th scope="col" className="px-4 py-2.5">Action</th>
+                    <th scope="col" className="px-4 py-2.5">Entity</th>
+                    <th scope="col" className="px-4 py-2.5">Description</th>
+                    <th scope="col" className="px-4 py-2.5">IP address</th>
+                    <th scope="col" className="px-4 py-2.5 text-right">
+                      <span className="sr-only">Changes</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((entry) => {
+                    const label = changesLabel(entry.changes, entry.action)
+                    const open = Boolean(label) && expanded.has(entry.id)
+                    return (
+                      <Fragment key={entry.id}>
+                        <tr
+                          onClick={(event) => {
+                            if (label && !event.target.closest('a, button')) toggle(entry.id)
+                          }}
+                          className={cn(
+                            'border-b border-line align-top transition-colors',
+                            label && 'cursor-pointer hover:bg-surface-2',
+                            open && 'bg-surface-2',
+                          )}
+                        >
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <time dateTime={entry.created_at} className="block tabular text-ink">
+                              {formatDateTime(entry.created_at)}
+                            </time>
+                            <span className="block text-xs text-ink-3">{timeAgo(entry.created_at)}</span>
+                          </td>
+                          <td className="max-w-56 px-4 py-3">
+                            <Actor actor={entry.actor} action={entry.action} />
+                          </td>
+                          <td className="px-4 py-3">
+                            <ActionBadge entry={entry} />
+                          </td>
+                          <td className="px-4 py-3">
+                            <EntityCell entry={entry} />
+                          </td>
+                          <td className="min-w-64 px-4 py-3 text-ink">{entry.description}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-2 tabular">{entry.ip_address || <span className="text-ink-3">Not recorded</span>}</td>
+                          <td className="px-4 py-2 text-right">
+                            {label ? (
+                              <ToggleButton label={label} expanded={open} onToggle={() => toggle(entry.id)} controls={`audit-changes-${entry.id}`} />
+                            ) : null}
                           </td>
                         </tr>
-                      ) : null}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
+                        {open ? (
+                          <tr id={`audit-changes-${entry.id}`} className="border-b border-line bg-surface-2">
+                            <td colSpan={7} className="px-4 pb-4 pt-1">
+                              <div className="rounded-lg border border-line bg-surface p-3.5">
+                                <ChangesDiff changes={entry.changes} snapshot={isSnapshotAction(entry.action)} />
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <ListPagination data={logs.data} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+        <ListPagination data={logs.data} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+      </PageSections>
     </>
   )
 }

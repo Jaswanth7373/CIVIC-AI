@@ -1,5 +1,5 @@
 import { LayoutGroup, m as motion } from 'framer-motion'
-import { LayoutDashboard, MapPinPlus, Menu } from 'lucide-react'
+import { ArrowUp, LayoutDashboard, MapPinPlus, Menu } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useLatestLocation, useScrolled } from '@/components/motion/hooks'
@@ -16,6 +16,7 @@ import { RouteAnnouncer } from './RouteAnnouncer'
 import { RouteViewTransitionGate } from './RouteViewTransitionGate'
 import { useRouteViewTransitions } from './routeViewTransition'
 import { SkipLink } from './SkipLink'
+import '@/styles/public.css'
 
 // The phone menu's drawer is fetched when the menu is first opened, not with every public page.
 const Drawer = lazy(() => import('@/components/ui/Drawer').then((module) => ({ default: module.Drawer })))
@@ -39,6 +40,19 @@ export const PAGE_LOADING_AREA = 'min-h-[calc(100svh-var(--public-header-h))]'
  */
 const SITE_GUTTER = 'safe-px [--safe-gutter:1rem] sm:[--safe-gutter:1.5rem] lg:[--safe-gutter:2rem]'
 
+/** Back to the top: smooth with motion allowed, then focus the page so the keyboard starts over from the top. */
+function scrollToTop(event) {
+  event.preventDefault()
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+  document.getElementById('main-content')?.focus({ preventScroll: true })
+}
+
+/**
+ * The site's closing scene, on every public page and in both themes: a night band (dusk gradient, film grain)
+ * with a one-line sign-off, the link columns, the line on who makes the final call, a back-to-top link, the giant
+ * CivicAI wordmark (decorative, cropped by the band's foot) and the small print.
+ */
 function SiteFooter() {
   const { isAuthenticated, homePath, role } = useAuth()
   const year = new Date().getFullYear()
@@ -75,43 +89,67 @@ function SiteFooter() {
 
   return (
     // Out of the layout while <main> (its `peer/page` sibling) holds a page loader: see PublicLayout's notes.
-    <footer className="no-print border-t border-line bg-surface peer-has-[[data-page-loader]]/page:hidden">
-      <div className={cn('mx-auto grid max-w-7xl gap-10 py-12 md:grid-cols-[1.6fr_1fr_1fr_1fr]', SITE_GUTTER)}>
-        <div>
-          <Logo />
-          <p className="mt-4 max-w-xs text-sm text-ink-2">
-            Report civic issues with a photo, a description and your location. CivicAI classifies, prioritizes and routes
-            every complaint to the right department.
-          </p>
+    <footer className="pub-footer scheme-night grain no-print overflow-clip border-t border-line bg-[image:var(--grad-dusk)] peer-has-[[data-page-loader]]/page:hidden">
+      <div className={cn('relative mx-auto max-w-7xl pt-16 sm:pt-20 lg:pt-24', SITE_GUTTER)}>
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)] lg:gap-16">
+          <div className="max-w-md">
+            <Logo />
+            <p className="mt-6 font-display text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
+              Your street, reported, routed and fixed.
+            </p>
+            <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
+              Report civic issues with a photo, a description and your location. CivicAI classifies, prioritizes and
+              routes every complaint to the right department.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
+            {columns.map((column) => (
+              <nav key={column.title} aria-label={column.title}>
+                <h2 className="eyebrow">{column.title}</h2>
+                {/* Touch screens: every link is a full 44px row (the rows touch, so the list keeps its rhythm). */}
+                <ul className="mt-4 space-y-2.5 pointer-coarse:mt-2 pointer-coarse:space-y-0">
+                  {column.links.map((link) => (
+                    <li key={link.to}>
+                      <Link
+                        to={link.to}
+                        className="pub-draw-host inline-flex items-center rounded-sm text-[15px] text-ink-2 transition-colors duration-150 hover:text-ink focus-visible:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                      >
+                        <span className="link-draw">{link.label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
-        {columns.map((column) => (
-          <nav key={column.title} aria-label={column.title}>
-            <h2 className="font-display text-sm font-bold text-ink">{column.title}</h2>
-            {/* Touch screens: every link is a full 44px row (the rows touch, so the list keeps its rhythm). */}
-            <ul className="mt-3 space-y-2 pointer-coarse:mt-1 pointer-coarse:space-y-0">
-              {column.links.map((link) => (
-                <li key={link.to}>
-                  <Link
-                    to={link.to}
-                    className="group/footer inline-flex items-center rounded-sm text-sm text-ink-2 transition-colors duration-150 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                  >
-                    {/* A short lane dash slides in ahead of the hovered link. */}
-                    <span
-                      aria-hidden
-                      className="h-0.5 w-0 rounded-full bg-marking-500 transition-[width,margin] duration-300 ease-spring group-hover/footer:mr-1.5 group-hover/footer:w-2.5"
-                    />
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+
+        <div className="mt-16 flex items-center justify-between gap-4 border-t border-line pt-5 sm:mt-20">
+          <p className="max-w-xl text-sm text-ink-2">AI results support decisions; officers and administrators make the final call.</p>
+          <a
+            href="#main-content"
+            onClick={scrollToTop}
+            className="pub-draw-host group/top inline-flex shrink-0 items-center gap-3 rounded-full text-sm font-semibold text-ink"
+          >
+            <span className="link-draw max-sm:sr-only">Back to top</span>
+            <span
+              aria-hidden
+              className="grid size-11 place-items-center rounded-full border border-line-strong transition-transform duration-300 ease-[var(--ease-expo)] group-hover/top:-translate-y-1"
+            >
+              <ArrowUp className="size-4" />
+            </span>
+          </a>
+        </div>
       </div>
-      <div className="border-t border-line">
-        <div className={cn('mx-auto flex max-w-7xl flex-col gap-2 py-5 text-xs text-ink-3 sm:flex-row sm:items-center sm:justify-between', SITE_GUTTER)}>
+
+      {/* The closing wordmark: decorative (the logo already names the site). */}
+      <p aria-hidden="true" className="pub-footer-mark">
+        CivicAI
+      </p>
+
+      <div className="relative border-t border-line">
+        <div className={cn('mx-auto flex max-w-7xl flex-col gap-1 py-5 text-xs text-ink-3 sm:flex-row sm:items-center sm:justify-between', SITE_GUTTER)}>
           <p>© {year} CivicAI. Built as a B.Tech final-year project.</p>
-          <p>AI results support decisions; officers and administrators make the final call.</p>
         </div>
       </div>
     </footer>
@@ -122,21 +160,22 @@ function SiteFooter() {
  * Shell for the public pages (landing, features, about, contact, login, register): top navigation with the
  * logo, section links, theme picker, "Log in" and the "Report an issue" call to action; a drawer menu below
  * lg (where the section links would have to wrap next to the buttons); and a footer with real internal
- * links. Marketing pages use a generous 16px base size. "Report an issue" is the one filled primary (civic green).
+ * links, closed by a night-band footer with the giant wordmark. Marketing pages use a generous 16px base size. "Report an issue" is the one filled primary (civic green).
  *
  * Header contract (the landing hero depends on it):
  * - Height: `--public-header-h` (index.css, 4rem).
- * - On "/" the header is fixed and overlays the page, so the hero can start at the very top: frosted glass
- *   over the scene at the top of the page, a solid surface with a hairline and the raised elevation after
+ * - On "/" the header is fixed and overlays the page, so the hero can start at the very top: transparent over
+ *   the scene (only a soft wash from the top edge keeps the links readable), refined glass with a hairline after
  *   8px of scroll. The page area keeps a header-high top padding until the hero marks itself with
  *   `data-hero-overlay` (then the padding drops and the hero sits under the glass header; it must offset its
  *   own content by var(--public-header-h)).
- * - Everywhere else the header is sticky in the page flow as before (no overlap) and gains the raised
- *   elevation once content scrolls under it.
+ * - Everywhere else the header is sticky in the page flow (no overlap): glass with a hairline, and a soft
+ *   shadow once content scrolls under it.
  *
  * Motion: wheel scrolling is smoothed with Lenis (SmoothScroll: mouse/trackpad only, off with reduced motion);
  * the saffron underline slides between section links (it follows the link just clicked, even while
- * that page loads); the mobile menu (a bottom sheet on phones) lists its links one after another. Page changes
+ * that page loads) and the labels draw a link-draw underline on hover / focus; the menu (below lg) is a full-height
+ * night panel whose large numbered links rise one after another, with the calls to action and the language below. Page changes
  * cross-fade with the View Transitions API where available while the header stays put (routeViewTransition.js);
  * otherwise, or when the next page is not ready at once, RouteTransition gives the page a short entrance and a
  * lane-line loading bar. After each page change RouteAnnouncer moves focus to the new page's heading and
@@ -174,10 +213,11 @@ export function PublicLayout() {
           // Exactly --public-header-h tall, hairline included (border-box), so a hero offset by that height meets it.
           'no-print z-30 h-[var(--public-header-h)] border-b transition-[background-color,border-color,box-shadow] duration-300 ease-standard',
           overlay ? 'fixed inset-x-0 top-0' : 'sticky top-0',
-          overlay && !scrolled && 'border-transparent bg-bg/40 backdrop-blur-md backdrop-saturate-150',
-          overlay && scrolled && 'border-line bg-surface elev-raised',
-          !overlay && 'border-line bg-bg/90 backdrop-blur supports-[backdrop-filter]:bg-bg/75',
-          !overlay && scrolled && 'elev-raised',
+          // Over the landing hero: no panel at all, only a soft wash from the top edge (pub-header-wash) that keeps
+          // the links readable over the live street. Scrolled, and on every other page: refined glass and a hairline.
+          overlay && !scrolled && 'pub-header-wash border-transparent bg-transparent',
+          (!overlay || scrolled) && 'border-line bg-bg/90 backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-bg/78',
+          scrolled && 'shadow-[0_12px_32px_-24px_rgb(0_0_0/0.35)]',
         )}
       >
         <div className={cn('mx-auto flex h-full max-w-7xl items-center gap-3', SITE_GUTTER)}>
@@ -193,17 +233,17 @@ export function PublicLayout() {
                     key={link.to}
                     to={link.to}
                     className={cn(
-                      'relative whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-150 ease-standard',
+                      'pub-draw-host relative whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-150 ease-standard',
                       active ? 'text-ink' : 'text-ink-2 hover:text-ink',
                     )}
                   >
-                    {link.label}
+                    <span className="link-draw">{link.label}</span>
                     {active ? (
                       <motion.span
                         aria-hidden
                         layoutId="public-nav-underline"
                         transition={SPRING.indicator}
-                        className="absolute inset-x-3 -bottom-[13px] h-[3px] rounded-full bg-marking-500"
+                        className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-marking-500"
                       />
                     ) : null}
                   </NavLink>
@@ -244,27 +284,43 @@ export function PublicLayout() {
 
       {menuUsed ? (
         <Suspense fallback={null}>
-          <Drawer open={menuOpen} onClose={() => setMenuKey(null)} side="right" size="sm" title="Menu">
-            <nav aria-label="Mobile">
-              <Stagger as="ul" className="flex flex-col gap-1" y={8} step={0.04}>
+          <Drawer
+            open={menuOpen}
+            onClose={() => setMenuKey(null)}
+            side="right"
+            sheet={false}
+            title="Menu"
+            className="pub-menu scheme-night grain w-[calc(100vw+var(--drawer-inset,0px))] border-line bg-[image:var(--grad-dusk)] sm:w-[calc(30rem+var(--drawer-inset,0px))]"
+            bodyClassName="flex flex-col"
+          >
+            <nav aria-label="Mobile" className="pt-2">
+              <Stagger as="ul" className="flex flex-col" y={28} step={0.07}>
                 {PUBLIC_NAV_LINKS.map((link, index) => (
-                  <StaggerItem as="li" key={link.to} index={index}>
+                  <StaggerItem as="li" key={link.to} index={index} className="border-b border-line">
                     <NavLink
                       to={link.to}
                       className={({ isActive }) =>
                         cn(
-                          'flex min-h-11 items-center rounded-lg px-3 text-base font-semibold transition-colors',
-                          isActive ? 'bg-primary-soft text-primary-ink' : 'text-ink hover:bg-sunken',
+                          'group/menu flex min-h-11 items-baseline gap-4 py-4 font-display text-[clamp(2.25rem,9vw,3.25rem)] font-bold leading-none tracking-[-0.03em] transition-colors',
+                          isActive ? 'text-ink' : 'text-ink-2 hover:text-ink',
                         )
                       }
                     >
-                      {link.label}
+                      {({ isActive }) => (
+                        <>
+                          <span aria-hidden className="eyebrow w-7 shrink-0 tracking-[0.08em]">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span className="min-w-0 flex-1">{link.label}</span>
+                          {isActive ? <span aria-hidden className="size-2.5 self-center rounded-full bg-marking-500" /> : null}
+                        </>
+                      )}
                     </NavLink>
                   </StaggerItem>
                 ))}
               </Stagger>
             </nav>
-            <div className="mt-6 flex flex-col gap-2 border-t border-line pt-6">
+            <div className="mt-auto flex flex-col gap-2 pt-10">
               {showReport ? (
                 <Button to="/citizen/report" leftIcon={MapPinPlus} size="lg" fullWidth>
                   Report an issue
@@ -284,6 +340,10 @@ export function PublicLayout() {
                   </Button>
                 </>
               )}
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-5">
+                <p className="eyebrow">Language</p>
+                <LanguageSwitcher />
+              </div>
             </div>
           </Drawer>
         </Suspense>

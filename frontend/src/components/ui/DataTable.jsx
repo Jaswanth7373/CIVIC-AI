@@ -8,6 +8,18 @@ import { Skeleton } from './Skeleton'
 import { useFrameRem } from './useFrameRem'
 
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' }
+/**
+ * Row hover: every row tints under the pointer (easier to follow a wide row); a clickable row tints more and a
+ * 3px primary bar grows in at its leading edge (also on keyboard focus). 160 ms expo-out.
+ */
+const ROW_HOVER = 'transition-[background-color] duration-160 ease-expo hover:bg-surface-2/70'
+const ROW_CLICKABLE =
+  'cursor-pointer hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:-outline-offset-2 ' +
+  '[&>td:first-child]:shadow-[inset_0_0_0_var(--c-primary)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-160 [&>td:first-child]:ease-expo ' +
+  'hover:[&>td:first-child]:shadow-[inset_3px_0_0_var(--c-primary)] focus-visible:[&>td:first-child]:shadow-[inset_3px_0_0_var(--c-primary)]'
+const CARD_CLICKABLE =
+  'cursor-pointer shadow-[inset_0_0_0_var(--c-primary)] transition-[background-color,box-shadow] duration-160 ease-expo ' +
+  'hover:bg-surface-2 hover:shadow-[inset_3px_0_0_var(--c-primary)] focus-visible:-outline-offset-2 focus-visible:shadow-[inset_3px_0_0_var(--c-primary)]'
 const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="menuitem"], [role="menuitemradio"], [data-row-click="ignore"]'
 
 /**
@@ -211,7 +223,7 @@ export function DataTable({
                     onClick={(event) => handleRowClick(event, row)}
                     onKeyDown={(event) => handleRowKeyDown(event, row)}
                     style={enter.style}
-                    className={cn(enter.className, clickable && 'cursor-pointer transition-colors hover:bg-surface-2 focus-visible:-outline-offset-2')}
+                    className={cn(enter.className, clickable && CARD_CLICKABLE)}
                   >
                     {mobileCard(row, index)}
                   </li>
@@ -246,7 +258,7 @@ export function DataTable({
                         aria-sort={ariaSort}
                         style={column.width ? { width: column.width } : undefined}
                         className={cn(
-                          'whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-ink-2',
+                          'whitespace-nowrap px-4 py-2.5 text-xs font-semibold tracking-[0.02em] text-ink-2',
                           ALIGN[column.align] ?? ALIGN.left,
                           column.hideOnMobile && 'hidden md:table-cell',
                           column.headerClassName,
@@ -271,7 +283,7 @@ export function DataTable({
                                     onClick={() => toggleSort(option.key)}
                                     aria-pressed={sorts.length > 1 ? on : undefined}
                                     className={cn(
-                                      'inline-flex items-center gap-1 rounded-sm transition-colors hover:text-ink',
+                                      'inline-flex items-center gap-1 rounded-sm transition-colors duration-160 ease-expo hover:text-ink',
                                       // Touch: a 44px target that fills the header cell's padding, so the row stays 44px.
                                       'pointer-coarse:-my-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                                       on && 'text-ink',
@@ -319,9 +331,10 @@ export function DataTable({
                       onKeyDown={(event) => handleRowKeyDown(event, row)}
                       style={entrance(row, index).style}
                       className={cn(
-                        'border-b border-line transition-colors last:border-0',
+                        'border-b border-line last:border-0',
+                        ROW_HOVER,
                         entrance(row, index).className,
-                        clickable && 'cursor-pointer hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:-outline-offset-2',
+                        clickable && ROW_CLICKABLE,
                         typeof rowClassName === 'function' ? rowClassName(row, index) : rowClassName,
                       )}
                     >

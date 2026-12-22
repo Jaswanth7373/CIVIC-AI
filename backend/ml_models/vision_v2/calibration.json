@@ -1,0 +1,20 @@
+{
+  "high": {
+    "object": 0.2
+  },
+  "calibrated": true,
+  "fitted_at": "2026-12-19T16:50:59.049944+00:00",
+  "fitted_on": {
+    "sets": [
+      "crack",
+      "garbage",
+      "pothole"
+    ],
+    "split": "odd-numbered images",
+    "predictions": {
+      "damage": 2,
+      "object": 62
+    },
+    "target_precision": 0.8
+  }
+}

@@ -165,17 +165,19 @@ export function Topbar({ onMenuClick }) {
       className={cn(
         'no-print sticky top-0 z-30 border-b transition-[background-color,border-color,box-shadow] duration-300 ease-standard',
         scrolled
-          ? 'border-line bg-surface/95 elev-raised backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-surface/75'
+          ? 'border-line bg-bg/95 shadow-[0_10px_30px_-24px_rgb(20_24_31/0.45)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-bg/70 dark:shadow-[0_12px_32px_-22px_rgb(0_0_0/0.9)]'
           : 'border-transparent bg-bg',
       )}
     >
       {/* safe-px: the gutters never fall inside a landscape phone's notch / rounded-corner inset (index.css). */}
-      <div className="safe-px flex h-16 items-center gap-1.5 [--safe-gutter:0.75rem] sm:gap-2 sm:[--safe-gutter:1.25rem] lg:[--safe-gutter:1.5rem]">
+      <div className="safe-px flex h-16 items-center gap-1 [--safe-gutter:0.75rem] sm:gap-1.5 sm:[--safe-gutter:1.25rem] lg:[--safe-gutter:1.5rem]">
         <IconButton icon={Menu} label="Open navigation" onClick={onMenuClick} className="lg:hidden" />
+        {/* Phones: the drawer (and, for citizens, the Home tab) carry the logo; the bar keeps its room for the
+            controls, so the account button is never pushed past the edge. */}
         <Link
           to={homePath}
           aria-label="CivicAI dashboard"
-          className="grid shrink-0 place-items-center rounded-md lg:hidden pointer-coarse:size-11"
+          className="hidden shrink-0 place-items-center rounded-md sm:grid lg:hidden pointer-coarse:size-11"
         >
           <LogoMark size={28} />
         </Link>
@@ -195,13 +197,20 @@ export function Topbar({ onMenuClick }) {
             onClick={palette.open}
           />
         ) : null}
+
+        {/* Status: demo mode and the live connection, set apart from the controls by hairlines. */}
+        <span aria-hidden className="mx-1 hidden h-6 w-px bg-line md:block" />
         <div className="hidden sm:contents">
           <DemoModeBadge />
         </div>
-        <ThemeToggle />
         <LiveStatus />
-        <LanguageSwitcher />
+        <span aria-hidden className="mx-1 hidden h-6 w-px bg-line md:block" />
+
+        {/* Controls: theme, language, notifications, then the account. */}
+        <ThemeToggle />
+        <LanguageSwitcher className="max-sm:[&>svg]:hidden" />
         <NotificationBell />
+        <span aria-hidden className="mx-1 hidden h-6 w-px bg-line xl:block" />
         <UserMenu />
       </div>
     </header>

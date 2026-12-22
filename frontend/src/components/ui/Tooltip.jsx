@@ -16,7 +16,8 @@ const ENTER_FROM = {
  * Accessibility: the text is always present in a visually hidden element referenced by the child's
  * `aria-describedby`, so screen readers announce it on focus without waiting for the visual tooltip
  * (which is aria-hidden to avoid double reading). Touch users get it by focusing (tapping) the control.
- * Motion: it springs out of its anchor (scale + a 4px slide from that side); still with reduced motion.
+ * Motion: it grows out of its anchor (95% -> 100% plus a 4px slide from that side, 160 ms expo-out); it simply
+ * appears with reduced motion.
  *
  * @param {object} props
  * @param {import('react').ReactNode} props.content tooltip text
@@ -82,7 +83,7 @@ export function Tooltip({ content, children, side = 'top', delay = 250, disabled
               style={floatingStyle(position, { transformOrigin: floatingOrigin(position?.side ?? side, 'center') })}
               className={cn(
                 'pointer-events-none z-[70] max-w-xs rounded-lg bg-asphalt-900 px-2.5 py-1.5 text-xs font-medium leading-snug text-asphalt-50 elev-floating dark:bg-asphalt-700',
-                'transition-[opacity,scale,translate] duration-200 ease-spring starting:scale-90 starting:opacity-0',
+                'transition-[opacity,scale,translate] duration-160 ease-expo starting:scale-95 starting:opacity-0 motion-reduce:transition-none',
                 ENTER_FROM[position?.side ?? side] ?? ENTER_FROM.top,
               )}
             >

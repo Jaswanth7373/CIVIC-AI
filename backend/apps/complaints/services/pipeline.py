@@ -39,6 +39,7 @@ from .context import (
     engine_risk_zones,
     nearby_complaints,
 )
+from .analysis_report import build_analysis_report
 from .duplicates import DuplicateScan, preview_duplicates, save_duplicate_links, score_duplicates
 from .helpers import (
     DONE,
@@ -457,6 +458,7 @@ def _persist_prediction(complaint, analysis, config, *, category, reanalysis):
         model_version=model_version_label(analysis),
         processing_time_ms=max(0, int(round(to_float(analysis.get("processing_time_ms"))))),
         raw_output=compact_copy(analysis),
+        analysis_report=json_safe(build_analysis_report(analysis)),
     )
 
     changed = ["needs_manual_review"]

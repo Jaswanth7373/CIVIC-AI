@@ -20,6 +20,8 @@ function motionFor(as) {
  */
 const HIDDEN = { y: '125%', clipPath: 'inset(-200% -10% 105% -10%)' }
 const SHOWN = { y: '0%', clipPath: 'inset(-200% -10% -20% -10%)', transitionEnd: { clipPath: 'none' } }
+/** Stand-in ref while `visible` is controlled by the parent. */
+const CONTROLLED = Object.freeze({ current: null })
 
 /**
  * A single line (or word) that rises from a mask. Used by RevealHeading; usable alone for one-line labels.
@@ -30,8 +32,18 @@ const SHOWN = { y: '0%', clipPath: 'inset(-200% -10% -20% -10%)', transitionEnd:
  * @param {boolean} [props.visible] external trigger; without it the element watches itself
  * @param {number} [props.delay] seconds
  * @param {number} [props.duration] seconds (DURATION.reveal)
+ * @param {number[]} [props.ease] cubic-bezier array (EASE.enter, the house expo-out)
  */
-export function MaskReveal({ as = 'span', visible: visibleProp, delay = 0, duration = DURATION.reveal, className, children, ...props }) {
+export function MaskReveal({
+  as = 'span',
+  visible: visibleProp,
+  delay = 0,
+  duration = DURATION.reveal,
+  ease = EASE.enter,
+  className,
+  children,
+  ...props
+}) {
   // Watch the PARENT: Chromium's IntersectionObserver applies the element's own clip-path, and the hidden
   // state clips this element to nothing, so it would never count as "in view". Any part of the parent above
   // the bottom 12% of the window counts (a ratio threshold could never be met by a very tall parent).
@@ -42,7 +54,8 @@ export function MaskReveal({ as = 'span', visible: visibleProp, delay = 0, durat
   const reduced = usePrefersReducedMotion()
   // Taking over from the page's pre-rendered first paint: the heading is already on screen there, so it stays.
   const [handoff] = useState(isShellHandoff)
-  const seen = useInViewOnce(parentRef, { amount: 'some', margin: '0px 0px -12% 0px' })
+  // With an external trigger nothing is observed (a heading of 12 words would otherwise run 12 observers).
+  const seen = useInViewOnce(visibleProp === undefined ? parentRef : CONTROLLED, { amount: 'some', margin: '0px 0px -12% 0px' })
   const visible = visibleProp ?? seen
   const MotionTag = motionFor(as)
 
@@ -61,7 +74,7 @@ export function MaskReveal({ as = 'span', visible: visibleProp, delay = 0, durat
       className={cn('inline-block', className)}
       initial={HIDDEN}
       animate={visible ? SHOWN : HIDDEN}
-      transition={{ duration, delay, ease: EASE.enter }}
+      transition={{ duration, delay, ease }}
       {...props}
     >
       {children}

@@ -40,19 +40,27 @@ export function useFinePointer() {
   return useMediaQuery(FINE_POINTER_QUERY)
 }
 
+/** A ref that never holds an element: framer-motion's useInView then observes nothing. */
+const NO_ELEMENT = Object.freeze({ current: null })
+
 /**
  * True once `ref`'s element has been in view. The default fires when any part of the element has risen above
  * the bottom 12% of the window - things reveal a little after they peek in, not at the very edge - and works
  * for elements of any height (a ratio such as `amount: 0.5` can never be reached by an element more than twice
  * as tall as the window, so only use ratios for small elements).
  *
+ * Where IntersectionObserver does not exist (jsdom, very old browsers) it is true from the start, like with
+ * reduced motion: reveal-style components show their final state instead of waiting for an event that never
+ * comes (framer-motion's useInView would throw there).
+ *
  * @param {import('react').RefObject<Element>} ref
  * @param {{amount?: number|'some'|'all', margin?: string, root?: import('react').RefObject<Element>}} [options]
  */
 export function useInViewOnce(ref, { amount = 'some', margin = '0px 0px -12% 0px', root } = {}) {
   const reduced = usePrefersReducedMotion()
-  const inView = useInView(ref, { once: true, amount, margin, root })
-  return reduced || inView
+  const observable = typeof IntersectionObserver !== 'undefined'
+  const inView = useInView(observable ? ref : NO_ELEMENT, { once: true, amount, margin, root })
+  return reduced || !observable || inView
 }
 
 /**

@@ -33,6 +33,7 @@ import { cn } from '@/utils/cn'
 import { REPORT_TYPES, getStatusMeta } from '@/utils/constants'
 import { getErrorMessage } from '@/utils/errors'
 import { formatDate, formatDateTime, formatFileSize, formatHours, formatNumber } from '@/utils/format'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { InsightFilterBar } from './insights/InsightFilterBar'
 import { FILTER_PARAM_KEYS, filterValidationError } from './insights/insightUtils'
 import { InvalidFiltersAlert } from './insights/InvalidFiltersAlert'
@@ -199,130 +200,132 @@ export default function Reports() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start print:block">
-        {/* Builder */}
-        <Card className="print:hidden">
-          <CardHeader title="Report builder" description="The preview updates as you change these." />
-          <CardBody className="space-y-6">
-            <RadioGroup
-              label="Report type"
-              name="report-type"
-              options={REPORT_TYPES.map(({ value, label, description }) => ({ value, label, description }))}
-              value={report}
-              onChange={(value) => setParam('report', value === 'summary' ? '' : value)}
-            />
-            <div>
-              <p className="mb-3 text-sm font-semibold text-ink">Filters</p>
-              <InsightFilterBar
-                layout="stacked"
-                filters={filters}
-                onChange={setFilters}
-                onReset={reset}
-                activeCount={activeCount}
-                departments={departments}
-                categories={categories}
-                show={['date', 'department', 'category', 'status']}
+      <PageSections>
+        <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start print:block">
+          {/* Builder */}
+          <Card className="print:hidden">
+            <CardHeader title="Report builder" description="The preview updates as you change these." />
+            <CardBody className="space-y-6">
+              <RadioGroup
+                label="Report type"
+                name="report-type"
+                options={REPORT_TYPES.map(({ value, label, description }) => ({ value, label, description }))}
+                value={report}
+                onChange={(value) => setParam('report', value === 'summary' ? '' : value)}
+              />
+              <div>
+                <p className="mb-3 text-sm font-semibold text-ink">Filters</p>
+                <InsightFilterBar
+                  layout="stacked"
+                  filters={filters}
+                  onChange={setFilters}
+                  onReset={reset}
+                  activeCount={activeCount}
+                  departments={departments}
+                  categories={categories}
+                  show={['date', 'department', 'category', 'status']}
+                />
+              </div>
+              <FormField label="Preview rows" htmlFor="report-limit" hint="Downloads always include every row.">
+                <Select
+                  id="report-limit"
+                  options={PREVIEW_LIMITS.map((value) => ({ value: String(value), label: `First ${value} rows` }))}
+                  value={String(limit)}
+                  onChange={(event) => setParam('limit', Number(event.target.value) === DEFAULT_LIMIT ? '' : event.target.value)}
+                />
+              </FormField>
+            </CardBody>
+          </Card>
+
+          {/* Preview */}
+          <Card className="min-w-0 print:border-0">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-5 print:border-b-2 print:border-ink print:px-0">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-ink-3 print:hidden">Preview</p>
+                <h2 className="font-display text-lg font-bold leading-snug text-ink print:text-2xl">
+                  {data?.title ?? `CivicAI - ${reportMeta.label} report`}
+                </h2>
+                <p className="mt-0.5 text-sm text-ink-2">
+                  {reportMeta.description}
+                  {generatedAt ? <span className="block text-xs text-ink-3">Generated {generatedAt} from live data</span> : null}
+                </p>
+              </div>
+              <IconButton
+                icon={RefreshCw}
+                label="Refresh preview"
+                variant="outline"
+                size="sm"
+                onClick={() => preview.refetch()}
+                loading={preview.loading && Boolean(data)}
+                className="print:hidden"
               />
             </div>
-            <FormField label="Preview rows" htmlFor="report-limit" hint="Downloads always include every row.">
-              <Select
-                id="report-limit"
-                options={PREVIEW_LIMITS.map((value) => ({ value: String(value), label: `First ${value} rows` }))}
-                value={String(limit)}
-                onChange={(event) => setParam('limit', Number(event.target.value) === DEFAULT_LIMIT ? '' : event.target.value)}
-              />
-            </FormField>
-          </CardBody>
-        </Card>
 
-        {/* Preview */}
-        <Card className="min-w-0 print:border-0">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-5 print:border-b-2 print:border-ink print:px-0">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-ink-3 print:hidden">Preview</p>
-              <h2 className="font-display text-lg font-bold leading-snug text-ink print:text-2xl">
-                {data?.title ?? `CivicAI - ${reportMeta.label} report`}
-              </h2>
-              <p className="mt-0.5 text-sm text-ink-2">
-                {reportMeta.description}
-                {generatedAt ? <span className="block text-xs text-ink-3">Generated {generatedAt} from live data</span> : null}
-              </p>
-            </div>
-            <IconButton
-              icon={RefreshCw}
-              label="Refresh preview"
-              variant="outline"
-              size="sm"
-              onClick={() => preview.refetch()}
-              loading={preview.loading && Boolean(data)}
-              className="print:hidden"
-            />
-          </div>
+            <CardBody className="space-y-4 print:px-0">
+              {chips.length ? (
+                <ul aria-label="Applied filters" className="flex flex-wrap gap-1.5">
+                  {chips.map((chip) => (
+                    <li
+                      key={chip}
+                      className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-inset ring-line print:ring-ink-3"
+                    >
+                      {chip}
+                    </li>
+                  ))}
+                </ul>
+              ) : data ? (
+                <p className="text-xs text-ink-3">No filters: every complaint and every department is included.</p>
+              ) : null}
 
-          <CardBody className="space-y-4 print:px-0">
-            {chips.length ? (
-              <ul aria-label="Applied filters" className="flex flex-wrap gap-1.5">
-                {chips.map((chip) => (
-                  <li
-                    key={chip}
-                    className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-inset ring-line print:ring-ink-3"
-                  >
-                    {chip}
-                  </li>
-                ))}
-              </ul>
-            ) : data ? (
-              <p className="text-xs text-ink-3">No filters: every complaint and every department is included.</p>
-            ) : null}
+              {invalidFilters ? (
+                <InvalidFiltersAlert error={invalidFilters} onReset={reset} />
+              ) : preview.error && !data ? (
+                <ErrorState compact error={preview.error} onRetry={preview.refetch} title="The preview could not load" />
+              ) : (
+                <>
+                  {kpis.length || (preview.loading && !data) ? (
+                    <KpiStrip
+                      items={kpis}
+                      loading={preview.loading && !data}
+                      label="Report summary"
+                      className="print:break-inside-avoid"
+                    />
+                  ) : null}
 
-            {invalidFilters ? (
-              <InvalidFiltersAlert error={invalidFilters} onReset={reset} />
-            ) : preview.error && !data ? (
-              <ErrorState compact error={preview.error} onRetry={preview.refetch} title="The preview could not load" />
-            ) : (
-              <>
-                {kpis.length || (preview.loading && !data) ? (
-                  <KpiStrip
-                    items={kpis}
-                    loading={preview.loading && !data}
-                    label="Report summary"
-                    className="print:break-inside-avoid"
-                  />
-                ) : null}
-
-                {preview.loading && !data ? (
-                  <Skeleton className="h-80 w-full" />
-                ) : empty ? (
-                  <EmptyState
-                    icon={FileText}
-                    title="Nothing to report for these filters"
-                    description="Widen the date range or clear a filter to include more data."
-                    action={
-                      activeCount ? (
-                        <Button variant="outline" onClick={reset}>
-                          Clear filters
-                        </Button>
-                      ) : null
-                    }
-                  />
-                ) : (
-                  <div
-                    className={preview.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}
-                    aria-busy={preview.loading || undefined}
-                  >
-                    <ReportPreviewTable columns={columns} rows={rows} groupFirstColumn={report === 'summary'} />
-                    <p className="mt-3 text-xs text-ink-3">
-                      {data?.truncated
-                        ? `Showing the first ${formatNumber(rows.length)} of ${formatNumber(data.total_rows)} rows. The CSV includes every row (up to 50,000) and the PDF up to 1,500.`
-                        : `${formatNumber(rows.length)} row${rows.length === 1 ? '' : 's'}. Downloads contain exactly these rows.`}
-                    </p>
-                  </div>
-                )}
-              </>
-            )}
-          </CardBody>
-        </Card>
-      </div>
+                  {preview.loading && !data ? (
+                    <Skeleton className="h-80 w-full" />
+                  ) : empty ? (
+                    <EmptyState
+                      icon={FileText}
+                      title="Nothing to report for these filters"
+                      description="Widen the date range or clear a filter to include more data."
+                      action={
+                        activeCount ? (
+                          <Button variant="outline" onClick={reset}>
+                            Clear filters
+                          </Button>
+                        ) : null
+                      }
+                    />
+                  ) : (
+                    <div
+                      className={preview.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}
+                      aria-busy={preview.loading || undefined}
+                    >
+                      <ReportPreviewTable columns={columns} rows={rows} groupFirstColumn={report === 'summary'} />
+                      <p className="mt-3 text-xs text-ink-3">
+                        {data?.truncated
+                          ? `Showing the first ${formatNumber(rows.length)} of ${formatNumber(data.total_rows)} rows. The CSV includes every row (up to 50,000) and the PDF up to 1,500.`
+                          : `${formatNumber(rows.length)} row${rows.length === 1 ? '' : 's'}. Downloads contain exactly these rows.`}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </CardBody>
+          </Card>
+        </div>
+      </PageSections>
     </>
   )
 }

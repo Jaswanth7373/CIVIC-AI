@@ -6,7 +6,7 @@
  * choices (backend/apps/<app>/models.py); labels are sentence case for the UI.
  *
  * `tone` is a Badge tone (neutral | green | yellow | orange | red | blue | violet | teal | magenta | slate).
- * `color` is a hex colour for charts and map markers (Recharts / Leaflet cannot use Tailwind classes).
+ * `color` is a hex colour for charts and map markers (Recharts / MapLibre cannot use Tailwind classes).
  */
 import {
   Archive,

@@ -3,7 +3,9 @@
  * timings for every CivicAI chart, so a dashboard's charts arrive like parts of one instrument panel.
  *
  * - Charts mount their plot the first time it scrolls into view (ChartShell), so an entrance is seen instead
- *   of finishing off-screen. With reduced motion Recharts draws the final state at once (`theme.animate`).
+ *   of finishing off-screen, and it plays once: refetches and filter changes morph from the values on screen.
+ *   Every entrance lasts 600-800 ms. `theme.animate` is Recharts' `'auto'` (on, except under reduced motion
+ *   or server rendering) or `false`; with reduced motion Recharts draws the final state at once.
  * - Bars rise one after another: `barMotion(count)` returns Recharts props - a duration, linear timing and an
  *   `animationInterpolateFn` (Recharts 3.9+) - that give every bar its own eased progress on Recharts' own
  *   animation clock. Hover layers, resizing and later data changes therefore keep Recharts' behaviour, and new
@@ -26,21 +28,24 @@ export const CHART_EASING = Object.freeze({
   standard: bezier(EASE.standard),
 })
 
-/** Line series: drawn left to right like a pen stroke. */
-export const LINE_MOTION = Object.freeze({ animationBegin: 0, animationDuration: 1150, animationEasing: CHART_EASING.inOut })
+/** Line series: drawn left to right like a pen stroke (800 ms: a draw-in, never a wait). */
+export const LINE_MOTION = Object.freeze({ animationBegin: 0, animationDuration: 800, animationEasing: CHART_EASING.inOut })
 
 /** Area series: the band rises from the baseline. */
-export const AREA_MOTION = Object.freeze({ animationBegin: 0, animationDuration: 950, animationEasing: CHART_EASING.enter })
+export const AREA_MOTION = Object.freeze({ animationBegin: 0, animationDuration: 700, animationEasing: CHART_EASING.enter })
 
 /** Donut slices: one sweep from twelve o'clock. */
-export const PIE_MOTION = Object.freeze({ animationBegin: 0, animationDuration: 950, animationEasing: CHART_EASING.enter })
+export const PIE_MOTION = Object.freeze({ animationBegin: 0, animationDuration: 750, animationEasing: CHART_EASING.enter })
 
 /** Tooltip box: glides to the hovered item instead of jumping. */
 export const TOOLTIP_MOTION = Object.freeze({ animationDuration: 170, animationEasing: CHART_EASING.standard })
 
-/** One bar's own rise (ms) and the delay between neighbouring bars (ms). */
-const BAR_ITEM_MS = 660
-const BAR_STEP_MS = Math.round(STAGGER.step * 1000)
+/**
+ * One bar's own rise (ms) and the delay between neighbouring bars (ms): the longest cascade (8 steps) ends at
+ * 480 + 8 x 35 = 760 ms, inside the dashboards' 600-800 ms draw-in.
+ */
+const BAR_ITEM_MS = 480
+const BAR_STEP_MS = 35
 const BAR_MAX_STEPS = STAGGER.max
 
 const mix = (from, to, progress) => from + (to - from) * progress

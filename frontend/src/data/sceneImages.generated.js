@@ -7,7 +7,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/analyze-dark-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 33728
+    "bytes": 37424
   },
   "analyze-light-wide": {
     "avif": "/images/scene/analyze-light-wide-800.avif 800w, /images/scene/analyze-light-wide-1600.avif 1600w",
@@ -15,7 +15,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/analyze-light-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 47681
+    "bytes": 62707
   },
   "calm-dark-tall": {
     "avif": "/images/scene/calm-dark-tall-600.avif 600w, /images/scene/calm-dark-tall-1200.avif 1200w",
@@ -23,7 +23,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/calm-dark-tall-1200.webp",
     "width": 1200,
     "height": 1600,
-    "bytes": 32301
+    "bytes": 27332
   },
   "calm-dark-wide": {
     "avif": "/images/scene/calm-dark-wide-800.avif 800w, /images/scene/calm-dark-wide-1600.avif 1600w",
@@ -31,7 +31,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/calm-dark-wide-1600.webp",
     "width": 1600,
     "height": 1000,
-    "bytes": 35210
+    "bytes": 27548
   },
   "calm-light-tall": {
     "avif": "/images/scene/calm-light-tall-600.avif 600w, /images/scene/calm-light-tall-1200.avif 1200w",
@@ -39,7 +39,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/calm-light-tall-1200.webp",
     "width": 1200,
     "height": 1600,
-    "bytes": 42252
+    "bytes": 42955
   },
   "calm-light-wide": {
     "avif": "/images/scene/calm-light-wide-800.avif 800w, /images/scene/calm-light-wide-1600.avif 1600w",
@@ -47,7 +47,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/calm-light-wide-1600.webp",
     "width": 1600,
     "height": 1000,
-    "bytes": 50078
+    "bytes": 49062
   },
   "card-dark-wide": {
     "avif": "/images/scene/card-dark-wide-800.avif 800w, /images/scene/card-dark-wide-1600.avif 1600w",
@@ -55,7 +55,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/card-dark-wide-1600.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 32289
+    "bytes": 26325
   },
   "card-light-wide": {
     "avif": "/images/scene/card-light-wide-800.avif 800w, /images/scene/card-light-wide-1600.avif 1600w",
@@ -63,7 +63,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/card-light-wide-1600.webp",
     "width": 1600,
     "height": 900,
-    "bytes": 42012
+    "bytes": 43069
   },
   "hero-dark-tall": {
     "avif": "/images/scene/hero-dark-tall-600.avif 600w, /images/scene/hero-dark-tall-1200.avif 1200w",
@@ -71,7 +71,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/hero-dark-tall-1200.webp",
     "width": 1200,
     "height": 1600,
-    "bytes": 25169
+    "bytes": 22881
   },
   "hero-dark-wide": {
     "avif": "/images/scene/hero-dark-wide-800.avif 800w, /images/scene/hero-dark-wide-1600.avif 1600w",
@@ -79,7 +79,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/hero-dark-wide-1600.webp",
     "width": 1600,
     "height": 1000,
-    "bytes": 26857
+    "bytes": 20651
   },
   "hero-light-tall": {
     "avif": "/images/scene/hero-light-tall-600.avif 600w, /images/scene/hero-light-tall-1200.avif 1200w",
@@ -87,7 +87,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/hero-light-tall-1200.webp",
     "width": 1200,
     "height": 1600,
-    "bytes": 26241
+    "bytes": 33974
   },
   "hero-light-wide": {
     "avif": "/images/scene/hero-light-wide-800.avif 800w, /images/scene/hero-light-wide-1600.avif 1600w",
@@ -95,7 +95,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/hero-light-wide-1600.webp",
     "width": 1600,
     "height": 1000,
-    "bytes": 35323
+    "bytes": 36971
   },
   "prioritize-dark-wide": {
     "avif": "/images/scene/prioritize-dark-wide-800.avif 800w, /images/scene/prioritize-dark-wide-1600.avif 1600w",
@@ -103,7 +103,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/prioritize-dark-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 36857
+    "bytes": 33071
   },
   "prioritize-light-wide": {
     "avif": "/images/scene/prioritize-light-wide-800.avif 800w, /images/scene/prioritize-light-wide-1600.avif 1600w",
@@ -111,7 +111,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/prioritize-light-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 50364
+    "bytes": 53057
   },
   "report-dark-wide": {
     "avif": "/images/scene/report-dark-wide-800.avif 800w, /images/scene/report-dark-wide-1600.avif 1600w",
@@ -119,7 +119,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/report-dark-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 28205
+    "bytes": 26319
   },
   "report-light-wide": {
     "avif": "/images/scene/report-light-wide-800.avif 800w, /images/scene/report-light-wide-1600.avif 1600w",
@@ -127,7 +127,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/report-light-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 36879
+    "bytes": 42228
   },
   "route-dark-wide": {
     "avif": "/images/scene/route-dark-wide-800.avif 800w, /images/scene/route-dark-wide-1600.avif 1600w",
@@ -135,7 +135,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/route-dark-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 43071
+    "bytes": 31131
   },
   "route-light-wide": {
     "avif": "/images/scene/route-light-wide-800.avif 800w, /images/scene/route-light-wide-1600.avif 1600w",
@@ -143,7 +143,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/route-light-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 61766
+    "bytes": 46709
   },
   "verify-dark-wide": {
     "avif": "/images/scene/verify-dark-wide-800.avif 800w, /images/scene/verify-dark-wide-1600.avif 1600w",
@@ -151,7 +151,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/verify-dark-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 29676
+    "bytes": 32430
   },
   "verify-light-wide": {
     "avif": "/images/scene/verify-light-wide-800.avif 800w, /images/scene/verify-light-wide-1600.avif 1600w",
@@ -159,7 +159,7 @@ export const SCENE_POSTERS = Object.freeze({
     "src": "/images/scene/verify-light-wide-1600.webp",
     "width": 1600,
     "height": 1100,
-    "bytes": 44298
+    "bytes": 60398
   }
 })
 

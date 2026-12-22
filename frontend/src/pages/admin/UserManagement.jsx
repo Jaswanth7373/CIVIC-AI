@@ -29,6 +29,7 @@ import { useToast } from '@/hooks/useToast'
 import { userService } from '@/services'
 import { getErrorMessage } from '@/utils/errors'
 import { formatDate, formatDateTime, formatNumber, timeAgo } from '@/utils/format'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { ListPagination, PersonCell, SummaryLine } from './manage/shared/Controls'
 import { compactParams, toList } from './manage/shared/listUtils'
 import { useUrlParams } from './manage/shared/useUrlParams'
@@ -242,87 +243,89 @@ export default function UserManagement() {
         }
       />
 
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <SearchInput
-          value={values.search}
-          onSearch={(search) => setValues({ search })}
-          placeholder="Search name, email or phone"
-          label="Search users"
-          className="sm:max-w-sm sm:flex-1"
-        />
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          <Select
-            aria-label="Role"
-            value={values.role}
-            onChange={(event) => setValues({ role: event.target.value })}
-            options={ROLE_FILTER}
-            containerClassName="sm:w-44"
-            className={values.role ? 'border-primary' : undefined}
+      <PageSections>
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <SearchInput
+            value={values.search}
+            onSearch={(search) => setValues({ search })}
+            placeholder="Search name, email or phone"
+            label="Search users"
+            className="sm:max-w-sm sm:flex-1"
           />
-          <Select
-            aria-label="Account status"
-            value={values.is_active}
-            onChange={(event) => setValues({ is_active: event.target.value })}
-            options={ACTIVE_FILTER}
-            containerClassName="sm:w-40"
-            className={values.is_active ? 'border-primary' : undefined}
-          />
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Select
+              aria-label="Role"
+              value={values.role}
+              onChange={(event) => setValues({ role: event.target.value })}
+              options={ROLE_FILTER}
+              containerClassName="sm:w-44"
+              className={values.role ? 'border-primary' : undefined}
+            />
+            <Select
+              aria-label="Account status"
+              value={values.is_active}
+              onChange={(event) => setValues({ is_active: event.target.value })}
+              options={ACTIVE_FILTER}
+              containerClassName="sm:w-40"
+              className={values.is_active ? 'border-primary' : undefined}
+            />
+          </div>
+          {filtered ? (
+            <Button variant="ghost" size="sm" onClick={reset}>
+              Clear filters
+            </Button>
+          ) : null}
         </div>
-        {filtered ? (
-          <Button variant="ghost" size="sm" onClick={reset}>
-            Clear filters
-          </Button>
-        ) : null}
-      </div>
 
-      <SummaryLine className="mb-2" count={users.data?.count} noun="user" loading={users.loading && Boolean(users.data)} />
+        <SummaryLine className="mb-2" count={users.data?.count} noun="user" loading={users.loading && Boolean(users.data)} />
 
-      {users.error && !users.data ? (
-        <ErrorState title="Users could not be loaded" error={users.error} onRetry={() => users.refetch()} />
-      ) : (
-        <DataTable
-          caption="Users"
-          className="relative"
-          columns={columns}
-          data={rows}
-          loading={users.loading}
-          rowKey="id"
-          sort={values.ordering}
-          onSortChange={(ordering) => setValues({ ordering })}
-          onRowClick={openDetails}
-          empty={
-            filtered ? (
-              <EmptyState
-                bordered={false}
-                icon={SearchX}
-                title="No users match"
-                description="Try another name or email, or clear the role and status filters."
-                action={
-                  <Button variant="outline" onClick={reset}>
-                    Clear filters
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState bordered={false} icon={Users} title="No users yet" description="Accounts appear here as people register or you create them." />
-            )
-          }
-          mobileCard={(row) => (
-            <div className="flex items-start justify-between gap-3 p-4">
-              <PersonCell name={row.full_name || row.email} avatar={row.avatar} secondary={row.email} size="md" />
-              <div className="flex shrink-0 flex-col items-end gap-1.5">
-                <RoleBadge role={row.role} />
-                <ActiveBadge active={row.is_active} />
-                <span className="text-xs text-ink-3 tabular">
-                  {formatNumber(row.complaint_count ?? 0)} {row.role === 'officer' ? 'assigned' : 'reported'}
-                </span>
+        {users.error && !users.data ? (
+          <ErrorState title="Users could not be loaded" error={users.error} onRetry={() => users.refetch()} />
+        ) : (
+          <DataTable
+            caption="Users"
+            className="relative"
+            columns={columns}
+            data={rows}
+            loading={users.loading}
+            rowKey="id"
+            sort={values.ordering}
+            onSortChange={(ordering) => setValues({ ordering })}
+            onRowClick={openDetails}
+            empty={
+              filtered ? (
+                <EmptyState
+                  bordered={false}
+                  icon={SearchX}
+                  title="No users match"
+                  description="Try another name or email, or clear the role and status filters."
+                  action={
+                    <Button variant="outline" onClick={reset}>
+                      Clear filters
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState bordered={false} icon={Users} title="No users yet" description="Accounts appear here as people register or you create them." />
+              )
+            }
+            mobileCard={(row) => (
+              <div className="flex items-start justify-between gap-3 p-4">
+                <PersonCell name={row.full_name || row.email} avatar={row.avatar} secondary={row.email} size="md" />
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  <RoleBadge role={row.role} />
+                  <ActiveBadge active={row.is_active} />
+                  <span className="text-xs text-ink-3 tabular">
+                    {formatNumber(row.complaint_count ?? 0)} {row.role === 'officer' ? 'assigned' : 'reported'}
+                  </span>
+                </div>
               </div>
-            </div>
-          )}
-        />
-      )}
+            )}
+          />
+        )}
 
-      <ListPagination data={users.data} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+        <ListPagination data={users.data} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+      </PageSections>
 
       <UserDrawer
         open={drawerOpen && Boolean(selected)}

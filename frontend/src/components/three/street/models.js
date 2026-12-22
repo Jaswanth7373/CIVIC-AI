@@ -4,27 +4,36 @@
  * environment, a road that turns damp and glossy at night.
  *
  * Static scenery is merged by material (a handful of draw calls for the whole street); what the story animates
- * (issues, the moving auto, highlights) stays separate. buildCategoryObject(kind) builds the single objects the
- * report flow shows for each category (rendered to images ahead of time, see scripts/three).
+ * (issues, the moving auto, highlights) stays separate. Each auto-rickshaw is four meshes (paint, trim, glass,
+ * headlight). The atmosphere is three more draw calls: the sky dome, the ambient particles (one Points object,
+ * animated entirely on the GPU) and the streetlights' light cones (one instanced mesh). buildCategoryObject(kind)
+ * builds the single objects the report flow shows for each category (rendered to images ahead of time, see
+ * scripts/three).
  */
 import {
   AdditiveBlending,
+  BackSide,
   BoxGeometry,
+  BufferGeometry,
   CatmullRomCurve3,
   CircleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
+  InstancedMesh,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   NormalBlending,
   PlaneGeometry,
+  Points,
   RingGeometry,
+  ShaderMaterial,
   SphereGeometry,
   TorusGeometry,
   TubeGeometry,
@@ -33,6 +42,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Batch, groundAO, transform } from './geometry'
 import { EXTENT, FOOTPATH, FOOTPATH_HEIGHT, GROUND_FLOOR, ISSUES, ROAD, UPPER_FLOOR, getStreet, seeded } from './layout'
+import { CITY_GLOW } from './palette'
 
 const H = FOOTPATH_HEIGHT
 const WHITE_TRIM = '#EFE9DE'
@@ -51,8 +61,8 @@ export function createMaterials() {
     glass: new MeshStandardMaterial({ color: '#3A5260', roughness: 0.08, metalness: 0.55 }),
     lit: new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false }),
     wire: new MeshStandardMaterial({ color: '#151515', roughness: 0.6 }),
-    rubber: new MeshStandardMaterial({ color: '#191919', roughness: 0.8 }),
-    canopy: new MeshStandardMaterial({ color: '#E3B227', roughness: 0.7 }),
+    // auto-rickshaw canopy (yellow) and rubber (black), merged into one vertex-coloured mesh per auto
+    trim: new MeshStandardMaterial({ vertexColors: true, roughness: 0.74, metalness: 0 }),
     puddle: new MeshStandardMaterial({ color: '#3E3A33', roughness: 0.06, metalness: 0.1 }),
   }
 }
@@ -334,33 +344,39 @@ export function buildStreet(materials) {
 
 /* ---- Auto-rickshaw ------------------------------------------------------------------------------------------------- */
 
+const CANOPY_YELLOW = '#E3B227'
+const RUBBER_BLACK = '#191919'
+
 /**
- * A three-wheeled auto-rickshaw (about 2.7 m long), nose towards +x, standing on y = 0.
- * Returns { group, materials } (the group's geometries and its own body material are the caller's to dispose).
+ * A three-wheeled auto-rickshaw (about 2.7 m long), nose towards +x, standing on y = 0: four meshes - the
+ * clear-coated paint, the trim (canopy and rubber, vertex-coloured, `shared.trim`), the windscreen
+ * (`shared.glass`) and the headlight. `castShadow` (default true) is off for the one that drives: it has its own
+ * soft contact shadow, and the shadow map then only changes when the story does.
+ * Returns { group, body, headlight } (the group's geometries and its own body material are the caller's to dispose).
  */
-export function buildAuto(color, shared) {
+export function buildAuto(color, shared, { castShadow = true } = {}) {
   const group = new Group()
   const body = bodyMaterial(color)
-  const add = (geometry, material, position, rotation = [0, 0, 0]) => {
-    const mesh = new Mesh(geometry, material)
-    mesh.position.set(...position)
-    mesh.rotation.set(...rotation)
-    mesh.castShadow = true
-    group.add(mesh)
-    return mesh
-  }
-  add(new RoundedBoxGeometry(2.1, 0.62, 1.34, 3, 0.16), body, [-0.25, 0.72, 0])
-  add(new RoundedBoxGeometry(0.75, 0.95, 0.86, 3, 0.2), body, [1.05, 0.9, 0])
-  add(new RoundedBoxGeometry(2.25, 0.14, 1.44, 2, 0.06), shared.canopy, [-0.12, 2.05, 0])
-  add(new RoundedBoxGeometry(0.1, 0.95, 1.38, 2, 0.04), shared.canopy, [-1.2, 1.55, 0])
-  for (const z of [-0.64, 0.64]) add(new RoundedBoxGeometry(1.0, 0.7, 0.05, 2, 0.02), shared.canopy, [-0.62, 1.6, z])
+  const paint = new Batch()
+  const trim = new Batch()
+  const glass = new Batch()
+  paint.add(new RoundedBoxGeometry(2.1, 0.62, 1.34, 3, 0.16), '#ffffff', transform([-0.25, 0.72, 0]))
+  paint.add(new RoundedBoxGeometry(0.75, 0.95, 0.86, 3, 0.2), '#ffffff', transform([1.05, 0.9, 0]))
+  trim.add(new RoundedBoxGeometry(2.25, 0.14, 1.44, 2, 0.06), CANOPY_YELLOW, transform([-0.12, 2.05, 0]))
+  trim.add(new RoundedBoxGeometry(0.1, 0.95, 1.38, 2, 0.04), CANOPY_YELLOW, transform([-1.2, 1.55, 0]))
+  for (const z of [-0.64, 0.64]) trim.add(new RoundedBoxGeometry(1.0, 0.7, 0.05, 2, 0.02), CANOPY_YELLOW, transform([-0.62, 1.6, z]))
   for (const [x, z] of [[0.8, -0.62], [0.8, 0.62], [-1.15, -0.66], [-1.15, 0.66]]) {
-    add(new CylinderGeometry(0.03, 0.03, 0.95, 6), shared.rubber, [x, 1.55, z])
+    trim.add(new CylinderGeometry(0.03, 0.03, 0.95, 6), RUBBER_BLACK, transform([x, 1.55, z]))
   }
-  add(new BoxGeometry(0.05, 0.72, 1.12), shared.glass, [0.86, 1.62, 0], [0, 0, -0.18])
-  add(new BoxGeometry(1.1, 0.32, 1.18), shared.rubber, [-0.55, 1.15, 0])
+  trim.add(new BoxGeometry(1.1, 0.32, 1.18), RUBBER_BLACK, transform([-0.55, 1.15, 0]))
   for (const [x, z] of [[1.15, 0], [-0.85, -0.66], [-0.85, 0.66]]) {
-    add(new CylinderGeometry(0.3, 0.3, 0.2, 14), shared.rubber, [x, 0.3, z], [Math.PI / 2, 0, 0])
+    trim.add(new CylinderGeometry(0.3, 0.3, 0.2, 14), RUBBER_BLACK, transform([x, 0.3, z], [Math.PI / 2, 0, 0]))
+  }
+  glass.add(new BoxGeometry(0.05, 0.72, 1.12), '#ffffff', transform([0.86, 1.62, 0], [0, 0, -0.18]))
+  for (const [batch, material] of [[paint, body], [trim, shared.trim], [glass, shared.glass]]) {
+    const mesh = new Mesh(batch.build(), material)
+    mesh.castShadow = castShadow
+    group.add(mesh)
   }
   const light = new Mesh(new CircleGeometry(0.11, 12), glowMaterial('#FFF1D6'))
   light.position.set(1.44, 1.0, 0)
@@ -551,6 +567,211 @@ export function buildHighlights({ cone: coneMap, scan: scanMap }) {
 
   return { group, items, pin: { group: pin, material: pinMaterial, dot }, scan: { group: sheet, curtain, band, trace } }
 }
+
+/* ---- Atmosphere ------------------------------------------------------------------------------------------------ */
+
+const LAMP_CONE_COLOR = '#FFC27A'
+
+/**
+ * The sky dome: a sphere that follows the camera, drawn first and behind everything (no depth), in linear HDR
+ * (the post chain tone-maps it with the rest). Elevation gradient from the zenith through a horizon band to the
+ * haze below the horizon the diorama floats in; warmer on the sun's side; a sun (or moon) glow and disc. At night,
+ * stars above the horizon and, far below, the sparse lights of a city with its glow along the horizon. The fog
+ * takes the horizon colour, so the far end of the street melts into it.
+ * Returns { mesh, material, uniforms } (the caller sets the uniforms each frame and disposes geometry and material).
+ */
+export function buildSky() {
+  const uniforms = {
+    uZenith: { value: new Color() },
+    uHorizon: { value: new Color() },
+    uGround: { value: new Color() },
+    uSunColor: { value: new Color() },
+    uSunDir: { value: new Vector3(0, 1, 0) },
+    uSunGlow: { value: 1 },
+    uSunDisc: { value: 1 },
+    uStars: { value: 0 },
+    uCity: { value: 0 },
+    uCityColor: { value: new Color(CITY_GLOW) },
+    uTime: { value: 0 },
+  }
+  const material = new ShaderMaterial({
+    uniforms,
+    side: BackSide,
+    depthWrite: false,
+    depthTest: false,
+    fog: false,
+    toneMapped: false,
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        vDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uZenith;
+      uniform vec3 uHorizon;
+      uniform vec3 uGround;
+      uniform vec3 uSunColor;
+      uniform vec3 uSunDir;
+      uniform float uSunGlow;
+      uniform float uSunDisc;
+      uniform float uStars;
+      uniform float uCity;
+      uniform vec3 uCityColor;
+      uniform float uTime;
+      varying vec3 vDir;
+
+      float hash(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+
+      void main() {
+        vec3 d = normalize(vDir);
+        float e = d.y;
+        vec3 sun = normalize(uSunDir);
+        // warmer and brighter on the sun's side of the sky
+        float side = dot(normalize(vec3(d.x, 0.0, d.z) + 1e-5), normalize(vec3(sun.x, 0.0, sun.z) + 1e-5)) * 0.5 + 0.5;
+        vec3 horizon = mix(uHorizon * 0.82, mix(uHorizon, uSunColor, 0.22), side * side);
+        vec3 sky = mix(horizon, uZenith, pow(smoothstep(0.0, 0.62, e), 0.72));
+        vec3 below = mix(horizon, uGround, smoothstep(0.0, -0.46, e));
+        vec3 col = e >= 0.0 ? sky : below;
+        float s = max(dot(d, sun), 0.0);
+        col += uSunColor * (pow(s, 5.0) * 0.32 + pow(s, 42.0) * 0.55) * uSunGlow;
+        col += uSunColor * smoothstep(0.99935, 0.9997, s) * 4.0 * uSunDisc;
+        if (uStars > 0.001 && e > 0.0) {
+          float h = hash(floor(d * 240.0));
+          float tw = 0.6 + 0.4 * sin(uTime * (1.3 + h * 2.7) + h * 40.0);
+          col += vec3(0.82, 0.88, 1.0) * step(0.9968, h) * smoothstep(0.03, 0.3, e) * tw * uStars;
+        }
+        // a warm glow of the town below the horizon at night (no individual lights: they read as noise)
+        col += uCityColor * 0.07 * uCity * smoothstep(-0.35, 0.0, e) * (1.0 - smoothstep(0.0, 0.12, e));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  })
+  const mesh = new Mesh(new SphereGeometry(1, 48, 24), material)
+  mesh.scale.setScalar(300)
+  mesh.frustumCulled = false
+  mesh.renderOrder = -10
+  return { mesh, material, uniforms }
+}
+
+/**
+ * Ambient life, one Points draw call animated in the vertex shader (the CPU only advances `uTime`): dust motes that
+ * drift and catch the evening light along the street (faint at night), and moths circling the streetlights (night
+ * only). Sizes attenuate with distance like real objects, so a mote close to the lens is a soft out-of-focus disc.
+ * `count` is the tier's share of the particle budget; `setDrawRange` can lower it later without a rebuild.
+ * Returns { points, material, uniforms }.
+ */
+export function buildParticles(count, lamps) {
+  const rand = seeded(313)
+  const positions = new Float32Array(count * 3)
+  const data = new Float32Array(count * 3)
+  const moths = lamps.length ? Math.round(count * 0.24) : 0
+  for (let i = 0; i < count; i += 1) {
+    const moth = i < moths
+    if (moth) {
+      const lamp = lamps[i % lamps.length]
+      positions.set([lamp.x, lamp.y, lamp.z], i * 3)
+    } else {
+      positions.set([EXTENT.minX + 1 + rand() * (EXTENT.maxX - EXTENT.minX - 2), 0.5 + rand() ** 1.6 * 9, -7 + rand() * 15], i * 3)
+    }
+    data.set([rand(), moth ? 1 : 0, 0.6 + rand() * 0.8], i * 3)
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('aData', new Float32BufferAttribute(data, 3))
+  geometry.computeBoundingSphere()
+  const uniforms = {
+    uTime: { value: 0 },
+    uNight: { value: 0 },
+    uScale: { value: 800 },
+    uOpacity: { value: 1 },
+    uDust: { value: new Color('#FFE2B0') },
+    uMoth: { value: new Color('#FFD08A') },
+  }
+  const material = new ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    fog: false,
+    toneMapped: false,
+    vertexShader: /* glsl */ `
+      attribute vec3 aData;
+      uniform float uTime;
+      uniform float uNight;
+      uniform float uScale;
+      uniform vec3 uDust;
+      uniform vec3 uMoth;
+      varying float vAlpha;
+      varying vec3 vColor;
+      void main() {
+        float seed = aData.x;
+        float t = uTime * aData.z;
+        vec3 p = position;
+        float size;
+        if (aData.y < 0.5) {
+          // dust: a lazy drift down the street on the evening air, wrapping at the ends
+          p.x = mod(p.x + 29.0 + t * 0.16 + sin(t * 0.21 + seed * 6.283) * 1.4, 58.0) - 29.0;
+          p.y += sin(t * 0.17 + seed * 12.1) * 0.6;
+          p.z += cos(t * 0.13 + seed * 9.7) * 1.1;
+          vAlpha = (0.5 + 0.5 * sin(t * 1.9 + seed * 40.0)) * mix(0.9, 0.22, uNight);
+          vColor = mix(uDust, uMoth * 0.7, uNight);
+          size = 0.075;
+        } else {
+          // moth: a loose, quick orbit just under its lamp
+          float a = t * (2.2 + seed * 1.6) + seed * 6.283;
+          float r = 0.3 + 0.55 * fract(seed * 7.31);
+          p += vec3(cos(a) * r, sin(a * 1.7 + seed * 3.0) * 0.3 - 0.45, sin(a * 1.23) * r);
+          vAlpha = uNight * (0.55 + 0.45 * sin(t * 11.0 + seed * 20.0));
+          vColor = uMoth * 1.8;
+          size = 0.05;
+        }
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(size * uScale / max(-mv.z, 0.1), 1.0, 26.0);
+        // fade the nearest motes a little so they read as out-of-focus discs, not blobs
+        vAlpha *= smoothstep(0.6, 3.0, -mv.z) * 0.85 + 0.15;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      varying float vAlpha;
+      varying vec3 vColor;
+      void main() {
+        float a = smoothstep(0.5, 0.05, length(gl_PointCoord - 0.5));
+        gl_FragColor = vec4(vColor, a * vAlpha * uOpacity);
+      }
+    `,
+  })
+  const points = new Points(geometry, material)
+  points.frustumCulled = false
+  points.renderOrder = 3
+  return { points, material, uniforms }
+}
+
+/**
+ * Night only: a faint cone of light under each streetlight (one instanced mesh, additive), brightest at the lamp.
+ * `map` is a vertical fade (bright at v = 0). Returns the InstancedMesh (geometry and material are the caller's).
+ */
+export function buildLampCones(lamps, map) {
+  const height = lamps[0]?.y ?? 7
+  // a cylinder flipped upside down: its narrow, bright (v = 0) end sits at the lamp
+  const geometry = new CylinderGeometry(2.6, 0.16, height, 28, 1, true)
+  geometry.rotateX(Math.PI)
+  const material = glowMaterial(LAMP_CONE_COLOR, { opacity: 0, map, side: DoubleSide })
+  const cones = new InstancedMesh(geometry, material, lamps.length)
+  lamps.forEach((lamp, i) => cones.setMatrixAt(i, transform([lamp.x, lamp.y - height / 2 - 0.05, lamp.z + 0.35])))
+  cones.instanceMatrix.needsUpdate = true
+  cones.computeBoundingSphere()
+  cones.renderOrder = 2
+  return cones
+}
+
 
 /** A complaint pin for the dashboard card (sphere on a cone), coloured by priority. */
 export function buildPin(color) {

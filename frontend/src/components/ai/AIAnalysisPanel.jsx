@@ -6,7 +6,9 @@
  *   final_category: CategoryMini, final_category_slug, multimodal_confidence, severity, severity_score,
  *   severity_reason, severity_factors, detected_objects, bounding_boxes, keywords, impacts,
  *   probabilities: {image, text, fused}, modality_weights, location_risk, explanation, needs_review,
- *   model_mode, is_demo, model_version, processing_time_ms, created_at}` | null
+ *   model_mode, is_demo, model_version, processing_time_ms, created_at, analysis_report}` | null
+ *   (analysis_report: review reasons, photo quality, other issues, safety, image checks; see
+ *   backend/apps/complaints/services/analysis_report.py)
  * - imageUrl: the complaint photo; with it the detections are drawn on the image (ImageWithBoxes)
  * - categories: optional CategoryMini list, to name the image / text classes by their category names
  * - compact: decision + severity only (side panels)
@@ -25,7 +27,7 @@
  * severity factors in a short cascade - each bar with a lit tip on its growing edge. Reduced motion: the
  * final values at once.
  */
-import { Brain, MapPinned, ScanSearch, Sparkles, TriangleAlert } from 'lucide-react'
+import { Brain, Camera, MapPinned, ScanSearch, ShieldAlert, Sparkles, TriangleAlert } from 'lucide-react'
 import { useRef } from 'react'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
 import { useInViewOnce } from '@/components/motion/hooks'
@@ -62,9 +64,13 @@ const WEIGHT_SOURCES = [
 
 function Section({ title, icon: Icon, children, className }) {
   return (
-    <section className={cn('border-t border-line pt-4', className)}>
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink">
-        {Icon ? <Icon aria-hidden className="size-4 text-ink-3" /> : null}
+    <section className={cn('border-t border-line pt-5', className)}>
+      <h3 className="mb-3.5 flex items-center gap-2.5 font-display text-[15px] font-semibold tracking-[-0.01em] text-ink">
+        {Icon ? (
+          <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-sunken text-ink-2">
+            <Icon className="size-4" />
+          </span>
+        ) : null}
         {title}
       </h3>
       {children}
@@ -228,6 +234,77 @@ function LocationRisk({ risk }) {
   )
 }
 
+/** What the photo check found: quality, other issues, the two image checks, why the photo alone would not route. */
+function PhotoCheck({ photo, categories }) {
+  const name = (slug) => categoryFromSlug(slug, categories)?.name ?? humanize(slug)
+  const quality = photo.quality_issues ?? []
+  const others = photo.other_issues ?? []
+  const checks = photo.checks
+  const own = photo.review_reasons ?? []
+  return (
+    <div className="grid gap-4 @lg:grid-cols-2">
+      <div>
+        <p className="mb-2 text-xs font-medium text-ink-3">Photo quality</p>
+        {quality.length ? (
+          <ul className="space-y-1 text-sm text-ink-2">
+            {quality.map((issue) => (
+              <li key={issue.code} className="flex items-start gap-2">
+                <Badge tone={issue.level === 'retake' ? 'red' : 'yellow'} size="sm">
+                  {issue.level === 'retake' ? 'Retake' : 'Note'}
+                </Badge>
+                <span>{issue.message || humanize(issue.code)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-2">No quality problems found.</p>
+        )}
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-medium text-ink-3">Also visible in the photo</p>
+        {others.length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {others.map((issue) => (
+              <li key={issue.category} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-inset ring-line">
+                {name(issue.category)}
+                {issue.confidence != null ? <span className="tabular text-ink-3"> {formatPercent(toRatio(issue.confidence))}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-2">No other issue detected.</p>
+        )}
+      </div>
+      {checks ? (
+        <div>
+          <p className="mb-2 text-xs font-medium text-ink-3">Two independent image checks</p>
+          <p className="text-sm text-ink-2">
+            {checks.agrees
+              ? `Text descriptions and labelled example photos both point to ${name(checks.learned_top)}.`
+              : `Labelled example photos point to ${name(checks.learned_top)}, text descriptions to ${name(checks.zero_shot_top)}, so a person should check.`}
+          </p>
+        </div>
+      ) : null}
+      {photo.photos > 1 ? (
+        <div>
+          <p className="mb-2 text-xs font-medium text-ink-3">Photos compared</p>
+          <p className="text-sm text-ink-2">
+            {photo.photos} photos, {photo.photos_consistent ? 'consistent with each other' : 'showing different issues'}.
+          </p>
+        </div>
+      ) : null}
+      {own.length ? (
+        <div className="@lg:col-span-2">
+          <p className="mb-2 text-xs font-medium text-ink-3">Why the photo alone is not enough to route</p>
+          <ul className="list-disc space-y-0.5 pl-5 text-xs text-ink-2">
+            {own.map((reason) => <li key={reason}>{reason}</li>)}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function AIAnalysisPanel({ prediction, imageUrl, categories, compact = false, className }) {
   if (!prediction) {
     return (
@@ -246,6 +323,10 @@ export function AIAnalysisPanel({ prediction, imageUrl, categories, compact = fa
   const imageCategory = categoryFromSlug(prediction.image_category, categories, finalCategory)
   const textCategory = categoryFromSlug(prediction.text_category, categories, finalCategory)
   const agreement = AGREEMENT[modalityAgreement(prediction)]
+  const report = prediction.analysis_report ?? {}
+  const reviewReasons = Array.isArray(report.review_reasons) ? report.review_reasons : []
+  const photo = report.photo ?? null
+  const safety = photo?.safety
   const probabilities = prediction.probabilities ?? {}
   const keywords = (Array.isArray(prediction.keywords) ? prediction.keywords : [])
     .map((keyword) => (typeof keyword === 'string' ? keyword : (keyword?.keyword ?? keyword?.text ?? '')))
@@ -253,26 +334,45 @@ export function AIAnalysisPanel({ prediction, imageUrl, categories, compact = fa
 
   return (
     <div className={cn('@container min-w-0 space-y-4', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="mb-1.5 text-xs font-medium text-ink-3">AI category</p>
-          <CategoryBadge category={finalCategory} size="lg" />
+      {/* The decision: what the AI concluded, how sure it is and why - one quiet well that leads the panel. */}
+      <div className="space-y-4 rounded-xl border border-line bg-surface-2 p-4 dark:bg-white/[0.02]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="eyebrow mb-2">AI category</p>
+            <CategoryBadge category={finalCategory} size="lg" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={agreement.tone} size="sm">
+              {agreement.label}
+            </Badge>
+            <AIModeBadge isDemo={prediction.is_demo} mode={prediction.model_mode} modelVersion={prediction.model_version} size="sm" />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={agreement.tone} size="sm">
-            {agreement.label}
-          </Badge>
-          <AIModeBadge isDemo={prediction.is_demo} mode={prediction.model_mode} modelVersion={prediction.model_version} size="sm" />
-        </div>
+
+        <ConfidenceBar value={prediction.multimodal_confidence} label="Fused confidence" />
+
+        {prediction.explanation ? <p className="text-sm leading-relaxed text-ink-2">{prediction.explanation}</p> : null}
       </div>
-
-      <ConfidenceBar value={prediction.multimodal_confidence} label="Fused confidence" />
-
-      {prediction.explanation ? <p className="text-sm text-ink-2">{prediction.explanation}</p> : null}
 
       {prediction.needs_review ? (
         <Alert tone="warning" icon={TriangleAlert} title="Flagged for manual review">
-          The photo and the description disagree, or the confidence is low, so a person should confirm the category.
+          {reviewReasons.length ? (
+            <>
+              A person should confirm the category because:
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {reviewReasons.map((reason) => <li key={reason}>{reason}</li>)}
+              </ul>
+            </>
+          ) : (
+            'The photo and the description disagree, or the confidence is low, so a person should confirm the category.'
+          )}
+        </Alert>
+      ) : null}
+
+      {safety?.is_emergency ? (
+        <Alert tone="danger" icon={ShieldAlert} title="Possible safety risk">
+          {safety.message || 'The photo may show a hazard. Keep a safe distance until it is inspected.'}
+          {safety.reasons?.length ? <span className="mt-1 block text-xs">Seen: {safety.reasons.join('; ')}.</span> : null}
         </Alert>
       ) : null}
 
@@ -357,6 +457,12 @@ export function AIAnalysisPanel({ prediction, imageUrl, categories, compact = fa
               </div>
             </div>
           </Section>
+
+          {photo ? (
+            <Section title="Photo check" icon={Camera}>
+              <PhotoCheck photo={photo} categories={categories} />
+            </Section>
+          ) : null}
 
           {imageUrl ? (
             <Section title="What the image model saw" icon={ScanSearch}>

@@ -39,6 +39,7 @@ from . import config as vcfg
 from . import postprocessing as post
 from .heuristics import extract_features
 from .preprocessing import bgr_to_pil, letterbox
+from . import adapter as adapter_mod
 from .regions import REGION_MODEL_VERSION, RegionAnalyzer
 from .scene import describe as scene_describe
 
@@ -190,13 +191,17 @@ class CLIPZeroShotModel:
     @property
     def version(self) -> str:
         if self.regional:
-            return f"{REGION_MODEL_VERSION}:{ai_config.CLIP_MODEL}"
+            learned = "+" + adapter_mod.ADAPTER_VERSION if adapter_mod.load() is not None else ""
+            return f"{REGION_MODEL_VERSION}{learned}:{ai_config.CLIP_MODEL}"
         return f"clip-zero-shot:{ai_config.CLIP_MODEL}"
 
     @property
     def technique(self) -> str:
         if self.regional:
-            return f"CLIP region analysis ({ai_config.CLIP_MODEL}, full photo + 9 tiles, defect vs intact prompts)"
+            learned = (", plus a few-shot adapter learned from labelled photos"
+                       if adapter_mod.load() is not None else "")
+            return (f"CLIP region analysis ({ai_config.CLIP_MODEL}, full photo + 9 tiles, defect vs intact prompts"
+                    f"{learned})")
         return f"CLIP zero-shot classification ({ai_config.CLIP_MODEL})"
 
     @property
@@ -268,6 +273,7 @@ class CLIPZeroShotModel:
             "context_scores": result["context_scores"],
             "crops": result["crops"],
             "tta": result["tta"],
+            "adapter": result.get("adapter"),
         }
 
     def predict_whole(self, img: np.ndarray, *, categories=None) -> dict:

@@ -2,7 +2,8 @@ import { AnimatePresence, m as motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { DURATION, EASE, SPRING } from '@/components/motion/tokens'
+import { usePrefersReducedMotion } from '@/components/motion/hooks'
+import { DURATION, EASE } from '@/components/motion/tokens'
 import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { IconButton } from './IconButton'
@@ -11,6 +12,8 @@ import { SheetHandle } from './SheetHandle'
 import { useSheetDrag } from './useSheetDrag'
 
 const SIZES = { sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl: 'sm:max-w-4xl' }
+/** Reduced motion: the dialog and its backdrop appear and go at once. */
+const INSTANT = Object.freeze({ duration: 0 })
 
 /**
  * Accessible dialog.
@@ -21,8 +24,9 @@ const SIZES = { sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl: 's
  * - Phones (below 640px): a bottom sheet - it slides up from the bottom edge, has a drag handle, and can be
  *   swiped down to close (from the handle or the header; the body scrolls normally). The page behind brightens
  *   as it is pulled away. Its last row clears the iPhone home indicator (safe-area inset).
- * - Larger screens: a centred dialog that rises and settles on a spring while the page behind dims and softly
- *   blurs. Exits are short and accelerate away. Reduced motion: it simply appears.
+ * - Larger screens: a centred dialog that grows from 96% while rising 16px and settles (320 ms expo-out) as the
+ *   page behind dims and softly blurs. Exits are shorter and accelerate away. Reduced motion: it appears and goes
+ *   at once, backdrop included.
  *
  * @param {object} props
  * @param {boolean} props.open
@@ -57,6 +61,7 @@ export function Modal({
 
   const roomy = useMediaQuery(BREAKPOINTS.sm)
   const sheet = !roomy
+  const reduced = usePrefersReducedMotion()
   useModalLayer({ open, onClose, containerRef: panelRef, initialFocusRef })
   const { panelProps, handleProps, dim } = useSheetDrag({
     enabled: sheet && typeof onClose === 'function',
@@ -76,11 +81,11 @@ export function Modal({
           <motion.div
             aria-hidden
             className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: DURATION.base, ease: EASE.standard } }}
-            exit={{ opacity: 0, transition: { duration: DURATION.base, ease: EASE.exit } }}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1, transition: reduced ? INSTANT : { duration: DURATION.base, ease: EASE.expo } }}
+            exit={{ opacity: 0, transition: reduced ? INSTANT : { duration: DURATION.base, ease: EASE.exit } }}
           >
-            <motion.div className="absolute inset-0 bg-overlay backdrop-blur-[3px]" style={{ opacity: dim }} />
+            <motion.div className="absolute inset-0 bg-overlay backdrop-blur-[4px]" style={{ opacity: dim }} />
           </motion.div>
           <div
             className="absolute inset-0 flex items-end justify-center overflow-y-auto sm:items-center sm:p-6"
@@ -105,17 +110,21 @@ export function Modal({
                 SIZES[size] ?? SIZES.md,
                 className,
               )}
-              initial={roomy ? { opacity: 0, y: 18, scale: 0.96 } : { opacity: 1, y: '100%' }}
+              initial={reduced ? false : roomy ? { opacity: 0, y: 16, scale: 0.96 } : { opacity: 1, y: '100%' }}
               animate={{
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                transition: { ...SPRING.panel, opacity: { duration: DURATION.base, ease: EASE.standard } },
+                transition: reduced
+                  ? INSTANT
+                  : { duration: DURATION.base, ease: EASE.expo, opacity: { duration: DURATION.fast, ease: EASE.expo } },
               }}
               exit={
-                roomy
-                  ? { opacity: 0, y: 8, scale: 0.98, transition: { duration: DURATION.fast, ease: EASE.exit } }
-                  : { y: '100%', transition: { duration: DURATION.base, ease: EASE.exit } }
+                reduced
+                  ? { opacity: 0, transition: INSTANT }
+                  : roomy
+                    ? { opacity: 0, y: 8, scale: 0.98, transition: { duration: DURATION.fast, ease: EASE.exit } }
+                    : { y: '100%', transition: { duration: DURATION.base, ease: EASE.exit } }
               }
               {...panelProps}
             >

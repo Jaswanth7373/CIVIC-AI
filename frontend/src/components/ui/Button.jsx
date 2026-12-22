@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { cn } from '@/utils/cn'
 import { renderIcon } from '@/utils/icons'
-import { BUTTON_BASE, BUTTON_ICON_SIZES, BUTTON_SIZES, BUTTON_VARIANTS } from './buttonStyles'
+import { BUTTON_BASE, BUTTON_ICON_SIZES, BUTTON_SIZES, BUTTON_TRAILING_ICON, BUTTON_VARIANTS } from './buttonStyles'
 import { Spinner } from './Spinner'
 
 /**
@@ -45,7 +45,7 @@ export function Button({
     <>
       {loading ? <Spinner size={size === 'sm' ? 'sm' : 'md'} decorative /> : renderIcon(leftIcon, { className: iconClass })}
       {children}
-      {!loading && renderIcon(rightIcon, { className: iconClass })}
+      {!loading && renderIcon(rightIcon, { className: cn(iconClass, BUTTON_TRAILING_ICON) })}
     </>
   )
   const inactive = disabled || loading

@@ -90,6 +90,10 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | PATCH | /api/officers/{id}/ | AD | Partial update. |
 | DELETE | /api/officers/{id}/ | AD | Deactivate the account (history is kept); reports the open complaints that still need reassignment. |
 | GET | /api/officers/{id}/workload/ | O/AD | `{active, capacity, utilization (0..1, clamped), overloaded (active > capacity), critical, by_status, complaints: [ComplaintList]}`; officers can read only their own workload. |
+| GET | /api/officers/me/location/ | O | `{sharing, location}`: the signed-in officer's last shared position `{latitude, longitude, accuracy_m, heading, updated_at}` (stored rounded to 4 decimals, about 11 m), or `null` once older than `OFFICER_LOCATION_TTL_MINUTES`. |
+| PUT | /api/officers/me/location/ | O | Share the current position (`latitude, longitude`, optional `accuracy_m, heading`); used by the officer job map while sharing is switched on. |
+| DELETE | /api/officers/me/location/ | O | Stop sharing: removes the stored position. |
+| GET | /api/officers/locations/ | AD | Active officers who shared a position within `OFFICER_LOCATION_TTL_MINUTES` (default 15): `[{officer_id, name, department, latitude, longitude, accuracy_m, heading, updated_at, active_jobs}]`. |
 
 ## Departments, categories and routing (non-paginated)
 
@@ -105,6 +109,10 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | PUT | /api/departments/routing/ | AD | `{mappings: [{category, department, secondary_department}]}` → the updated table. |
 | GET | /api/jurisdictions/ | A | Active ward / zone boundaries `[{id, name, code, kind, bbox, routes: [{category, department}]}]`; `?geometry=1` adds the GeoJSON geometry. Imported with `manage.py import_jurisdictions file.geojson`; per-ward routing overrides are edited in Django admin. |
 | GET | /api/jurisdictions/lookup/ | A | `?lat=&lng=` → the smallest jurisdiction containing the point, or `null`. |
+| POST | /api/jurisdictions/ | AD | Create a ward / zone `{name, code, kind, is_active, geometry (GeoJSON Polygon or MultiPolygon)}`; the bbox is computed. Used by Settings → Wards. |
+| GET | /api/jurisdictions/{id}/ | A | One jurisdiction with its geometry. |
+| PATCH | /api/jurisdictions/{id}/ | AD | Edit name, code, kind, active flag or geometry. |
+| DELETE | /api/jurisdictions/{id}/ | AD | Delete a ward / zone (204); complaints tagged with it keep everything else, their jurisdiction link is cleared. |
 | GET | /api/categories/ | P | CategoryOut list (keywords, vision labels, base severity, safety weight, SLA); `?include_inactive=true`. |
 | POST | /api/categories/ | AD | Create a category (slug derived from the name when missing); the AI engines use it immediately. |
 | GET | /api/categories/{id}/ | P | One category. |
@@ -117,6 +125,7 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | GET | /api/complaints/ | A | ComplaintList scoped by role (citizen: own; officer: assigned, `?scope=department`; admin: all); filters `status, category, severity, priority_level, department, assigned_officer, citizen, date_from, date_to, is_overdue, has_duplicates, needs_review, unassigned, routing, is_emergency, jurisdiction, escalated, search, ordering` (`routing=triage`: the admin triage queue of complaints the confidence gate held back; `unassigned=true`: open complaints no officer is assigned to; `false`: every other complaint). |
+| GET | /api/complaints/geo/ | A | Compact map rows for the visible area, role-scoped like the list: `?bbox=west,south,east,north` (required for large sets), the list filters, `ids=` for live batches; newest first, `{fields, rows, categories, count, truncated}`, one array per complaint in `fields` order (`id, lat, lng, category, priority, severity, status, emergency, created, jurisdiction, overdue, department, officer`); at most 20 000 rows. |
 | POST | /api/complaints/ | C | Multipart submission (`description`, `image?`, `images?` (up to 4 more photos), `latitude`, `longitude`, address fields, `category` hint, `title`, `incident_at`, `ai_suggested_category?`, `linked_categories?` (up to 3, one linked complaint each, shared `group_id`), `client_request_id?`) → 201 ComplaintDetail + `analysis {steps, summary}`; an `Idempotency-Key` header or `client_request_id` already used by the same citizen returns 200 with the original complaint and `Idempotent-Replay: true`. Stored photos are redacted (faces / plates blurred, EXIF removed). The confidence gate holds low-confidence results for admin triage; emergencies are forced to critical priority; runs the whole AI pipeline (classification, severity, priority, duplicates, routing, auto-assignment, notifications). Throttles `complaint_burst`, `complaint_daily`. |
 | GET | /api/complaints/map/ | A | Non-paginated map pins (newest 3000), same scope and filters as the list. |
 | GET | /api/complaints/{id}/ | A | ComplaintDetail (object-scoped; citizens see public timeline events only; `allowed_actions` drives the UI). |
@@ -165,6 +174,25 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | PUT | /api/ai/config/ | AD | Validated update (weights sum to 100, thresholds ordered), audit-logged; `?recalculate=true` recalculates the priority of open complaints. |
 | PATCH | /api/ai/config/ | AD | Partial update (same validation as PUT). |
 
+## Vision Intelligence Engine V2 (`/api/vision/`, docs/VISION_V2.md)
+
+Officers see their own analyses and those of complaints in their scope; administrators see all. Analyses run as a
+background job (`vision.analyze`); poll the detail until `status` is `done` or `failed`. Nothing here changes a
+complaint's category, severity, priority or department: the report only suggests them.
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| GET | /api/vision/analyses/ | O/AD | Analysis history (newest first); filters `complaint`, `status`, `domain`, `needs_review`, `review_status`. |
+| POST | /api/vision/analyses/ | O/AD | Multipart `{image?, complaint?, domains? (comma list of domain keys), ground_truth? (JSON list of {key, box[, polygon]})}`, image or complaint photo required → 202 queued analysis; 503 when the engine's weights are not installed. |
+| GET | /api/vision/analyses/{id}/ | O/AD | Full report: objects (`id`, `key`, `label`, `confidence`, `cross_check`, `status` high/review/unidentified, `reasons`, `box`, `polygon`, `area_ratio`, `parent`, human review fields), domains, damage, quality, severity suggestion, interpretation, models, timings, `panel_names`. |
+| DELETE | /api/vision/analyses/{id}/ | AD | Deletes the analysis and its stored panels. |
+| GET | /api/vision/analyses/{id}/panels/{name}/ | O/AD | Rendered panel image: `original`, `boxes`, `segmentation`, `damage`, `ground_truth` (only when ground truth was given). |
+| GET | /api/vision/analyses/{id}/export/ | O/AD | `?file=json` (default) or `?file=csv` → the report as a download (CSV cells are protected against formula injection). |
+| POST | /api/vision/analyses/{id}/review/ | O/AD | Human verification of a finished analysis (409 otherwise): `{review_status?: pending|verified|corrected|rejected, note?, objects?: [{object_id, status: confirmed|rejected|relabelled|"" (clear), key? (required for relabelled)}]}` → the updated analysis. |
+| POST | /api/vision/analyses/{id}/retry/ | O/AD | Re-queue a failed analysis (409 unless it failed). |
+| GET | /api/vision/models/ | O/AD | `{available, reason, engine, models, thresholds, ..., domains (taxonomy summary), evaluation (latest evaluate.py summary or null)}`; never loads the models. |
+| GET | /api/vision/stats/ | O/AD | Counts per status, review state and primary domain; objects per domain; open reviews; urgent-inspection count; `review_agreement` per verification status (reviewed, confirmed, precision = confirmed ÷ reviewed, null when nothing reviewed). |
+
 ## System and reference data
 
 | Method | Path | Permission | Description |
@@ -185,6 +213,9 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | PATCH | /api/contact/{id}/ | AD | `{is_resolved}`. |
 | GET | /api/geo/reverse/ | P | `?lat=&lng=` → `{address, area, city, pincode, display_name, source}` (Nominatim proxy, 24 h cache, graceful fallback). |
 | GET | /api/geo/search/ | P | `?q=` → `[{display_name, latitude, longitude, address, area, city, pincode}]`. |
+| GET | /api/geo/suggest/ | P | Map search autocomplete: `?q=&lat=&lng=` (results biased near the viewport) → `{complaints, areas, landmarks, places, places_source}`, at most 5 of each; complaints only for signed-in users, scoped by role. Throttled by `THROTTLE_GEO`. |
+| GET | /api/geo/route/ | A | Directions `?from=lat,lng&to=lat,lng&profile=driving|walking|cycling` → `{distance_m, duration_s, geometry (GeoJSON LineString), legs, steps: [{instruction, distance_m, duration_s, maneuver, modifier, location}], source}`; OSRM (default) or OpenRouteService (`ROUTING_PROVIDER`). Throttled by `THROTTLE_ROUTING`. |
+| POST | /api/geo/trip/ | O/AD | Multi-stop route `{start: {lat, lng}, stops: [{id, lat, lng}], profile}` → `{order: [stop ids], route, straight_line_m}` (nearest neighbour + 2-opt); at most 12 stops. |
 | GET | /api/audit-logs/ | AD | Audit trail; filters `action`, `entity_type`, `actor`, `date_from`, `date_to`, `search`. |
 | GET | /api/audit-logs/{id}/ | AD | One audit entry. |
 | GET | /api/audit-logs/verify/ | AD | Recompute the tamper-evident hash chain: `{"ok", "checked", "broken_at", "reason", "head_matches"}`. |

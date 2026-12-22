@@ -23,12 +23,12 @@
  * - "Use my location" uses useGeolocation (high accuracy with a low-accuracy retry) and draws the reported
  *   accuracy as a circle; the map flies to the fix (or jumps there when the user prefers reduced motion).
  * - Keyboard users can pan the map with the arrow keys and press "Pin map centre" to place the pin.
- * Search UI and buttons sit outside the Leaflet container, so typing or tapping them never moves the pin.
+ * - Long press (or right click) on the map places the pin too, like a tap.
+ * Search UI and buttons sit outside the map, so typing or tapping them never moves the pin.
  */
 import { useReducedMotion } from 'framer-motion'
 import { Crosshair, LocateFixed, MapPin, Search, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Circle, Marker, useMap, useMapEvents } from 'react-leaflet'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { FIELD_BASE, FIELD_INVALID } from '@/components/ui/fieldStyles'
@@ -39,11 +39,14 @@ import { systemService } from '@/services/systemService'
 import { cn } from '@/utils/cn'
 import { getErrorMessage, isCancelError } from '@/utils/errors'
 import { BaseMap } from './BaseMap'
-import { isValidLatLng, round6 } from './leaflet'
-import { complaintPinIcon } from './mapIcons'
+import { MapCircle } from './CircleLayer'
+import { isValidLatLng, round6 } from './engine'
+import { useMapContext } from './mapContext'
+import { Marker } from './Marker'
+import { PinGlyph } from './PinGlyph'
 
 const PICKER_COLOR = '#0b6e4f'
-const ACCURACY_STYLE = { color: '#1f5fad', weight: 1, opacity: 0.6, fillColor: '#1f5fad', fillOpacity: 0.08 }
+const ACCURACY_COLOR = '#1f5fad'
 const MIN_QUERY = 3
 /** The first pin placed by hand at city zoom (below this level) zooms the map in on it... */
 const PRECISE_ZOOM_BELOW = 15
@@ -204,15 +207,10 @@ function PlaceSearch({ onPick, placeholder, disabled }) {
   )
 }
 
-/** Inside the map: click to place, the draggable pin, the GPS accuracy circle and view updates. */
+/** Inside the map: the draggable pin, the GPS accuracy circle and view updates (clicks come through BaseMap). */
 function MapInteractions({ position, disabled, accuracy, viewRequestRef, onPick }) {
-  const map = useMap()
+  const { map } = useMapContext()
   const reducedMotion = useReducedMotion()
-  useMapEvents({
-    click(event) {
-      if (!disabled) onPick(event.latlng)
-    },
-  })
 
   const lat = position?.lat
   const lng = position?.lng
@@ -222,32 +220,37 @@ function MapInteractions({ position, disabled, accuracy, viewRequestRef, onPick 
     viewRequestRef.current = null
     if (requestedZoom) {
       const zoom = Math.max(requestedZoom, map.getZoom())
-      if (reducedMotion) map.setView([lat, lng], zoom)
-      else map.flyTo([lat, lng], zoom, { duration: 0.8 })
-    } else if (!map.getBounds().pad(-0.05).contains([lat, lng])) {
-      map.setView([lat, lng], Math.max(map.getZoom(), 15))
+      if (reducedMotion) map.jumpTo({ center: [lng, lat], zoom })
+      else map.flyTo({ center: [lng, lat], zoom, duration: 800 })
+      return
+    }
+    const { width, height } = map.getContainer().getBoundingClientRect()
+    const point = map.project([lng, lat])
+    const margin = Math.min(width, height) * 0.05
+    if (point.x < margin || point.y < margin || point.x > width - margin || point.y > height - margin) {
+      map.jumpTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 15) })
     }
   }, [map, lat, lng, viewRequestRef, reducedMotion])
 
   const markerPosition = useMemo(() => (lat == null || lng == null ? null : [lat, lng]), [lat, lng])
-  const markerHandlers = useMemo(() => ({ dragend: (event) => onPick(event.target.getLatLng()) }), [onPick])
   const accuracyCenter = useMemo(() => (accuracy ? [accuracy.lat, accuracy.lng] : null), [accuracy])
 
   return (
     <>
       {accuracyCenter && accuracy.accuracy > 0 ? (
-        <Circle center={accuracyCenter} radius={accuracy.accuracy} pathOptions={ACCURACY_STYLE} interactive={false} />
+        <MapCircle id="picker-accuracy" center={accuracyCenter} radius={accuracy.accuracy} color={ACCURACY_COLOR} fillOpacity={0.08} weight={1} />
       ) : null}
       {markerPosition ? (
         <Marker
           position={markerPosition}
-          icon={complaintPinIcon({ color: PICKER_COLOR, size: 'lg' })}
           draggable={!disabled}
-          keyboard={false}
-          autoPan
+          onDragEnd={onPick}
           title={disabled ? 'Issue location' : 'Drag to adjust the location'}
-          eventHandlers={markerHandlers}
-        />
+          className={disabled ? undefined : 'cursor-grab active:cursor-grabbing'}
+          zIndex={3}
+        >
+          <PinGlyph color={PICKER_COLOR} size="lg" />
+        </Marker>
       ) : null}
     </>
   )
@@ -366,6 +369,10 @@ export function LocationPicker({
         center={initialView?.center}
         zoom={initialView?.zoom}
         mapRef={mapRef}
+        screen="picker"
+        controls={['zoom', 'layers', 'scale']}
+        onClick={disabled ? undefined : handleMapPick}
+        onLongPress={disabled ? undefined : handleMapPick}
         label={`${label} map. Click the map to place the pin.`}
         className={cn(error && FIELD_INVALID)}
       >
@@ -384,7 +391,7 @@ export function LocationPicker({
             <p className="flex items-center gap-1.5 font-semibold text-ink-2 tabular">
               <MapPin aria-hidden className="size-3.5 shrink-0 text-primary-ink" />
               {position.lat.toFixed(6)}, {position.lng.toFixed(6)}
-              {accuracy?.accuracy ? <span className="font-normal text-ink-3">(GPS accuracy about {accuracy.accuracy} m)</span> : null}
+              {accuracy?.accuracy ? <span className="font-normal text-ink-3">(accurate to about {Math.round(accuracy.accuracy)} m)</span> : null}
             </p>
           ) : (
             <p className="text-ink-3">Click the map, search for a place, or use your location to place the pin.</p>

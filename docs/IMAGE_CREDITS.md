@@ -13,7 +13,7 @@ CC BY-SA photos (cropped and graded) remain under CC BY-SA.
 | Nanakramguda, Hyderabad - Emerging high-rise skyline with construction cranes and IT corridor towers.jpg (Nanakramguda, Hyderabad, Telangana) | Landing hero | iMahesh | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Nanakramguda,_Hyderabad_-_Emerging_high-rise_skyline_with_construction_cranes_and_IT_corridor_towers.jpg) | 2026-12-19 |
 | AutoRickshaws Hyderabad Street.jpg (Hyderabad, Telangana) | Street scene | thotfulspot | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:AutoRickshaws_Hyderabad_Street.jpg) | 2026-12-19 |
 | Auto rickshaw at Hyderabad.jpg (Hyderabad, Telangana) | Transport | Wasiul Bahar | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Auto_rickshaw_at_Hyderabad.jpg) | 2026-12-19 |
-| Driving through potholes.jpg (India) | Roads and potholes | KEmel49 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Driving_through_potholes.jpg) | 2026-12-19 |
+| Driving through potholes.jpg (India) | Roads and potholes; landing "What the AI looks at" illustration (the scan, box and labels are a separate HTML layer drawn over the unchanged photo) | KEmel49 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Driving_through_potholes.jpg) | 2026-12-19 |
 | Transformer MBTRoad,Ranipet.jpg (MBT Road, Ranipet, Tamil Nadu) | Electricity | Nkb 21 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Transformer_MBTRoad,Ranipet.jpg) | 2026-12-19 |
 | Dustbins in Bhubaneswar.jpg (Bhubaneswar, Odisha) | Sanitation | Soumendra Kumar Sahoo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dustbins_in_Bhubaneswar.jpg) | 2026-12-19 |
 | Drain yet to build (1).jpg (India) | Drainage | KEmel49 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Drain_yet_to_build_(1).jpg) | 2026-12-19 |
@@ -82,6 +82,14 @@ the category objects in `frontend/public/images/objects/` are renders of those s
 (`frontend/e2e/render-posters.mjs`, then `frontend/scripts/three/build_posters.py`). They are not photographs and
 not AI-generated. See [3D_GUIDE.md](3D_GUIDE.md).
 
+## Vision V2 evaluation and training data
+
+Not shipped in the repository: `scripts/vision_v2/eval_data.py` and `train_domain.py` download them into
+`backend/ml_models/datasets/` (gitignored). All CC BY 4.0, Roboflow Universe exports mirrored on Hugging Face:
+keremberke/pothole-segmentation (Roboflow "pothole-detection-irkz9"), fcakyon/crack-instance-segmentation (Roboflow
+"crack_detection_experiment"), keremberke/garbage-object-detection (Roboflow "garbage-classification-3"). Panels
+rendered from them are kept out of the repository. See [VISION_V2.md](VISION_V2.md).
+
 ## Fonts, icons and map
 
 | Asset | Licence | Package |
@@ -90,8 +98,12 @@ not AI-generated. See [3D_GUIDE.md](3D_GUIDE.md).
 | Noto Sans, including Devanagari (body, Hindi) | SIL Open Font License 1.1 | `@fontsource-variable/noto-sans` |
 | Noto Sans Telugu (Telugu) | SIL Open Font License 1.1 | `@fontsource-variable/noto-sans-telugu` |
 | Lucide icons | ISC | `lucide-react` |
-| Leaflet (map) | BSD 2-Clause | `leaflet` |
+| MapLibre GL JS (map) | BSD 3-Clause | `maplibre-gl` |
+| maplibre-contour (contour lines) | BSD 3-Clause | `maplibre-contour` |
 
 The CivicAI logo mark (`frontend/src/assets/logo-mark.svg`) and the app icons rendered from it were drawn for this
-project. Map tiles come from OpenStreetMap at runtime (data © OpenStreetMap contributors, ODbL), and that attribution
-is shown on every map.
+project. Map tiles are loaded at runtime and their attribution is shown on every map: OpenFreeMap vector tiles (data ©
+OpenStreetMap contributors, ODbL; schema © OpenMapTiles), EOX Sentinel-2 cloudless imagery (© EOX IT Services GmbH,
+contains modified Copernicus Sentinel data, CC BY 4.0) and AWS Terrain Tiles (Open Data on AWS). The nine Layers panel
+thumbnails in `frontend/public/maps/thumbs/` are small renders of those same sources, under the same licences and
+attributions. See [MAPS.md](MAPS.md).

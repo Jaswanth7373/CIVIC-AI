@@ -1,21 +1,32 @@
 /**
- * Landing page (public, "/"). Content diet (redesign phase 5): four parts and the footer.
- * 1. Hero: the 3D Indian street, the title, the subtitle and two calls to action (HeroSection).
- * 2. How CivicAI works: the scroll story, five steps of one sentence each beside the 3D street (HowSection).
- * 3. Trust: three live figures from the database and one call to action (TrustStrip).
- * 4. Try the AI with a photo: the public demo (POST /api/ai/demo/, nothing stored), opened on request.
- * The detail that used to fill eight more sections lives on /how-it-works.
+ * Landing page (public, "/"): a cinematic scroll in eight beats, then the site footer (PublicLayout).
+ * 0. Hero: the live 3D street, the giant wordmark, the subtitle and the calls to action (HeroSection).
+ * 1. Manifesto: a night band, one statement lit word by word (ManifestoBand).
+ * 2. How CivicAI works: the pinned 3D story in five chapters (HowSection).
+ * 3. What the AI looks at: an illustrated scan of a sample photo, and the real demo on request (AiLensSection).
+ * 4. Three desks: citizen, officer and administrator, side by side as the page scrolls (DesksSection).
+ * 5. Live numbers from the database (NumbersSection) - nothing when the request fails.
+ * 6. The departments a report can reach, in an endless row (DepartmentsMarquee) - nothing when there are none.
+ * 7. Finale: "Your street. Fixed." over the street at night (FinaleSection).
+ * Try the AI with a photo: the public demo (POST /api/ai/demo/, nothing stored), opened on request.
+ * Phones and reduced motion: nothing is pinned; every beat is an ordinary stacked section.
  */
 import { Suspense, lazy, useState } from 'react'
-import { ScrollProgress } from '@/components/motion/ScrollProgress'
+import { ScrollProgress } from '@/components/motion'
 import { useApi } from '@/hooks/useApi'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { analyticsService } from '@/services/analyticsService'
 import { categoryService } from '@/services/categoryService'
+import { departmentService } from '@/services/departmentService'
 import '@/styles/landing.css'
+import { AiLensSection } from './components/landing/AiLensSection'
+import { DepartmentsMarquee } from './components/landing/DepartmentsMarquee'
+import { DesksSection } from './components/landing/DesksSection'
+import { FinaleSection } from './components/landing/FinaleSection'
 import { HeroSection } from './components/landing/HeroSection'
 import { HowSection } from './components/landing/HowSection'
-import { TrustStrip } from './components/landing/TrustStrip'
+import { ManifestoBand } from './components/landing/ManifestoBand'
+import { NumbersSection } from './components/landing/NumbersSection'
 import { MUTED_TEXT_AA } from './components/contrast'
 
 // The demo dialog (photo upload, AI result view) is not part of the first screen: it loads when the visitor shows
@@ -27,6 +38,7 @@ const TryDemoModal = lazy(loadTryDemo)
 export default function LandingPage() {
   useDocumentTitle('')
   const stats = useApi(() => analyticsService.publicStats(), [])
+  const departments = useApi(() => departmentService.list(), [])
   const [tryOpen, setTryOpen] = useState(false)
   const [tryUsed, setTryUsed] = useState(false)
   // The category list names the demo's results; fetched only once the visitor opens it.
@@ -42,8 +54,13 @@ export default function LandingPage() {
     <div className={MUTED_TEXT_AA}>
       <ScrollProgress />
       <HeroSection onTryOwn={openTry} onTryIntent={loadTryDemo} />
+      <ManifestoBand />
       <HowSection />
-      <TrustStrip stats={stats.data} loading={stats.loading} error={stats.error} />
+      <AiLensSection onTry={openTry} onTryIntent={loadTryDemo} />
+      <DesksSection />
+      <NumbersSection stats={stats.data} loading={stats.loading} error={stats.error} />
+      <DepartmentsMarquee departments={departments.error ? null : departments.data} />
+      <FinaleSection onTry={openTry} onTryIntent={loadTryDemo} />
       {tryUsed ? (
         <Suspense fallback={null}>
           <TryDemoModal open={tryOpen} onClose={() => setTryOpen(false)} categories={categories.data ?? null} />

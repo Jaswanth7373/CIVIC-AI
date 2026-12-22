@@ -1,5 +1,5 @@
 /**
- * ComplaintsMapPanel - the map view of the admin complaint list (lazy-loaded, so Leaflet is only downloaded
+ * ComplaintsMapPanel - the map view of the admin complaint list (lazy-loaded, so MapLibre is only downloaded
  * when an administrator switches to the map).
  *
  * Props:

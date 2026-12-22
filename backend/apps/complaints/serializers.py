@@ -460,7 +460,7 @@ class AIPredictionSerializer(serializers.ModelSerializer):
             "final_category_slug", "multimodal_confidence", "severity", "severity_score", "severity_reason",
             "severity_factors", "detected_objects", "bounding_boxes", "keywords", "impacts", "probabilities",
             "modality_weights", "location_risk", "explanation", "needs_review", "model_mode", "is_demo",
-            "model_version", "processing_time_ms", "created_at",
+            "model_version", "processing_time_ms", "created_at", "analysis_report",
         )
         read_only_fields = fields
 

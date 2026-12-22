@@ -4,7 +4,7 @@
  * POST /officers/ (create: user with role officer + OfficerProfile in one transaction; password required) or
  * PATCH /officers/{id}/ (edit; an empty password keeps the current one). The base location feeds the
  * recommendation engine's proximity score (exp(-distance / 5 km)), so it is picked on a map (LocationPicker:
- * search, GPS, click or drag). Lazy-loaded by the page because the map pulls in Leaflet.
+ * search, GPS, click or drag). Lazy-loaded by the page because the map pulls in MapLibre.
  *
  * Props: open, onClose, officer (OfficerOut | null for a new officer), departments (DepartmentOut[]), onSaved(officer)
  */

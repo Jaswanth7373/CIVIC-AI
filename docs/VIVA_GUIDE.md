@@ -71,7 +71,7 @@ flowchart LR
         O[Officer]
         A[Administrator]
     end
-    SPA["React 19 SPA / PWA<br/>Vite, Tailwind, Leaflet, Recharts"]
+    SPA["React 19 SPA / PWA<br/>Vite, Tailwind, MapLibre, Recharts"]
     API["Django 5.2 + DRF API<br/>10 apps, JWT, role permissions"]
     AI["AI engine (backend/ai)<br/>vision, NLP, fusion, severity, priority,<br/>duplicates, geospatial, verification"]
     DB[("MySQL 8<br/>database civicai")]
@@ -180,7 +180,7 @@ Django gives the ORM with migrations for MySQL, authentication with salted PBKDF
 security defaults; DRF adds serializers, permission classes, throttling and pagination, which this project uses on
 every endpoint. Because the backend is Python, the API calls the AI engine (OpenCV, scikit-learn, PyTorch models)
 in-process, without a second service in another language. React suits the interactive screens: the four-step report
-wizard, Leaflet maps with clustering, Recharts dashboards and live tracking. Keeping the SPA and the API separate lets
+wizard, MapLibre maps with clustering, Recharts dashboards and live tracking. Keeping the SPA and the API separate lets
 them deploy independently (Vercel and Render) and keeps the API stateless with JWT. Flask or FastAPI would have needed
 the ORM, migrations, auth and admin assembled by hand.
 

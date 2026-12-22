@@ -1,155 +1,184 @@
 /**
- * "How CivicAI Works" - a pinned scroll story in five chapters (storyChapters.js), one sentence each, while the
- * 3D street beside them follows along: a citizen's pin drops onto the street, the AI scan crosses it, issues
- * rise as priority columns, the right department is lit, and the fixed issues turn green. The reader's scroll
- * drives the scene (no timers). The full pipeline is on /how-it-works ("Learn more").
+ * Beat 2 - "How CivicAI Works": the scroll story in five chapters (storyChapters.js), told by the 3D street.
  *
- * Layout
- * - Large screens and landscape phones: the chapters on the left, the scene pinned on the right (sticky). The
- *   track runs on past the last chapter, so the scene stays pinned until chapter 5 has been read, then fades.
- * - Phones and tablets: the scene is a band pinned under the header; the chapters scroll beneath it.
+ * - Pinned (from 768px, without reduced motion): the street fills the window edge to edge and one scroll value
+ *   drives it - the citizen's pin drops, the AI scan sweeps, the priority columns rise, the beams reach their
+ *   departments and the street is fixed, with one camera shot per chapter. A glass card per chapter cross-fades
+ *   on the left, and a numbered rail on the right fills as the story advances.
+ * - Not pinned (phones, reduced motion, the pre-rendered first paint): the five chapters are stacked, each with the
+ *   still of its moment of the story. Nothing moves; everything reads.
  *
- * One passive scroll listener measures the five chapters against a reading line once per frame and writes
- * MotionValues (stage progress, the outro fade) - React only re-renders when the chapter changes.
+ * Scroll never re-renders React: the pin progress is a MotionValue read by the scene's render loop and by the
+ * cards' styles; React only re-renders when the chapter changes.
  *
- * Props: categories (CategoryOut[] | null) - real category and department names for the scene's signs.
+ * Contract: `#how-civicai-works`, the heading "How CivicAI Works", a "Learn more" link to /how-it-works and an `ol`
+ * of five `li`, each labelled by `how-chapter-<key>`.
  */
-import { m as motion, motionValue } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { m as motion, useMotionValueEvent, useTransform } from 'framer-motion'
+import { useState } from 'react'
+import { PinnedScene, usePinProgress, usePinState } from '@/components/motion'
+import { StreetPoster } from '@/components/three'
 import { Button } from '@/components/ui/Button'
-import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { Container } from '../Section'
 import { LandingHeading } from './LandingSection'
 import { STORY_CHAPTERS } from './storyChapters'
 import { StoryScene } from './StoryScene'
 
-const clamp01 = (value) => Math.min(1, Math.max(0, value))
-/** A stage plays over the first 80% of its chapter and holds its final state for the rest. */
-const STAGE_SPAN = 0.8
-/**
- * Side by side (large screens, landscape phones): once the last chapter has been read (its end passes the reading
- * line), the pinned scene fades out over this share of the window height of scrolling. The list's bottom padding
- * (62svh) keeps the scene pinned until the fade is over.
- */
-const OUTRO_SPAN = 0.1
-/** Landscape phones: too short for a band over the chapters, so the story uses the side-by-side layout. */
-const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 32rem) and (max-width: 63.98rem)'
+const COUNT = STORY_CHAPTERS.length
+/** The story's position runs a little behind the pin: a short lead-in and a held ending. */
+const LEAD_IN = 0.03
+const HOLD_END = 0.06
+const toStory = (p) => Math.min(1, Math.max(0, (p - LEAD_IN) / (1 - LEAD_IN - HOLD_END)))
+/** Cards cross-fade over this share of the story at each chapter boundary. */
+const FADE = 0.025
 
-/**
- * Where the reader's eye is, in px from the top of the window: the middle of the window when the scene is beside
- * the chapters, and on phones a third of the way down the space left under the pinned scene band.
- */
-function readingLine(sideBySide, rem) {
-  const height = window.innerHeight
-  if (sideBySide) return height * 0.5
-  const header = 4 * rem // --public-header-h
-  const band = Math.min(height * 0.38, 22 * rem) // the pinned band: min(38svh, 22rem)
-  return header + band + (height - header - band) * 0.32
+function chapterWindow(index) {
+  const start = index / COUNT
+  const end = (index + 1) / COUNT
+  // the outgoing card is gone before the next one comes in: two texts never overlap
+  const fadeIn = index === 0 ? [-1, -0.5] : [start + 0.004, start + FADE]
+  const fadeOut = index === COUNT - 1 ? [2, 2.5] : [end - FADE, end - 0.004]
+  return [fadeIn[0], fadeIn[1], fadeOut[0], fadeOut[1]]
 }
 
-/** Root font size in px (read once per layout change, never per scroll frame). */
-const rootRem = () => parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16
-
-function useStoryScroll(chapterRefs, sideBySide) {
-  const [active, setActive] = useState(0)
-  const [values] = useState(() => ({
-    stage: motionValue(0),
-    chapters: STORY_CHAPTERS.map(() => motionValue(0)),
-    outro: motionValue(1),
-  }))
-  const activeRef = useRef(0)
-
-  useEffect(() => {
-    let frame = 0
-    let rem = rootRem()
-    const measure = () => {
-      frame = 0
-      const line = readingLine(sideBySide, rem)
-      let current = 0
-      let lastBottom = null
-      chapterRefs.current.forEach((node, index) => {
-        if (!node) return
-        const rect = node.getBoundingClientRect()
-        const value = clamp01((line - rect.top) / Math.max(rect.height, 1))
-        values.chapters[index].set(value)
-        if (rect.top <= line) current = index
-        lastBottom = rect.bottom
-      })
-      values.stage.set(clamp01(values.chapters[current].get() / STAGE_SPAN))
-      values.outro.set(
-        sideBySide && lastBottom !== null ? 1 - clamp01((line - lastBottom) / (window.innerHeight * OUTRO_SPAN)) : 1,
-      )
-      if (current !== activeRef.current) {
-        activeRef.current = current
-        setActive(current)
-      }
-    }
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(measure)
-    }
-    const onResize = () => {
-      rem = rootRem()
-      schedule()
-    }
-    measure()
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', onResize)
-    return () => {
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [chapterRefs, sideBySide, values])
-
-  return { active, values }
-}
-
-function Chapter({ chapter, index, active, chapterRef }) {
-  const titleId = `how-chapter-${chapter.key}`
+function ChapterText({ chapter, index, active }) {
   return (
-    // Phones and tablets: sized to the content, from the top (the band above already holds the eye). Large
-    // screens: a tall stop per chapter, centred - except the first, which starts level with the pinned scene.
-    <li
-      ref={chapterRef}
-      aria-labelledby={titleId}
-      className="relative flex min-h-[min(46svh,24rem)] flex-col justify-start pb-10 pt-8 lg:min-h-[min(60svh,36rem)] lg:justify-center lg:py-14 lg:first:justify-start"
-    >
+    <>
       <div className="flex items-baseline gap-4">
-        {/* The "you are here" numeral: marking-700 on concrete (3.8:1), road yellow at night; the others in ink-3
-            (4.8:1 light, well over 3:1 dark - large text needs 3:1; at 70% opacity they measured 2.8:1). */}
         <span
           aria-hidden
           className={cn(
-            'font-display text-[2.75rem] font-black leading-none tracking-tight tabular transition-colors duration-500 ease-standard',
+            'font-display text-[2.75rem] font-black leading-none tracking-tight tabular',
             active ? 'text-marking-700 dark:text-marking-500' : 'text-ink-3',
           )}
         >
           {String(index + 1).padStart(2, '0')}
         </span>
-        <h3 id={titleId} className="display-sm text-ink">
+        <h3 id={`how-chapter-${chapter.key}`} className="display-sm text-ink">
           {chapter.title}
         </h3>
       </div>
-
       <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-2">{chapter.summary}</p>
+    </>
+  )
+}
+
+/** One chapter card over the pinned street: fades and rises in while its chapter plays. */
+function PinnedChapter({ chapter, index, story, active }) {
+  const range = chapterWindow(index)
+  const opacity = useTransform(story, range, [0, 1, 1, 0])
+  const y = useTransform(story, range, [28, 0, 0, -28])
+  return (
+    <motion.li
+      aria-labelledby={`how-chapter-${chapter.key}`}
+      style={{ opacity, y }}
+      className={cn(
+        'story-card glass col-start-1 row-start-1 max-w-[26rem] self-center rounded-3xl p-7 ring-1 ring-line elev-raised lg:p-8',
+        !active && 'pointer-events-none',
+      )}
+    >
+      <p className="eyebrow mb-5">
+        Step {index + 1} of {COUNT}
+      </p>
+      <ChapterText chapter={chapter} index={index} active={active} />
+    </motion.li>
+  )
+}
+
+function RailStep({ index, story, active, chapter }) {
+  const fill = useTransform(story, [index / COUNT, (index + 1) / COUNT], [0, 1])
+  return (
+    <li className="flex items-center gap-3">
+      <span
+        className={cn(
+          'w-6 text-right font-display text-sm font-bold tabular transition-colors duration-300',
+          active ? 'text-white' : 'text-white/55',
+        )}
+      >
+        {String(index + 1).padStart(2, '0')}
+      </span>
+      <span className="relative block h-10 w-[3px] overflow-clip rounded-full bg-white/25">
+        <motion.span className="absolute inset-0 block origin-top rounded-full bg-marking-500" style={{ scaleY: fill }} />
+      </span>
+      <span className={cn('hidden text-sm font-semibold transition-opacity duration-300 xl:block', active ? 'text-white opacity-100' : 'text-white/0 opacity-0')}>
+        {chapter.title}
+      </span>
     </li>
   )
 }
 
-export function HowSection({ categories = null }) {
-  const desktop = useMediaQuery(BREAKPOINTS.lg)
-  const shortLandscape = useMediaQuery(SHORT_LANDSCAPE)
-  const chapterRefs = useRef([])
-  const { active, values } = useStoryScroll(chapterRefs, desktop || shortLandscape)
+function PinnedStory() {
+  const progress = usePinProgress()
+  const story = useTransform(progress, toStory)
+  const [active, setActive] = useState(0)
+  useMotionValueEvent(story, 'change', (value) => {
+    const next = Math.min(COUNT - 1, Math.max(0, Math.floor(value * COUNT)))
+    if (next !== active) setActive(next)
+  })
 
   return (
+    <div className="relative h-full">
+      <StoryScene
+        chapter={active}
+        position={story}
+        hud={false}
+        rail={false}
+        framing="0.2 0 1.02"
+        sizes="100vw"
+        className="absolute inset-0 bg-sunken"
+      />
+      {/* legibility: a soft shade behind the cards (left) and the rail (right) */}
+      <div aria-hidden className="story-shade pointer-events-none absolute inset-0" />
+
+      <Container className="relative grid h-full items-center">
+        <ol className="grid">
+          {STORY_CHAPTERS.map((chapter, index) => (
+            <PinnedChapter key={chapter.key} chapter={chapter} index={index} story={story} active={index === active} />
+          ))}
+        </ol>
+      </Container>
+
+      <ol aria-hidden className="absolute right-[clamp(1rem,3vw,3rem)] top-1/2 flex -translate-y-1/2 flex-col gap-2">
+        {STORY_CHAPTERS.map((chapter, index) => (
+          <RailStep key={chapter.key} index={index} story={story} active={index === active} chapter={chapter} />
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+function StackedStory() {
+  return (
+    <Container>
+      <ol className="grid gap-12 pb-20 pt-4 sm:gap-16 md:grid-cols-2 md:gap-x-10">
+        {STORY_CHAPTERS.map((chapter, index) => (
+          <li key={chapter.key} aria-labelledby={`how-chapter-${chapter.key}`} className="min-w-0">
+            <div aria-hidden className="relative mb-6 aspect-[16/10] overflow-clip rounded-2xl border border-line-strong/50 bg-sunken elev-raised">
+              <StreetPoster shot={chapter.stage} sizes="(min-width: 768px) 50vw, 100vw" className="absolute inset-0 size-full object-cover" />
+            </div>
+            <ChapterText chapter={chapter} index={index} active={index === 0} />
+          </li>
+        ))}
+      </ol>
+    </Container>
+  )
+}
+
+function StoryBody() {
+  const { pinned } = usePinState()
+  return pinned ? <PinnedStory /> : <StackedStory />
+}
+
+export function HowSection() {
+  return (
     <section id="how-civicai-works" aria-labelledby="how-title" className="relative scroll-mt-16 bg-bg">
-      <Container className="pt-16 sm:pt-20 lg:pt-24">
+      <Container className="pb-10 pt-20 sm:pt-24 lg:pb-14 lg:pt-32">
         <LandingHeading
           id="how-title"
           title="How CivicAI Works"
           lead="Five steps from your phone to a fixed street. Scroll to follow one report."
+          layout="spread"
           actions={
             <Button variant="link" to="/how-it-works">
               Learn more
@@ -157,36 +186,9 @@ export function HowSection({ categories = null }) {
           }
         />
       </Container>
-
-      {/* story-grid / story-panel / story-chapters: the side-by-side layout on landscape phones (landing.css). */}
-      <Container className="story-grid relative mt-10 pb-8 sm:mt-12 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-x-14 lg:pb-24 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] xl:gap-x-20">
-        <motion.div
-          className="story-panel sticky top-[var(--public-header-h)] z-10 -mx-4 h-[min(38svh,22rem)] border-b border-line shadow-[0_14px_24px_-18px_rgb(15_22_23/0.5)] sm:-mx-6 lg:order-2 lg:top-[calc(var(--public-header-h)+1.5rem)] lg:mx-0 lg:mt-14 lg:h-[min(calc(100svh-var(--public-header-h)-3rem),72rem)] lg:self-start lg:border-0 lg:shadow-none"
-          style={{ opacity: values.outro }}
-        >
-          <StoryScene
-            chapter={active}
-            progress={values.stage}
-            chapterProgress={values.chapters}
-            categories={categories}
-            className="lg:rounded-2xl lg:border lg:border-line-strong/50 lg:elev-raised"
-          />
-        </motion.div>
-
-        <ol className="story-chapters lg:order-1 lg:pb-[62svh]">
-          {STORY_CHAPTERS.map((chapter, index) => (
-            <Chapter
-              key={chapter.key}
-              chapter={chapter}
-              index={index}
-              active={index === active}
-              chapterRef={(node) => {
-                chapterRefs.current[index] = node
-              }}
-            />
-          ))}
-        </ol>
-      </Container>
+      <PinnedScene length={6} className="story-pin" stageClassName="story-stage">
+        <StoryBody />
+      </PinnedScene>
     </section>
   )
 }

@@ -110,6 +110,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Log in to CivicAI"
+      eyebrow="Welcome back"
       documentTitle="Log in"
       busy={submitting}
       attempt={attempt}

@@ -1,22 +1,36 @@
+import { useOwnRef } from '@/components/motion/refs'
+import { useSpotlight } from '@/components/motion/spotlight'
 import { cn } from '@/utils/cn'
 import { renderIcon } from '@/utils/icons'
 
-/** Hover raise for clickable cards: lifts 2px onto the "raised" elevation (no lift with reduced motion). */
+/**
+ * Hover depth for clickable cards: the card lifts 2px onto the "raised" elevation, its hairline darkens and a soft
+ * light follows the mouse under the content (`spotlight`, index.css). 320 ms expo-out; a press settles it at
+ * once. No lift with reduced motion, no light on touch screens.
+ */
 const INTERACTIVE =
-  'cursor-pointer transition-[box-shadow,translate] duration-300 ease-standard hover:-translate-y-0.5 ' +
-  'hover:elev-raised active:translate-y-0 motion-reduce:hover:translate-y-0'
+  'spotlight cursor-pointer transition-[translate,box-shadow,border-color] duration-320 ease-expo ' +
+  'hover:-translate-y-0.5 hover:border-line-strong hover:elev-raised active:translate-y-0 active:duration-160 ' +
+  'motion-reduce:hover:translate-y-0'
 
 /**
  * Panel container: `bg-surface`, a 1px hairline and a 20px radius, deliberately flat (elevation "base"): static
  * panels never get a shadow. A card that IS the click target - `interactive`, or automatically when it has
- * `onClick`, `href` or `to` - rises onto the "raised" elevation on hover. Compose with CardHeader / CardBody /
- * CardFooter.
+ * `onClick`, `href` or `to` - rises onto the "raised" elevation on hover, with a cursor spotlight (it uses the
+ * card's ::before, so don't add `before:` classes to an interactive card). Compose with CardHeader / CardBody /
+ * CardFooter. `ref` reaches the element.
  * @param {{as?: import('react').ElementType, interactive?: boolean, className?: string, children?: import('react').ReactNode}} props
  */
-export function Card({ as: Component = 'section', interactive, className, children, ...props }) {
+export function Card({ as: Component = 'section', interactive, className, children, ref: forwardedRef, ...props }) {
   const isInteractive = interactive ?? Boolean(props.onClick || props.href || props.to)
+  const [ref, setRef] = useOwnRef(forwardedRef)
+  useSpotlight(ref, { enabled: isInteractive })
   return (
-    <Component className={cn('min-w-0 rounded-xl border border-line bg-surface', isInteractive && INTERACTIVE, className)} {...props}>
+    <Component
+      ref={setRef}
+      className={cn('min-w-0 rounded-xl border border-line bg-surface', isInteractive && INTERACTIVE, className)}
+      {...props}
+    >
       {children}
     </Component>
   )

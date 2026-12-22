@@ -6,7 +6,7 @@
  *   of complaints, colour = its severity level, the largest three named; next to it the same hotspots as a
  *   ranked list. Choosing a hotspot (a list row, or a column in the 3D view) opens the hotspot map focused on it.
  * - Map view: the same clusters as circles with count badges on the city map (CityPulseMap, loaded lazily only
- *   when the Map view is picked, so the dashboard does not download Leaflet for a view it does not show).
+ *   when the Map view is picked, so the dashboard does not download MapLibre for a view it does not show).
  * - Phones (below md): the ranked list comes first ("List", the default there) and the 3D view is one tap away in
  *   the same switch ("List / 3D / Map"). The list is plain HTML, so a phone does not download or run the 3D
  *   scene until the viewer asks for it.

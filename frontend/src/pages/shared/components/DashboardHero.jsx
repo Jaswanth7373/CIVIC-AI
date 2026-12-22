@@ -5,7 +5,7 @@
  *
  * Props:
  * - title: the h1 (the greeting); `documentTitle` sets the browser tab title
- * - kicker: small line above the title (today's date)
+ * - kicker: small line above the title (today's date), set as the house eyebrow with a time-of-day glyph
  * - description: the live summary sentence
  * - meta: extra row under the description (e.g. the officer's department and zone)
  * - actions: buttons (the next action first)
@@ -13,13 +13,30 @@
  * - loading: the summary is still on its way; its lines are held by skeleton bars so nothing below moves
  * - children: content under the header (the key-number tiles)
  * `beaconColor` and `sceneKey` belonged to the old road scene and are accepted but unused.
+ *
+ * Look: a faint wash of light behind the greeting - golden hour on the paper theme, a green street-light haze at
+ * night (`app-hero-glow`, styles/app.css) - so the first screen feels like a welcome rather than a report. The
+ * text itself never animates in: it is readable at once.
  */
+import { Moon, Sun, Sunrise } from 'lucide-react'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { cn } from '@/utils/cn'
+import '@/styles/app.css'
 
 /** Shared by the summary and its placeholder, so `lh` (the line height) is the same in both. */
-const DESCRIPTION_CLASS = 'mt-2 min-h-[2lh] text-base leading-relaxed text-ink-2 sm:min-h-[1lh]'
+const DESCRIPTION_CLASS = 'mt-3 min-h-[2lh] text-base leading-relaxed text-ink-2 sm:min-h-[1lh] sm:text-[17px]'
+
+/** Morning, day or evening glyph for the eyebrow (the greeting's own time of day). */
+function TimeGlyph() {
+  const hour = new Date().getHours()
+  const Icon = hour < 12 ? Sunrise : hour < 17 ? Sun : Moon
+  return (
+    <span aria-hidden className="grid size-6 place-items-center rounded-full bg-accent-soft text-accent-ink">
+      <Icon className="size-3.5" strokeWidth={2.2} />
+    </span>
+  )
+}
 
 // eslint-disable-next-line no-unused-vars
 export function DashboardHero({ title, documentTitle, kicker, description, meta, actions, aside, loading = false, beaconColor, sceneKey, children, className }) {
@@ -27,10 +44,15 @@ export function DashboardHero({ title, documentTitle, kicker, description, meta,
 
   return (
     <div className={cn('mb-8', className)}>
-      <header className="flex flex-col gap-6 pb-6 pt-2 lg:flex-row lg:items-end lg:justify-between">
+      <header className="app-hero-glow relative flex flex-col gap-6 pb-6 pt-2 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
         <div className="min-w-0 max-w-2xl">
-          {kicker ? <p className="text-sm text-ink-3">{kicker}</p> : null}
-          <h1 className="mt-1 font-display text-[clamp(1.875rem,1.4rem+1.6vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-ink">
+          {kicker ? (
+            <p className="eyebrow flex items-center gap-2.5">
+              <TimeGlyph />
+              {kicker}
+            </p>
+          ) : null}
+          <h1 className="mt-3 text-balance font-display text-[clamp(2rem,1.45rem+1.9vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-ink">
             {title}
           </h1>
           {loading ? (
@@ -43,9 +65,9 @@ export function DashboardHero({ title, documentTitle, kicker, description, meta,
             <p className={DESCRIPTION_CLASS}>{description}</p>
           ) : null}
           {meta}
-          {actions ? <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div> : null}
+          {actions ? <div className="mt-7 flex flex-wrap items-center gap-3">{actions}</div> : null}
         </div>
-        {aside ? <div className="w-full shrink-0 lg:w-[22rem]">{aside}</div> : null}
+        {aside ? <div className="w-full shrink-0 lg:w-[24rem]">{aside}</div> : null}
       </header>
       {children}
     </div>

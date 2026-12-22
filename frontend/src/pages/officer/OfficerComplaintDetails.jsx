@@ -32,6 +32,7 @@ import { useApi } from '@/hooks/useApi'
 import { useAuth } from '@/hooks/useAuth'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useToast } from '@/hooks/useToast'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { categoryService } from '@/services/categoryService'
 import { duplicateService } from '@/services/duplicateService'
 import { getErrorMessage } from '@/utils/errors'
@@ -154,87 +155,89 @@ export default function OfficerComplaintDetails() {
   return (
     <>
       <ComplaintHeader complaint={complaint} page="details" />
-      <StatusAlerts complaint={complaint} />
+      <PageSections>
+        <StatusAlerts complaint={complaint} />
 
-      <WorkOrderProgress
-        complaint={complaint}
-        currentUserId={user?.id}
-        onUpdated={setData}
-        onRemarkAdded={appendTimelineEvent}
-        actionsRef={nextStepRef}
-      />
+        <WorkOrderProgress
+          complaint={complaint}
+          currentUserId={user?.id}
+          onUpdated={setData}
+          onRemarkAdded={appendTimelineEvent}
+          actionsRef={nextStepRef}
+        />
 
-      {pendingDuplicates && canReview ? (
-        <Alert
-          tone="warning"
-          icon={Copy}
-          title={pendingDuplicates === 1 ? '1 possible duplicate needs a review' : `${pendingDuplicates} possible duplicates need a review`}
-          className="mb-5"
-          action={
-            <Button size="sm" variant="outline" href="#duplicates">
-              Review duplicates
-            </Button>
-          }
-        >
-          The AI found reports of what looks like the same issue nearby. Confirming one merges the newer report into the original.
-        </Alert>
-      ) : null}
+        {pendingDuplicates && canReview ? (
+          <Alert
+            tone="warning"
+            icon={Copy}
+            title={pendingDuplicates === 1 ? '1 possible duplicate needs a review' : `${pendingDuplicates} possible duplicates need a review`}
+            className="mb-5"
+            action={
+              <Button size="sm" variant="outline" href="#duplicates">
+                Review duplicates
+              </Button>
+            }
+          >
+            The AI found reports of what looks like the same issue nearby. Confirming one merges the newer report into the original.
+          </Alert>
+        ) : null}
 
-      {/*
-        Four sections (content diet): the report with its photo, the site facts (map, directions, contact,
-        deadlines) and the resolution evidence stay open; everything else sits closed under "More about this
-        complaint". Below xl the column wrappers are `display: contents`, so `order` puts the site facts right
-        after the report on phones.
-      */}
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] xl:items-start">
-        <div className="contents xl:block xl:min-w-0 xl:space-y-5">
-          <ReportedIssueCard complaint={complaint} className="order-1 md:col-span-2" />
-          <ResolutionCard complaint={complaint} className="order-5 md:col-span-2" />
+        {/*
+          Four sections (content diet): the report with its photo, the site facts (map, directions, contact,
+          deadlines) and the resolution evidence stay open; everything else sits closed under "More about this
+          complaint". Below xl the column wrappers are `display: contents`, so `order` puts the site facts right
+          after the report on phones.
+        */}
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] xl:items-start">
+          <div className="contents xl:block xl:min-w-0 xl:space-y-5">
+            <ReportedIssueCard complaint={complaint} className="order-1 md:col-span-2" />
+            <ResolutionCard complaint={complaint} className="order-5 md:col-span-2" />
 
-          <section aria-labelledby="more-detail-title" className="order-6 space-y-3 md:col-span-2">
-            <h2 id="more-detail-title" className="font-display text-lg font-bold text-ink">
-              More about this complaint
-            </h2>
-            <Disclosure
-              id="duplicates"
-              className="scroll-mt-24"
-              title={duplicates.length ? `Possible duplicates (${duplicates.length})` : 'Possible duplicates'}
-              icon={Copy}
-              defaultOpen={hash === '#duplicates' || Boolean(pendingDuplicates && canReview)}
-              description={canReview ? 'Reports the AI linked to this one. Review each link.' : 'Reports the AI linked to this one.'}
-            >
-              <DuplicatePanel duplicates={duplicates} canReview={canReview} onReview={reviewDuplicate} basePath={OFFICER_BASE_PATH} />
-            </Disclosure>
-            <Disclosure title="How the AI read it" icon={Brain} description="The image and text models, and why it got its severity.">
-              <AIAnalysisPanel prediction={complaint.ai_prediction} categories={categories ?? []} />
-            </Disclosure>
-            <Disclosure title="Priority" icon={Gauge} description="The five factors behind the score that orders your queue.">
-              <PriorityBreakdown priority={complaint.priority} compact />
-            </Disclosure>
-            <Disclosure title="Timeline" icon={History} description="Every step, including internal notes.">
-              <ComplaintTimeline events={complaint.timeline} status={complaint.status} />
-            </Disclosure>
-            <Disclosure title="Assignment" icon={UserRound} description="Who holds this job, and who held it before.">
-              <AssignmentCard assignment={complaint.current_assignment} history={complaint.assignments} mine={mine} />
-            </Disclosure>
-            {feedback.length ? (
-              <Disclosure title="Citizen feedback" icon={Star} description="The citizen's rating of the fix.">
-                <div className="space-y-3">
-                  {feedback.map((item) => (
-                    <FeedbackCard key={item.id} feedback={item} showComplaint={false} />
-                  ))}
-                </div>
+            <section aria-labelledby="more-detail-title" className="order-6 space-y-3 md:col-span-2">
+              <h2 id="more-detail-title" className="font-display text-lg font-bold text-ink">
+                More about this complaint
+              </h2>
+              <Disclosure
+                id="duplicates"
+                className="scroll-mt-24"
+                title={duplicates.length ? `Possible duplicates (${duplicates.length})` : 'Possible duplicates'}
+                icon={Copy}
+                defaultOpen={hash === '#duplicates' || Boolean(pendingDuplicates && canReview)}
+                description={canReview ? 'Reports the AI linked to this one. Review each link.' : 'Reports the AI linked to this one.'}
+              >
+                <DuplicatePanel duplicates={duplicates} canReview={canReview} onReview={reviewDuplicate} basePath={OFFICER_BASE_PATH} />
               </Disclosure>
-            ) : null}
-          </section>
-        </div>
+              <Disclosure title="How the AI read it" icon={Brain} description="The image and text models, and why it got its severity.">
+                <AIAnalysisPanel prediction={complaint.ai_prediction} categories={categories ?? []} />
+              </Disclosure>
+              <Disclosure title="Priority" icon={Gauge} description="The five factors behind the score that orders your queue.">
+                <PriorityBreakdown priority={complaint.priority} compact />
+              </Disclosure>
+              <Disclosure title="Timeline" icon={History} description="Every step, including internal notes.">
+                <ComplaintTimeline events={complaint.timeline} status={complaint.status} />
+              </Disclosure>
+              <Disclosure title="Assignment" icon={UserRound} description="Who holds this job, and who held it before.">
+                <AssignmentCard assignment={complaint.current_assignment} history={complaint.assignments} mine={mine} />
+              </Disclosure>
+              {feedback.length ? (
+                <Disclosure title="Citizen feedback" icon={Star} description="The citizen's rating of the fix.">
+                  <div className="space-y-3">
+                    {feedback.map((item) => (
+                      <FeedbackCard key={item.id} feedback={item} showComplaint={false} />
+                    ))}
+                  </div>
+                </Disclosure>
+              ) : null}
+            </section>
+          </div>
 
-        <div className="contents xl:block xl:min-w-0 xl:space-y-5">
-          <LocationCard location={complaint.location} color={complaint.category?.color} className="order-2 md:col-span-2" />
-          <CitizenContactCard citizen={complaint.citizen} className="order-3" />
-          <WorkOrderFactsCard complaint={complaint} className="order-4" />
+          <div className="contents xl:block xl:min-w-0 xl:space-y-5">
+            <LocationCard location={complaint.location} color={complaint.category?.color} className="order-2 md:col-span-2" />
+            <CitizenContactCard citizen={complaint.citizen} className="order-3" />
+            <WorkOrderFactsCard complaint={complaint} className="order-4" />
+          </div>
         </div>
-      </div>
+      </PageSections>
 
       <WorkOrderDock complaint={complaint} currentUserId={user?.id} onUpdated={setData} watch={nextStepRef} />
     </>

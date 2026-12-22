@@ -36,6 +36,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useConfig } from '@/hooks/useConfig'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useToast } from '@/hooks/useToast'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import '@/styles/app.css'
 import { complaintService } from '@/services/complaintService'
 import { ACTION_LABELS, getVerificationMeta } from '@/utils/constants'
@@ -327,227 +328,229 @@ export default function ResolutionUpdate() {
     <>
       <ComplaintHeader complaint={complaint} page="resolve" description={complaint.title} showMeta={false} />
 
-      {outcome ? (
-        <Alert
-          tone={outcome.verification && outcome.verification.status !== 'likely_resolved' ? 'warning' : 'success'}
-          title={outcome.status === 'verified' ? 'Resolved and verified' : 'Resolution recorded'}
-          className="mb-5"
-          onDismiss={() => setOutcome(null)}
-        >
-          {outcome.verification
-            ? `The AI-assisted verification scored the work ${outcome.verification.score}/100: ${getVerificationMeta(outcome.verification.status).label.toLowerCase()}.${
-                outcome.status === 'verified'
-                  ? ' The complaint is verified and the citizen has been asked for feedback.'
-                  : ' A manual decision is needed - see the verification page.'
-              }`
-            : outcome.withAfterPhoto
-              ? 'The AI verification did not run automatically. Open the verification page to run it, or verify the work manually.'
-              : 'No after photo was available, so no AI verification ran. Upload an after photo and run it, or verify the work manually.'}
-        </Alert>
-      ) : null}
+      <PageSections>
+        {outcome ? (
+          <Alert
+            tone={outcome.verification && outcome.verification.status !== 'likely_resolved' ? 'warning' : 'success'}
+            title={outcome.status === 'verified' ? 'Resolved and verified' : 'Resolution recorded'}
+            className="mb-5"
+            onDismiss={() => setOutcome(null)}
+          >
+            {outcome.verification
+              ? `The AI-assisted verification scored the work ${outcome.verification.score}/100: ${getVerificationMeta(outcome.verification.status).label.toLowerCase()}.${
+                  outcome.status === 'verified'
+                    ? ' The complaint is verified and the citizen has been asked for feedback.'
+                    : ' A manual decision is needed - see the verification page.'
+                }`
+              : outcome.withAfterPhoto
+                ? 'The AI verification did not run automatically. Open the verification page to run it, or verify the work manually.'
+                : 'No after photo was available, so no AI verification ran. Upload an after photo and run it, or verify the work manually.'}
+          </Alert>
+        ) : null}
 
-      {complaint.status === 'accepted' && allowed.has('start_work') ? (
-        <Alert
-          tone="info"
-          icon={Construction}
-          title="Work has not started yet"
-          className="mb-5"
-          action={
-            <Button
-              size="sm"
-              leftIcon={Construction}
-              onClick={startWork}
-              loading={busy === 'start'}
-              disabled={busy !== null && busy !== 'start'}
-            >
-              {ACTION_LABELS.start_work}
-            </Button>
-          }
-        >
-          Start work when the crew is on site, so the citizen sees that the repair is under way. You can also resolve directly.
-        </Alert>
-      ) : null}
+        {complaint.status === 'accepted' && allowed.has('start_work') ? (
+          <Alert
+            tone="info"
+            icon={Construction}
+            title="Work has not started yet"
+            className="mb-5"
+            action={
+              <Button
+                size="sm"
+                leftIcon={Construction}
+                onClick={startWork}
+                loading={busy === 'start'}
+                disabled={busy !== null && busy !== 'start'}
+              >
+                {ACTION_LABELS.start_work}
+              </Button>
+            }
+          >
+            Start work when the crew is on site, so the citizen sees that the repair is under way. You can also resolve directly.
+          </Alert>
+        ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,360px)]">
-        <div className="min-w-0 space-y-5">
-          {statusPanel}
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,360px)]">
+          <div className="min-w-0 space-y-5">
+            {statusPanel}
 
-          {resolvedGroup ? <ResolutionSummary complaint={complaint} /> : null}
+            {resolvedGroup ? <ResolutionSummary complaint={complaint} /> : null}
 
-          {showForm ? (
-            <Card>
-              <CardHeader
-                title={canResolve ? 'Evidence and remarks' : 'Upload new evidence'}
-                icon={ImageUp}
-                description={formDescription}
-              />
-              <CardBody className="space-y-5">
-                <ResolveSteps>
-                  <ResolveStep
-                    title="Before the work"
-                    done={Boolean(beforeFile || savedBefore || originalPhoto)}
-                    status={beforeFile ? 'new photo chosen' : savedBefore ? 'saved' : originalPhoto ? "citizen's photo in use" : 'needed'}
-                  >
-                    <FileDropzone
-                      label="Before photo"
-                      value={beforeFile}
-                      onChange={(file) => {
-                        setBeforeFile(file)
-                        setErrors((current) => ({ ...current, before_image: undefined, photos: undefined }))
-                      }}
-                      previewUrl={savedBefore ?? originalPhoto ?? undefined}
-                      accept={ACCEPT}
-                      maxSizeMB={maxImageMB}
-                      capture="environment"
-                      error={errors.before_image}
-                      disabled={busy !== null}
-                      hint={
-                        beforeFile
-                          ? 'New before photo, saved with the evidence.'
-                          : savedBefore
-                            ? 'Your uploaded before photo. Replace it if the site looked different.'
-                            : originalPhoto
-                              ? "The citizen's photo is used as the before photo unless you upload your own."
-                              : 'No before photo yet. Take one before the work starts.'
-                      }
-                    />
-                  </ResolveStep>
-                  <ResolveStep
-                    title="After the work"
-                    done={Boolean(afterFile || savedAfter)}
-                    status={afterFile ? 'new photo chosen' : savedAfter ? 'saved' : 'needed for the AI check'}
-                  >
-                    <FileDropzone
-                      label="After photo"
-                      value={afterFile}
-                      onChange={(file) => {
-                        setAfterFile(file)
-                        setErrors((current) => ({ ...current, after_image: undefined, photos: undefined }))
-                      }}
-                      previewUrl={savedAfter?.after_image ?? undefined}
-                      accept={ACCEPT}
-                      maxSizeMB={maxImageMB}
-                      capture="environment"
-                      error={errors.after_image}
-                      disabled={busy !== null}
-                      hint={
-                        afterFile
-                          ? 'New after photo. The AI compares it with the before photo.'
-                          : savedAfter
-                            ? `After photo saved ${formatDateTime(savedAfter.uploaded_at)}. Replace it if needed.`
-                            : 'Take it from the same spot and angle as the before photo.'
-                      }
-                    />
-
-                    {afterFileUrl && comparisonBefore ? (
-                      <section aria-labelledby="comparison-preview-heading" className="mt-4 rounded-xl border border-line bg-surface-2 p-3 sm:p-4">
-                        <h4 id="comparison-preview-heading" className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-ink">
-                          <ScanEye aria-hidden className="size-4 text-ink-3" />
-                          What the AI will compare
-                        </h4>
-                        <BeforeAfterSlider
-                          key={afterFileUrl}
-                          before={comparisonBefore}
-                          after={afterFileUrl}
-                          alt={complaint.title || 'Complaint location'}
-                          aspect="16 / 9"
-                        />
-                      </section>
-                    ) : null}
-                  </ResolveStep>
-
-                {canResolve ? (
-                  <ResolveStep title="What was done" done={remarks.trim().length > 0} status={remarks.trim() ? undefined : 'required'}>
-                    <FormField
-                      label="Resolution remarks"
-                      htmlFor="resolution-remarks"
-                      required
-                      error={errors.remarks}
-                      hint="What was done, materials used, anything the citizen should know. The citizen sees these remarks."
+            {showForm ? (
+              <Card>
+                <CardHeader
+                  title={canResolve ? 'Evidence and remarks' : 'Upload new evidence'}
+                  icon={ImageUp}
+                  description={formDescription}
+                />
+                <CardBody className="space-y-5">
+                  <ResolveSteps>
+                    <ResolveStep
+                      title="Before the work"
+                      done={Boolean(beforeFile || savedBefore || originalPhoto)}
+                      status={beforeFile ? 'new photo chosen' : savedBefore ? 'saved' : originalPhoto ? "citizen's photo in use" : 'needed'}
                     >
-                      <Textarea
-                        ref={remarksRef}
-                        value={remarks}
-                        onChange={(event) => {
-                          setRemarks(event.target.value)
-                          if (errors.remarks) setErrors((current) => ({ ...current, remarks: undefined }))
+                      <FileDropzone
+                        label="Before photo"
+                        value={beforeFile}
+                        onChange={(file) => {
+                          setBeforeFile(file)
+                          setErrors((current) => ({ ...current, before_image: undefined, photos: undefined }))
                         }}
-                        maxLength={REMARKS_MAX}
-                        rows={4}
+                        previewUrl={savedBefore ?? originalPhoto ?? undefined}
+                        accept={ACCEPT}
+                        maxSizeMB={maxImageMB}
+                        capture="environment"
+                        error={errors.before_image}
                         disabled={busy !== null}
-                        placeholder="What was repaired and how, the materials used, and when the site was safe again."
+                        hint={
+                          beforeFile
+                            ? 'New before photo, saved with the evidence.'
+                            : savedBefore
+                              ? 'Your uploaded before photo. Replace it if the site looked different.'
+                              : originalPhoto
+                                ? "The citizen's photo is used as the before photo unless you upload your own."
+                                : 'No before photo yet. Take one before the work starts.'
+                        }
                       />
-                    </FormField>
-                  </ResolveStep>
-                ) : null}
-                </ResolveSteps>
-
-                {errors.photos || errors.non_field_errors ? <Alert tone="danger">{errors.photos || errors.non_field_errors}</Alert> : null}
-
-                {busy === 'resolve' ? (
-                  <div role="status" className="rounded-lg border border-line bg-surface-2 px-3 py-2.5">
-                    <div aria-hidden className="mb-2 h-1 overflow-hidden rounded-full bg-sunken">
-                      <div className="lane-line-x animate-lane h-full w-full" />
-                    </div>
-                    <p className="text-sm text-ink-2">
-                      {afterFile || savedAfter
-                        ? 'Saving the resolution and running the AI verification on the photos. This takes a few seconds.'
-                        : 'Saving the resolution.'}
-                    </p>
-                  </div>
-                ) : null}
-
-                <div className="app-sticky-actions flex items-center gap-2 border-t border-line pt-4 sm:justify-end">
-                  <Button
-                    variant="outline"
-                    leftIcon={ImageUp}
-                    onClick={saveEvidence}
-                    loading={busy === 'evidence'}
-                    disabled={busy !== null && busy !== 'evidence'}
-                    className={canResolve ? 'px-3 sm:px-4' : 'flex-1 sm:flex-none'}
-                  >
-                    {/* phones: the icon alone next to the primary action (the name stays for screen readers) */}
-                    <span className={canResolve ? 'sr-only sm:not-sr-only' : undefined}>Save evidence</span>
-                  </Button>
-                  {canResolve ? (
-                    <Button
-                      leftIcon={CircleCheck}
-                      onClick={resolve}
-                      loading={busy === 'resolve'}
-                      disabled={busy !== null && busy !== 'resolve'}
-                      className="flex-1 sm:flex-none"
+                    </ResolveStep>
+                    <ResolveStep
+                      title="After the work"
+                      done={Boolean(afterFile || savedAfter)}
+                      status={afterFile ? 'new photo chosen' : savedAfter ? 'saved' : 'needed for the AI check'}
                     >
-                      {ACTION_LABELS.resolve}
-                    </Button>
+                      <FileDropzone
+                        label="After photo"
+                        value={afterFile}
+                        onChange={(file) => {
+                          setAfterFile(file)
+                          setErrors((current) => ({ ...current, after_image: undefined, photos: undefined }))
+                        }}
+                        previewUrl={savedAfter?.after_image ?? undefined}
+                        accept={ACCEPT}
+                        maxSizeMB={maxImageMB}
+                        capture="environment"
+                        error={errors.after_image}
+                        disabled={busy !== null}
+                        hint={
+                          afterFile
+                            ? 'New after photo. The AI compares it with the before photo.'
+                            : savedAfter
+                              ? `After photo saved ${formatDateTime(savedAfter.uploaded_at)}. Replace it if needed.`
+                              : 'Take it from the same spot and angle as the before photo.'
+                        }
+                      />
+
+                      {afterFileUrl && comparisonBefore ? (
+                        <section aria-labelledby="comparison-preview-heading" className="mt-4 rounded-xl border border-line bg-surface-2 p-3 sm:p-4">
+                          <h4 id="comparison-preview-heading" className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-ink">
+                            <ScanEye aria-hidden className="size-4 text-ink-3" />
+                            What the AI will compare
+                          </h4>
+                          <BeforeAfterSlider
+                            key={afterFileUrl}
+                            before={comparisonBefore}
+                            after={afterFileUrl}
+                            alt={complaint.title || 'Complaint location'}
+                            aspect="16 / 9"
+                          />
+                        </section>
+                      ) : null}
+                    </ResolveStep>
+
+                  {canResolve ? (
+                    <ResolveStep title="What was done" done={remarks.trim().length > 0} status={remarks.trim() ? undefined : 'required'}>
+                      <FormField
+                        label="Resolution remarks"
+                        htmlFor="resolution-remarks"
+                        required
+                        error={errors.remarks}
+                        hint="What was done, materials used, anything the citizen should know. The citizen sees these remarks."
+                      >
+                        <Textarea
+                          ref={remarksRef}
+                          value={remarks}
+                          onChange={(event) => {
+                            setRemarks(event.target.value)
+                            if (errors.remarks) setErrors((current) => ({ ...current, remarks: undefined }))
+                          }}
+                          maxLength={REMARKS_MAX}
+                          rows={4}
+                          disabled={busy !== null}
+                          placeholder="What was repaired and how, the materials used, and when the site was safe again."
+                        />
+                      </FormField>
+                    </ResolveStep>
                   ) : null}
-                </div>
-              </CardBody>
-            </Card>
-          ) : null}
+                  </ResolveSteps>
 
-          {!showForm && resolvedGroup && hasEvidence ? (
-            <Card>
-              <CardHeader title="Evidence" icon={ShieldCheck} description="Photos recorded for this resolution." />
-              <CardBody>
-                <EvidencePanel evidence={complaint.evidence} fallbackBefore={originalPhoto} alt={complaint.title || 'Complaint location'} />
-              </CardBody>
-            </Card>
-          ) : null}
+                  {errors.photos || errors.non_field_errors ? <Alert tone="danger">{errors.photos || errors.non_field_errors}</Alert> : null}
+
+                  {busy === 'resolve' ? (
+                    <div role="status" className="rounded-lg border border-line bg-surface-2 px-3 py-2.5">
+                      <div aria-hidden className="mb-2 h-1 overflow-hidden rounded-full bg-sunken">
+                        <div className="lane-line-x animate-lane h-full w-full" />
+                      </div>
+                      <p className="text-sm text-ink-2">
+                        {afterFile || savedAfter
+                          ? 'Saving the resolution and running the AI verification on the photos. This takes a few seconds.'
+                          : 'Saving the resolution.'}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  <div className="app-sticky-actions flex items-center gap-2 border-t border-line pt-4 sm:justify-end">
+                    <Button
+                      variant="outline"
+                      leftIcon={ImageUp}
+                      onClick={saveEvidence}
+                      loading={busy === 'evidence'}
+                      disabled={busy !== null && busy !== 'evidence'}
+                      className={canResolve ? 'px-3 sm:px-4' : 'flex-1 sm:flex-none'}
+                    >
+                      {/* phones: the icon alone next to the primary action (the name stays for screen readers) */}
+                      <span className={canResolve ? 'sr-only sm:not-sr-only' : undefined}>Save evidence</span>
+                    </Button>
+                    {canResolve ? (
+                      <Button
+                        leftIcon={CircleCheck}
+                        onClick={resolve}
+                        loading={busy === 'resolve'}
+                        disabled={busy !== null && busy !== 'resolve'}
+                        className="flex-1 sm:flex-none"
+                      >
+                        {ACTION_LABELS.resolve}
+                      </Button>
+                    ) : null}
+                  </div>
+                </CardBody>
+              </Card>
+            ) : null}
+
+            {!showForm && resolvedGroup && hasEvidence ? (
+              <Card>
+                <CardHeader title="Evidence" icon={ShieldCheck} description="Photos recorded for this resolution." />
+                <CardBody>
+                  <EvidencePanel evidence={complaint.evidence} fallbackBefore={originalPhoto} alt={complaint.title || 'Complaint location'} />
+                </CardBody>
+              </Card>
+            ) : null}
+          </div>
+
+          <aside aria-label="Work order" className="min-w-0 space-y-5">
+            <WorkOrderSummaryCard complaint={complaint} />
+            {showForm && hasEvidence ? (
+              <Card>
+                <CardHeader title="Saved evidence" icon={ShieldCheck} />
+                <CardBody>
+                  <EvidencePanel evidence={complaint.evidence} fallbackBefore={originalPhoto} alt={complaint.title || 'Complaint location'} />
+                </CardBody>
+              </Card>
+            ) : null}
+            {showForm ? <PhotoTipsCard maxImageMB={maxImageMB} /> : null}
+          </aside>
         </div>
-
-        <aside aria-label="Work order" className="min-w-0 space-y-5">
-          <WorkOrderSummaryCard complaint={complaint} />
-          {showForm && hasEvidence ? (
-            <Card>
-              <CardHeader title="Saved evidence" icon={ShieldCheck} />
-              <CardBody>
-                <EvidencePanel evidence={complaint.evidence} fallbackBefore={originalPhoto} alt={complaint.title || 'Complaint location'} />
-              </CardBody>
-            </Card>
-          ) : null}
-          {showForm ? <PhotoTipsCard maxImageMB={maxImageMB} /> : null}
-        </aside>
-      </div>
+      </PageSections>
     </>
   )
 }

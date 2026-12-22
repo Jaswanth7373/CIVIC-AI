@@ -64,7 +64,18 @@ def analyze_complaint(payload):
     _publish_state(complaint, "done", status=complaint.status,
                    category=complaint.category.slug if complaint.category_id else None,
                    routing_decision=complaint.routing_decision, is_emergency=complaint.is_emergency)
+    _queue_vision_v2(complaint)
     return {"complaint": complaint.pk, "status": complaint.status}
+
+
+def _queue_vision_v2(complaint):
+    """Multi-domain photo analysis (apps.vision) after the complaint's own analysis; never fails this job."""
+    try:
+        from apps.vision.services import queue_for_complaint
+
+        queue_for_complaint(complaint)
+    except Exception:
+        logger.exception("Could not queue the Vision V2 analysis of complaint %s", complaint.pk)
 
 
 @register("complaint.analyze:dead")

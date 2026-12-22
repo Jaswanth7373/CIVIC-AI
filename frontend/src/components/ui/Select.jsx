@@ -4,7 +4,8 @@ import { FIELD_BASE, FIELD_INVALID, FIELD_SIZES, isInvalidFlag } from './fieldSt
 import { useFormFieldProps } from './formFieldContext'
 
 /**
- * Native <select>, styled like Input (native = best keyboard, screen-reader and mobile picker support).
+ * Native <select>, styled like Input (native = best keyboard, screen-reader and mobile picker support). Its
+ * chevron takes the primary colour while the field has focus.
  *
  * @param {object} props native <select> props plus:
  * @param {Array<{value: string|number, label: string, disabled?: boolean}|string>} [props.options] (or pass <option> children)
@@ -24,7 +25,7 @@ export function Select({ options, placeholder, invalid, size = 'md', className, 
         className={cn(
           FIELD_BASE,
           FIELD_SIZES[size] ?? FIELD_SIZES.md,
-          'cursor-pointer appearance-none pr-9',
+          'peer cursor-pointer appearance-none pr-9',
           isInvalid && FIELD_INVALID,
           className,
         )}
@@ -44,7 +45,10 @@ export function Select({ options, placeholder, invalid, size = 'md', className, 
             )
           : children}
       </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 transition-colors duration-160 ease-expo peer-focus:text-primary-ink peer-disabled:opacity-60"
+      />
     </div>
   )
 }

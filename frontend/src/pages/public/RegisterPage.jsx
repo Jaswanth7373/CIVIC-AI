@@ -175,6 +175,7 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Create your account"
+      eyebrow="New to CivicAI"
       tagline="One account to report an issue, follow it to the fix and rate the result."
       busy={submitting}
       attempt={attempt}

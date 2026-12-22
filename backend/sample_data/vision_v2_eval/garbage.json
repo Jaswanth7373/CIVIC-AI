@@ -1,0 +1,148 @@
+{
+  "set": "garbage",
+  "domain": "waste",
+  "source": "https://universe.roboflow.com/object-detection/garbage-classification-3",
+  "licence": "CC BY 4.0",
+  "note": "Single waste items photographed one or a few at a time; boxes only (no masks).",
+  "split": "test",
+  "images": 100,
+  "annotated_objects": 347,
+  "classes": {
+    "organic": {
+      "annotated": 7,
+      "ap50": 0.0,
+      "ap50_95": 0.0,
+      "identified": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 7,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "high": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 7,
+        "precision": null,
+        "recall": 0.0,
+        "f1": null
+      },
+      "recall_identified": 0.0
+    },
+    "cardboard": {
+      "annotated": 1,
+      "ap50": 0.0,
+      "ap50_95": 0.0,
+      "identified": {
+        "tp": 0,
+        "fp": 3,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "high": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": null,
+        "recall": 0.0,
+        "f1": null
+      },
+      "recall_identified": 0.0
+    },
+    "metal": {
+      "annotated": 41,
+      "ap50": 0.3494,
+      "ap50_95": 0.2511,
+      "identified": {
+        "tp": 16,
+        "fp": 7,
+        "fn": 25,
+        "precision": 0.6957,
+        "recall": 0.3902,
+        "f1": 0.5
+      },
+      "high": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 30,
+        "precision": 1.0,
+        "recall": 0.2683,
+        "f1": 0.4231
+      },
+      "recall_identified": 0.3902
+    },
+    "paper": {
+      "annotated": 127,
+      "ap50": 0.0165,
+      "ap50_95": 0.0112,
+      "identified": {
+        "tp": 2,
+        "fp": 3,
+        "fn": 125,
+        "precision": 0.4,
+        "recall": 0.0157,
+        "f1": 0.0303
+      },
+      "high": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 126,
+        "precision": 1.0,
+        "recall": 0.0079,
+        "f1": 0.0156
+      },
+      "recall_identified": 0.0157
+    },
+    "plastic": {
+      "annotated": 171,
+      "ap50": 0.0219,
+      "ap50_95": 0.0171,
+      "identified": {
+        "tp": 4,
+        "fp": 2,
+        "fn": 167,
+        "precision": 0.6667,
+        "recall": 0.0234,
+        "f1": 0.0452
+      },
+      "high": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 168,
+        "precision": 0.75,
+        "recall": 0.0175,
+        "f1": 0.0343
+      },
+      "recall_identified": 0.0234
+    }
+  },
+  "map50": 0.0776,
+  "map50_95": 0.0559,
+  "mask_map50": null,
+  "mask_map50_95": null,
+  "identified": {
+    "tp": 22,
+    "fp": 17,
+    "fn": 325,
+    "precision": 0.5641,
+    "recall": 0.0634,
+    "f1": 0.114
+  },
+  "high": {
+    "tp": 15,
+    "fp": 1,
+    "fn": 332,
+    "precision": 0.9375,
+    "recall": 0.0432,
+    "f1": 0.0826
+  },
+  "count_mae": 3.02,
+  "latency_ms": {
+    "mean": 1658.474,
+    "p95": 2940.2635
+  },
+  "throughput_images_per_s": 0.603
+}

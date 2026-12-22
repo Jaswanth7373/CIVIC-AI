@@ -29,14 +29,18 @@ see ``sample_data/vision_eval_real_regions.json`` and ``docs/VISION_REAL_WORLD.m
 """
 from __future__ import annotations
 
+import logging
 import threading
 
 import numpy as np
 
+from . import adapter as adapter_mod
 from . import config as vcfg
 from . import postprocessing as post
 from .defects import CONTEXT_NAMES, CONTEXT_OBJECTS, DEFECT_COUNTERPARTS, DEFECTS
 from .preprocessing import bgr_to_pil, letterbox
+
+logger = logging.getLogger(__name__)
 
 REGION_MODEL_VERSION = "clip-regions-1.1"
 #: Tile layout: 3 x 3 tiles of TILE_FRACTION x TILE_FRACTION of the image, origin step (1 - f) / 2.
@@ -170,6 +174,14 @@ class RegionAnalyzer:
         distribution = (per_crop * weights[:, None]).sum(axis=0) / weights.sum()
         distribution = distribution / distribution.sum()
         label_probs = {c: float(distribution[k]) for k, c in enumerate(category_order)}
+        zero_shot = dict(label_probs)
+        learned = None
+        trained = adapter_mod.load()
+        if trained is not None:   # few-shot adapter learned from labelled photos (ai/vision/adapter.py)
+            try:
+                label_probs, learned = trained.blend(label_probs, crops)
+            except ValueError as exc:
+                logger.warning("Vision adapter skipped: %s", exc)
 
         h, w = img.shape[:2]
         regions = []
@@ -206,7 +218,15 @@ class RegionAnalyzer:
                                       "intact-object prompts")
         evidence["*"] = ("no region looked more like a defect than like intact street objects "
                          "(pole, road, vehicles, trees, buildings)")
-        return {"label_probs": label_probs, "regions": regions, "scene_objects": scene_objects,
+        learned_info = None
+        if learned is not None:
+            learned_info = {"version": adapter_mod.ADAPTER_VERSION, "alpha": trained.alpha,
+                            "trained_on": trained.meta.get("trained_on"),
+                            "zero_shot_top": max(zero_shot, key=zero_shot.get),
+                            "learned_top": max(learned, key=learned.get),
+                            "learned_probs": {k: round(v, 4) for k, v in learned.items()},
+                            "zero_shot_probs": {k: round(v, 4) for k, v in zero_shot.items()}}
+        return {"label_probs": label_probs, "adapter": learned_info, "regions": regions, "scene_objects": scene_objects,
                 "label_scores": label_scores, "context_scores": context_scores, "evidence": evidence,
                 "crops": len(boxes), "tta": bool(tta), "size": (w, h)}
 

@@ -1,0 +1,62 @@
+{
+  "set": "pothole",
+  "domain": "roads",
+  "source": "https://universe.roboflow.com/imacs-pothole-detection-wo8mu/pothole-detection-irkz9",
+  "licence": "CC BY 4.0",
+  "note": "Road photos with every pothole outlined (instance masks).",
+  "split": "test",
+  "images": 5,
+  "annotated_objects": 5,
+  "classes": {
+    "pothole": {
+      "annotated": 5,
+      "ap50": 0.0,
+      "ap50_95": 0.0,
+      "mask_ap50": 0.0,
+      "mask_ap50_95": 0.0,
+      "identified": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": null,
+        "recall": 0.0,
+        "f1": null
+      },
+      "high": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": null,
+        "recall": 0.0,
+        "f1": null
+      },
+      "recall_identified": 0.0
+    }
+  },
+  "map50": 0.0,
+  "map50_95": 0.0,
+  "mask_map50": 0.0,
+  "mask_map50_95": 0.0,
+  "identified": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 5,
+    "precision": null,
+    "recall": 0.0,
+    "f1": null
+  },
+  "high": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 5,
+    "precision": null,
+    "recall": 0.0,
+    "f1": null
+  },
+  "count_mae": 1.0,
+  "latency_ms": {
+    "mean": 1813.0446,
+    "p95": 1833.7856
+  },
+  "throughput_images_per_s": 0.5516
+}

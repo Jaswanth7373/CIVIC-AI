@@ -1,0 +1,220 @@
+{
+  "generated_at": "2026-12-19T16:57:55.072353+00:00",
+  "engine": "vision-v2-1.0",
+  "models": {
+    "open_vocabulary": "yoloe-26s-seg",
+    "domain_models": {}
+  },
+  "thresholds_calibrated": true,
+  "split": "test",
+  "sets": {
+    "crack": {
+      "domain": "construction",
+      "images": 19,
+      "annotated_objects": 41,
+      "map50": 0.0297,
+      "map50_95": 0.0267,
+      "mask_map50": 0.0297,
+      "mask_map50_95": 0.0267,
+      "identified": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 40,
+        "precision": 0.5,
+        "recall": 0.0244,
+        "f1": 0.0465
+      },
+      "high": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 41,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "count_mae": 2.0526,
+      "latency_ms": {
+        "mean": 1672.1815,
+        "p95": 2310.5741
+      },
+      "throughput_images_per_s": 0.598,
+      "licence": "CC BY 4.0",
+      "source": "https://universe.roboflow.com/palmdetection-1cjxw/crack_detection_experiment"
+    },
+    "garbage": {
+      "domain": "waste",
+      "images": 100,
+      "annotated_objects": 347,
+      "map50": 0.0776,
+      "map50_95": 0.0559,
+      "mask_map50": null,
+      "mask_map50_95": null,
+      "identified": {
+        "tp": 22,
+        "fp": 17,
+        "fn": 325,
+        "precision": 0.5641,
+        "recall": 0.0634,
+        "f1": 0.114
+      },
+      "high": {
+        "tp": 15,
+        "fp": 1,
+        "fn": 332,
+        "precision": 0.9375,
+        "recall": 0.0432,
+        "f1": 0.0826
+      },
+      "count_mae": 3.02,
+      "latency_ms": {
+        "mean": 1658.474,
+        "p95": 2940.2635
+      },
+      "throughput_images_per_s": 0.603,
+      "licence": "CC BY 4.0",
+      "source": "https://universe.roboflow.com/object-detection/garbage-classification-3"
+    },
+    "pothole": {
+      "domain": "roads",
+      "images": 5,
+      "annotated_objects": 5,
+      "map50": 0.0,
+      "map50_95": 0.0,
+      "mask_map50": 0.0,
+      "mask_map50_95": 0.0,
+      "identified": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": null,
+        "recall": 0.0,
+        "f1": null
+      },
+      "high": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": null,
+        "recall": 0.0,
+        "f1": null
+      },
+      "count_mae": 1.0,
+      "latency_ms": {
+        "mean": 1813.0446,
+        "p95": 1833.7856
+      },
+      "throughput_images_per_s": 0.5516,
+      "licence": "CC BY 4.0",
+      "source": "https://universe.roboflow.com/imacs-pothole-detection-wo8mu/pothole-detection-irkz9"
+    }
+  },
+  "routing": {
+    "images": 119,
+    "top1_accuracy": 0.6639,
+    "domain_recall": 0.7815,
+    "per_category": {
+      "pothole": {
+        "images": 14,
+        "top1": 4,
+        "recall": 7,
+        "predicted": {
+          "roads": 4,
+          "flooding": 1,
+          "drainage": 9
+        }
+      },
+      "road_crack": {
+        "images": 16,
+        "top1": 10,
+        "recall": 11,
+        "predicted": {
+          "drainage": 4,
+          "flooding": 2,
+          "roads": 10
+        }
+      },
+      "garbage": {
+        "images": 16,
+        "top1": 16,
+        "recall": 16,
+        "predicted": {
+          "waste": 16
+        }
+      },
+      "drainage": {
+        "images": 13,
+        "top1": 13,
+        "recall": 13,
+        "predicted": {
+          "flooding": 9,
+          "drainage": 4
+        }
+      },
+      "streetlight": {
+        "images": 15,
+        "top1": 7,
+        "recall": 12,
+        "predicted": {
+          "electricity": 1,
+          "water_supply": 1,
+          "streetlight": 6,
+          "public_infrastructure": 3,
+          "roads": 1,
+          "trees": 2,
+          "traffic": 1
+        }
+      },
+      "water_leak": {
+        "images": 15,
+        "top1": 3,
+        "recall": 6,
+        "predicted": {
+          "water_supply": 3,
+          "drainage": 1,
+          "flooding": 10,
+          "traffic": 1
+        }
+      },
+      "open_manhole": {
+        "images": 15,
+        "top1": 14,
+        "recall": 14,
+        "predicted": {
+          "drainage": 14,
+          "construction": 1
+        }
+      },
+      "fallen_tree": {
+        "images": 15,
+        "top1": 12,
+        "recall": 14,
+        "predicted": {
+          "trees": 12,
+          "roads": 1,
+          "public_infrastructure": 1,
+          "flooding": 1
+        }
+      }
+    }
+  },
+  "domains": {
+    "roads": [
+      "pothole"
+    ],
+    "electricity": "not measured: no annotated test set yet",
+    "streetlight": "not measured: no annotated test set yet",
+    "drainage": "not measured: no annotated test set yet",
+    "water_supply": "not measured: no annotated test set yet",
+    "waste": [
+      "garbage"
+    ],
+    "trees": "not measured: no annotated test set yet",
+    "public_infrastructure": "not measured: no annotated test set yet",
+    "flooding": "not measured: no annotated test set yet",
+    "traffic": "not measured: no annotated test set yet",
+    "construction": [
+      "crack"
+    ],
+    "pollution": "not measured: no annotated test set yet"
+  }
+}

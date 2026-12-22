@@ -80,8 +80,8 @@ export function NotificationBell({ className }) {
     >
       {({ close }) => (
         <>
-          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-            <p className="font-display text-sm font-bold text-ink">Notifications</p>
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
+            <p className="font-display text-[15px] font-semibold tracking-[-0.01em] text-ink">Notifications</p>
             <Button variant="link" size="sm" leftIcon={CheckCheck} onClick={handleMarkAll} disabled={!unreadCount}>
               Mark all read
             </Button>
@@ -112,7 +112,7 @@ export function NotificationBell({ className }) {
                         onClick={() => open(notification, close)}
                         className={cn(
                           'flex w-full gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard hover:bg-surface-2 focus-visible:-outline-offset-2 dark:hover:bg-white/[0.05]',
-                          !notification.is_read && 'bg-primary-soft/40',
+                          !notification.is_read && 'bg-primary-soft/25',
                         )}
                       >
                         <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', toneChip[resolveTone(meta.tone)])}>
@@ -148,7 +148,7 @@ export function NotificationBell({ className }) {
               />
             )}
           </div>
-          <div className="border-t border-line p-2">
+          <div className="border-t border-line bg-surface-2/60 p-2 dark:bg-white/[0.02]">
             <Button
               variant="ghost"
               fullWidth

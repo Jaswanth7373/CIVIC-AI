@@ -72,7 +72,7 @@ export function MobileTabBar() {
                       animate={{ y: 0, scale: 1, opacity: 1 }}
                       transition={SPRING.pop}
                       className={cn(
-                        'grid size-14 place-items-center rounded-full bg-primary text-white shadow-[0_12px_28px_-12px_rgb(15_107_79/0.7)] ring-4 ring-surface',
+                        'grid size-14 place-items-center rounded-full bg-primary bg-linear-to-b from-white/15 to-transparent text-white shadow-[0_12px_28px_-12px_rgb(15_107_79/0.7),inset_0_1px_0_rgb(255_255_255/0.2)] ring-4 ring-surface',
                         'transition-[scale,background-color] duration-300 ease-spring-bounce group-active:scale-90',
                       )}
                     >
@@ -99,7 +99,7 @@ export function MobileTabBar() {
                       aria-hidden
                       layoutId="tab-indicator"
                       transition={SPRING.indicator}
-                      className="absolute top-0 h-[3px] w-7 rounded-full bg-marking-500"
+                      className="absolute top-0 h-[3px] w-7 rounded-b-full bg-marking-500 shadow-[0_2px_10px_rgb(232_137_43/0.55)]"
                     />
                   ) : null}
                   <span

@@ -66,6 +66,17 @@ services:
         value: "off"
       - key: VISION_SHADOW
         value: "off"
+      - key: VISION_ADAPTER
+        value: "on" # few-shot CLIP adapter (production mode only; ml_models/vision/clip_adapter.json)
+      # --- Vision Intelligence Engine V2 (docs/VISION_V2.md; needs requirements-ml.txt, ~2 GB RAM, weights in MODEL_PATH/vision_v2) ---
+      - key: VISION_V2_AUTO
+        value: "off" # on: queue a V2 analysis for each new complaint photo (empty = only when MODEL_MODE=production)
+      - key: VISION_V2_DIR
+        sync: false # optional, default MODEL_PATH/vision_v2
+      - key: VISION_V2_OPEN_VOCAB_WEIGHTS
+        value: yoloe-26s-seg.pt
+      - key: VISION_V2_IMGSZ
+        value: "640"
       - key: PRIVACY_REDACTION
         value: "on"
       - key: ANALYSIS_MODE
@@ -156,6 +167,25 @@ services:
         value: "True"
       - key: NOMINATIM_USER_AGENT
         sync: false # Nominatim policy: identify the app, e.g. "CivicAI/1.0 (contact: you@your-college.edu)"
+      # --- Map directions and map APIs (docs/MAPS.md) ---
+      - key: ROUTING_PROVIDER
+        value: osrm # osrm | ors | off; the FOSSGIS OSRM demo servers are for light use only
+      - key: OSRM_URL_DRIVING
+        value: https://routing.openstreetmap.de/routed-car
+      - key: OSRM_URL_WALKING
+        value: https://routing.openstreetmap.de/routed-foot
+      - key: OSRM_URL_CYCLING
+        value: https://routing.openstreetmap.de/routed-bike
+      - key: ORS_URL
+        value: https://api.openrouteservice.org
+      - key: ORS_API_KEY
+        sync: false # optional: only with ROUTING_PROVIDER=ors
+      - key: OFFICER_LOCATION_TTL_MINUTES
+        value: "15"
+      - key: THROTTLE_GEO
+        value: 60/min
+      - key: THROTTLE_ROUTING
+        value: 20/min
       # --- Background jobs (optional; tasks run in-process when USE_CELERY=False) ---
       - key: USE_CELERY
         value: "False"

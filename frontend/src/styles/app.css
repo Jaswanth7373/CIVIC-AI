@@ -5,7 +5,7 @@
    the theme variables that utilities use, so palette variables are not
    guaranteed to exist here); the semantic --c-* tokens are always present.
 
-   1. Dashboard summary placeholder
+   1. Dashboard summary placeholder, the greeting's glow (DashboardHero)
    2. AI readouts (bars that grow to the model's value) and the AI scan
       overlay of the report flow
    3. Sticky action bars and the detail-page dock (phones)
@@ -26,6 +26,46 @@
 @keyframes app-fade-in {
   from {
     opacity: 0;
+  }
+}
+
+/* The dashboard greeting's wash of light (DashboardHero): golden hour on paper, a green street-light haze at
+   night. A static layer behind the text - never animated, never over it - that fades out well inside the page
+   gutter, so it can never widen the page. */
+.app-hero-glow {
+  isolation: isolate;
+}
+
+.app-hero-glow::before {
+  content: "";
+  position: absolute;
+  inset: -1.25rem 0 0;
+  z-index: -1;
+  pointer-events: none;
+  /* closest-side: each glow fades to nothing before it reaches an edge of the layer, so it has no visible border.
+     Stacked (phones, tablets): one wide glow behind the greeting at the top of the tall hero. */
+  --glow-at: 50% 20%;
+  background:
+    radial-gradient(closest-side at var(--glow-at), rgb(232 137 43 / 0.14), transparent),
+    radial-gradient(closest-side at 50% 50%, rgb(15 107 79 / 0.05), transparent);
+}
+
+/* Side by side: the glow sits behind the greeting on the left. */
+@media (min-width: 64rem) {
+  .app-hero-glow::before {
+    --glow-at: 24% 46%;
+  }
+}
+
+:is(.dark, .scheme-night) .app-hero-glow::before {
+  background:
+    radial-gradient(closest-side at var(--glow-at), rgb(23 128 94 / 0.2), transparent),
+    radial-gradient(closest-side at 50% 40%, rgb(240 163 90 / 0.05), transparent);
+}
+
+@media (forced-colors: active) {
+  .app-hero-glow::before {
+    display: none;
   }
 }
 
@@ -388,8 +428,8 @@ body:has(nav[aria-label="Quick navigation"]) {
     box-shadow: 0 -14px 28px -22px rgb(20 24 31 / 0.55);
   }
 
-  .dark .app-wizard-bar,
-  .dark .app-sticky-actions {
+  :is(.dark, .scheme-night) .app-wizard-bar,
+  :is(.dark, .scheme-night) .app-sticky-actions {
     box-shadow: 0 -16px 30px -18px rgb(0 0 0 / 0.85);
   }
 }

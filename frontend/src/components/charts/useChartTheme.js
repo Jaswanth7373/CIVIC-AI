@@ -18,7 +18,8 @@
  * - magnitude: the neutral bar colour of rankings whose rows are categories / departments (palette.js)
  * - scanCore / scanGlow: the line-chart crosshair, drawn as the AI scan head (road-marking yellow: a deeper
  *   step on light surfaces, a brighter one at night)
- * - animate: false when the user prefers reduced motion (Recharts' `isAnimationActive`), or when the chart
+ * - animate: Recharts' `isAnimationActive`: `'auto'` (animate unless reduced motion is on), or false when the
+ *   user prefers reduced motion, or when the chart
  *   was asked not to animate: `useChartTheme({ animate: false })` (a wrapper's `animate` prop). Under
  *   `ChartEntranceContext` = false (a return visit) it is false while the chart draws its first frame - so it
  *   appears in its final state - and true SETTLE_MS later, so later data changes still morph.
@@ -134,7 +135,8 @@ export function useChartTheme({ animate = true } = {}) {
     return () => window.clearTimeout(timer)
   }, [settled])
   const animated = animate !== false && !reducedMotion && settled
-  return useMemo(() => ({ ...readChartTheme(mode), animate: animated }), [mode, animated])
+  // Recharts' 'auto' also checks reduced motion (and server rendering) itself, at the moment it draws.
+  return useMemo(() => ({ ...readChartTheme(mode), animate: animated ? 'auto' : false }), [mode, animated])
 }
 
 export default useChartTheme

@@ -33,6 +33,7 @@ import { useToast } from '@/hooks/useToast'
 import { departmentService, officerService } from '@/services'
 import { getErrorMessage } from '@/utils/errors'
 import { formatHours, formatNumber } from '@/utils/format'
+import { PageSections } from '@/pages/shared/components/PageSections'
 import { ListPagination, PersonCell, SummaryLine } from './manage/shared/Controls'
 import { WorkloadBar } from './manage/shared/WorkloadBar'
 import { compactParams, officerName, toList } from './manage/shared/listUtils'
@@ -279,124 +280,126 @@ export default function OfficerManagement() {
         }
       />
 
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
-        <SearchInput
-          value={values.search}
-          onSearch={(search) => setValues({ search })}
-          placeholder="Search name, email, employee id or zone"
-          label="Search officers"
-          className="lg:max-w-sm lg:flex-1"
-        />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex">
-          <Select
-            aria-label="Department"
-            value={values.department}
-            onChange={(event) => setValues({ department: event.target.value })}
-            options={departmentOptions}
-            containerClassName="col-span-2 sm:col-span-1 lg:w-52"
-            className={values.department ? 'border-primary' : undefined}
+      <PageSections>
+        <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+          <SearchInput
+            value={values.search}
+            onSearch={(search) => setValues({ search })}
+            placeholder="Search name, email, employee id or zone"
+            label="Search officers"
+            className="lg:max-w-sm lg:flex-1"
           />
-          <Select
-            aria-label="Availability"
-            value={values.is_available}
-            onChange={(event) => setValues({ is_available: event.target.value })}
-            options={AVAILABILITY_FILTER}
-            containerClassName="lg:w-44"
-            className={values.is_available ? 'border-primary' : undefined}
-          />
-          <Select
-            aria-label="Account"
-            value={values.is_active}
-            onChange={(event) => setValues({ is_active: event.target.value })}
-            options={ACCOUNT_FILTER}
-            containerClassName="lg:w-44"
-            className={values.is_active ? 'border-primary' : undefined}
-          />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex">
+            <Select
+              aria-label="Department"
+              value={values.department}
+              onChange={(event) => setValues({ department: event.target.value })}
+              options={departmentOptions}
+              containerClassName="col-span-2 sm:col-span-1 lg:w-52"
+              className={values.department ? 'border-primary' : undefined}
+            />
+            <Select
+              aria-label="Availability"
+              value={values.is_available}
+              onChange={(event) => setValues({ is_available: event.target.value })}
+              options={AVAILABILITY_FILTER}
+              containerClassName="lg:w-44"
+              className={values.is_available ? 'border-primary' : undefined}
+            />
+            <Select
+              aria-label="Account"
+              value={values.is_active}
+              onChange={(event) => setValues({ is_active: event.target.value })}
+              options={ACCOUNT_FILTER}
+              containerClassName="lg:w-44"
+              className={values.is_active ? 'border-primary' : undefined}
+            />
+          </div>
+          {filtered ? (
+            <Button variant="ghost" size="sm" onClick={reset}>
+              Clear filters
+            </Button>
+          ) : null}
         </div>
-        {filtered ? (
-          <Button variant="ghost" size="sm" onClick={reset}>
-            Clear filters
-          </Button>
-        ) : null}
-      </div>
 
-      <SummaryLine className="mb-2" count={officers.data?.count} noun="officer" loading={officers.loading && Boolean(officers.data)} />
+        <SummaryLine className="mb-2" count={officers.data?.count} noun="officer" loading={officers.loading && Boolean(officers.data)} />
 
-      {officers.error && !officers.data ? (
-        <ErrorState title="Officers could not be loaded" error={officers.error} onRetry={() => officers.refetch()} />
-      ) : (
-        <DataTable
-          caption="Officers"
-          className="relative [&_td]:px-3 [&_th]:px-3"
-          columns={columns}
-          data={rows}
-          loading={officers.loading}
-          rowKey="id"
-          sort={values.ordering}
-          onSortChange={(ordering) => setValues({ ordering })}
-          onRowClick={(row) => setWorkloadState({ open: true, officer: row })}
-          empty={
-            filtered ? (
-              <EmptyState
-                bordered={false}
-                icon={SearchX}
-                title="No officers match"
-                description="Try another name, or clear the department and availability filters."
-                action={
-                  <Button variant="outline" onClick={reset}>
-                    Clear filters
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState
-                bordered={false}
-                icon={HardHat}
-                title="No officers yet"
-                description="Add the first field officer so complaints can be assigned automatically."
-                action={
-                  <Button leftIcon={UserPlus} onClick={() => openForm(null)}>
-                    Add officer
-                  </Button>
-                }
-              />
-            )
-          }
-          mobileCard={(row) => (
-            <div className="space-y-3 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <PersonCell name={officerName(row)} avatar={row.user?.avatar} secondary={row.employee_id || row.user?.email} size="md" />
-                <div className="-mr-1.5 flex shrink-0 items-center gap-2">
-                  {row.user?.is_active === false ? (
-                    <Badge tone="neutral" size="sm" dot>
-                      Deactivated
-                    </Badge>
-                  ) : (
-                    <Switch
-                      checked={Boolean(row.is_available)}
-                      disabled={pendingId === row.id}
-                      onCheckedChange={(checked) => toggleAvailability(row, checked)}
-                      aria-label={`${officerName(row)} available for new assignments`}
-                    />
-                  )}
-                  {actionsMenu(row)}
+        {officers.error && !officers.data ? (
+          <ErrorState title="Officers could not be loaded" error={officers.error} onRetry={() => officers.refetch()} />
+        ) : (
+          <DataTable
+            caption="Officers"
+            className="relative [&_td]:px-3 [&_th]:px-3"
+            columns={columns}
+            data={rows}
+            loading={officers.loading}
+            rowKey="id"
+            sort={values.ordering}
+            onSortChange={(ordering) => setValues({ ordering })}
+            onRowClick={(row) => setWorkloadState({ open: true, officer: row })}
+            empty={
+              filtered ? (
+                <EmptyState
+                  bordered={false}
+                  icon={SearchX}
+                  title="No officers match"
+                  description="Try another name, or clear the department and availability filters."
+                  action={
+                    <Button variant="outline" onClick={reset}>
+                      Clear filters
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  bordered={false}
+                  icon={HardHat}
+                  title="No officers yet"
+                  description="Add the first field officer so complaints can be assigned automatically."
+                  action={
+                    <Button leftIcon={UserPlus} onClick={() => openForm(null)}>
+                      Add officer
+                    </Button>
+                  }
+                />
+              )
+            }
+            mobileCard={(row) => (
+              <div className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <PersonCell name={officerName(row)} avatar={row.user?.avatar} secondary={row.employee_id || row.user?.email} size="md" />
+                  <div className="-mr-1.5 flex shrink-0 items-center gap-2">
+                    {row.user?.is_active === false ? (
+                      <Badge tone="neutral" size="sm" dot>
+                        Deactivated
+                      </Badge>
+                    ) : (
+                      <Switch
+                        checked={Boolean(row.is_available)}
+                        disabled={pendingId === row.id}
+                        onCheckedChange={(checked) => toggleAvailability(row, checked)}
+                        aria-label={`${officerName(row)} available for new assignments`}
+                      />
+                    )}
+                    {actionsMenu(row)}
+                  </div>
+                </div>
+                <DepartmentBadge department={row.department} size="sm" emptyLabel="No department" />
+                <WorkloadBar active={row.active_workload} capacity={row.max_active_complaints} />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
+                  <span>
+                    <span className="font-semibold text-ink tabular">{formatNumber(row.resolved_count ?? 0)}</span> resolved, avg.{' '}
+                    {formatHours(row.avg_resolution_hours)}
+                  </span>
+                  <RatingCell value={row.avg_rating} />
                 </div>
               </div>
-              <DepartmentBadge department={row.department} size="sm" emptyLabel="No department" />
-              <WorkloadBar active={row.active_workload} capacity={row.max_active_complaints} />
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
-                <span>
-                  <span className="font-semibold text-ink tabular">{formatNumber(row.resolved_count ?? 0)}</span> resolved, avg.{' '}
-                  {formatHours(row.avg_resolution_hours)}
-                </span>
-                <RatingCell value={row.avg_rating} />
-              </div>
-            </div>
-          )}
-        />
-      )}
+            )}
+          />
+        )}
 
-      <ListPagination data={officers.data} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+        <ListPagination data={officers.data} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+      </PageSections>
 
       <WorkloadDrawer
         open={workloadState.open}

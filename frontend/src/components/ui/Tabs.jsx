@@ -66,7 +66,7 @@ export function Tabs({ tabs = [], value, onChange, idPrefix, label, className })
             disabled={tab.disabled}
             onClick={() => onChange?.(tab.id)}
             className={cn(
-              'group/tab relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ease-standard focus-visible:-outline-offset-2 disabled:opacity-50 pointer-coarse:min-h-11',
+              'group/tab relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm font-semibold transition-colors duration-160 ease-expo focus-visible:-outline-offset-2 disabled:opacity-50 pointer-coarse:min-h-11',
               selected ? 'text-ink' : 'text-ink-3 hover:text-ink',
             )}
           >
@@ -75,7 +75,7 @@ export function Tabs({ tabs = [], value, onChange, idPrefix, label, className })
             {typeof tab.count === 'number' ? (
               <span
                 className={cn(
-                  'rounded-full px-1.5 py-px text-xs font-semibold tabular transition-colors duration-200 ease-standard',
+                  'rounded-full px-1.5 py-px text-xs font-semibold tabular transition-colors duration-160 ease-expo',
                   selected ? 'bg-ink text-surface' : 'bg-sunken text-ink-2',
                 )}
               >
@@ -92,7 +92,7 @@ export function Tabs({ tabs = [], value, onChange, idPrefix, label, className })
             ) : (
               <span
                 aria-hidden
-                className="absolute inset-x-2 -bottom-px h-[3px] scale-x-50 rounded-full bg-line-strong opacity-0 transition-[opacity,scale] duration-200 ease-standard group-hover/tab:scale-x-100 group-hover/tab:opacity-100 group-disabled/tab:hidden"
+                className="absolute inset-x-2 -bottom-px h-[3px] scale-x-50 rounded-full bg-line-strong opacity-0 transition-[opacity,scale] duration-320 ease-expo group-hover/tab:scale-x-100 group-hover/tab:opacity-100 group-disabled/tab:hidden"
               />
             )}
           </button>

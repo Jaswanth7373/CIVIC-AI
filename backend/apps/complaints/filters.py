@@ -9,6 +9,8 @@
     ?date_from=2026-10-01&date_to=2026-10-31                 created date range (inclusive, local days)
     ?is_overdue=true   ?has_duplicates=true   ?needs_review=true
     ?unassigned=true   open complaints without an officer (false: every other complaint)
+    ?bbox=west,south,east,north   pins inside this box (degrees; the map's visible area)
+    ?ids=12,15,40      these complaints only (at most 500 ids; live map updates)
 
 Date technique: a calendar day is converted into an explicit timezone-aware datetime range in the
 server time zone (``created_at >= day 00:00`` and ``created_at < next day 00:00``) instead of using the
@@ -93,10 +95,32 @@ class ComplaintFilter(filters.FilterSet):
     escalated = filters.BooleanFilter(method="filter_escalated", help_text="Reached any SLA escalation level")
     unassigned = filters.BooleanFilter(method="filter_unassigned",
                                        help_text="Open complaints that no officer is assigned to")
+    bbox = filters.CharFilter(method="filter_bbox", help_text="west,south,east,north in degrees")
+    ids = filters.CharFilter(method="filter_ids", help_text="Comma separated complaint ids (max 500)")
 
     class Meta:
         model = Complaint
         fields = []  # every filter is declared explicitly above
+
+    def filter_bbox(self, queryset, name, value):
+        try:
+            west, south, east, north = (float(part) for part in value.split(","))
+        except ValueError:
+            raise ValidationError({"bbox": ["Use west,south,east,north in degrees."]}) from None
+        if not (-180 <= west <= 180 and -180 <= east <= 180 and -90 <= south <= north <= 90):
+            raise ValidationError({"bbox": ["Box out of range."]})
+        box = Q(location__latitude__gte=south, location__latitude__lte=north)
+        if west <= east:
+            box &= Q(location__longitude__gte=west, location__longitude__lte=east)
+        else:  # the box crosses the antimeridian
+            box &= Q(location__longitude__gte=west) | Q(location__longitude__lte=east)
+        return queryset.filter(box)
+
+    def filter_ids(self, queryset, name, value):
+        ids = [parse_id(part.strip()) for part in value.split(",") if part.strip()]
+        if None in ids or len(ids) > 500:
+            raise ValidationError({"ids": ["Up to 500 comma separated ids."]})
+        return queryset.filter(pk__in=ids)
 
     def filter_escalated(self, queryset, name, value):
         return queryset.filter(escalation_level__gt=0) if value else queryset.filter(escalation_level=0)
