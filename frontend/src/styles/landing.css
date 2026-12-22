@@ -370,6 +370,14 @@ html[data-shell-handoff] .hero-rise-text {
   margin-top: -1px;
 }
 
+/* The street film behind the manifesto (StreetVideo): melts into the band at the top and bottom, and is washed
+   dark enough everywhere for the statement to keep AA contrast over the brightest frame (the sky). */
+.street-video-shade {
+  background:
+    linear-gradient(180deg, var(--c-bg) 0%, color-mix(in srgb, var(--c-bg) 72%, transparent) 22%, color-mix(in srgb, var(--c-bg) 66%, transparent) 55%, color-mix(in srgb, var(--c-bg) 80%, transparent) 82%, var(--c-bg) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--c-bg) 45%, transparent) 0%, transparent 75%);
+}
+
 /* --- 5. Reduced motion and forced colours -------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {

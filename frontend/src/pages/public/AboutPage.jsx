@@ -104,6 +104,22 @@ export default function AboutPage() {
             <div className="mt-10">
               <PhotoCredits />
             </div>
+            <p className="mt-8 max-w-3xl text-sm leading-relaxed text-ink-2">
+              Street film on the home page: "Motijhil Road - Lalbagh - Murshidabad" by Biswarup Ganguly,{' '}
+              <a href="https://creativecommons.org/licenses/by/3.0" className="link-draw text-ink" target="_blank" rel="noreferrer">
+                CC BY 3.0
+              </a>
+              , via{' '}
+              <a
+                href="https://commons.wikimedia.org/wiki/File:Motijhil_Road_-_Lalbagh_-_Murshidabad_2017-03-28_5846.webm"
+                className="link-draw text-ink"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Wikimedia Commons
+              </a>
+              . Trimmed, slowed, colour-graded, looped and the sound removed.
+            </p>
           </div>
         </Container>
       </section>
