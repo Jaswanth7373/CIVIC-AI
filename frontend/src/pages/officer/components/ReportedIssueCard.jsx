@@ -10,6 +10,7 @@
 import { ImageOff, MessageSquareText } from 'lucide-react'
 import { useState } from 'react'
 import { ImageWithBoxes } from '@/components/ai/ImageWithBoxes'
+import { photoObjects } from '@/components/ai/aiUtils'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { cn } from '@/utils/cn'
 import { formatDateTime } from '@/utils/format'
@@ -39,7 +40,7 @@ export function ReportedIssueCard({ complaint, className }) {
           <ImageWithBoxes
             src={image.url}
             alt={`Photo of the reported issue: ${complaint.title || complaint.complaint_number}`}
-            objects={analysed ? prediction?.detected_objects : []}
+            objects={analysed ? photoObjects(prediction) : []}
             boxes={analysed ? prediction?.bounding_boxes : []}
             maxHeight="28rem"
           />

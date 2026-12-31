@@ -30,7 +30,7 @@ from ai import config as ai_config
 logger = logging.getLogger(__name__)
 
 ADAPTER_FILE = Path(ai_config.MODEL_PATH) / "vision" / "clip_adapter.json"
-ADAPTER_VERSION = "adapter-1"
+ADAPTER_VERSION = "adapter-3"
 FEATURES = "full+tile_mean"
 
 _lock = threading.Lock()

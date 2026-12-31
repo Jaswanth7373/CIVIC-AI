@@ -20,15 +20,25 @@
       "fitted_at": "2026-12-18T09:28:37+00:00",
       "images": "real_images"
     },
-    "clip-regions-1.1+adapter-1:clip-ViT-B-32": {
+    "clip-regions-1.1+adapter-2:clip-ViT-B-32": {
       "method": "temperature",
-      "temperature": 0.25,
-      "fitted_on": 70,
-      "split": "dev (out-of-fold)",
-      "ece_before": 0.5092,
-      "ece_after": 0.0652,
-      "fitted_at": "2026-12-19T17:44:02+00:00",
-      "images": "real_images"
+      "temperature": 0.5,
+      "fitted_on": 748,
+      "split": "training photos (out-of-fold)",
+      "ece_before": 0.2229,
+      "ece_after": 0.0404,
+      "fitted_at": "2026-12-23T13:17:32+00:00",
+      "images": "real_images + training_photos"
+    },
+    "clip-regions-1.1+adapter-3:clip-ViT-B-32": {
+      "method": "temperature",
+      "temperature": 0.4914,
+      "fitted_on": 1047,
+      "split": "training photos (out-of-fold)",
+      "ece_before": 0.2225,
+      "ece_after": 0.0509,
+      "fitted_at": "2026-12-24T05:55:17+00:00",
+      "images": "real_images + training_photos"
     }
   }
 }

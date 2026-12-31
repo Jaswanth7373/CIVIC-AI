@@ -1,0 +1,101 @@
+{
+  "model": "IDEA-Research/grounding-dino-tiny",
+  "things": {
+    "threshold": 0.2,
+    "all": {
+      "visible": 28,
+      "found": 22,
+      "absent": 89,
+      "wrongly_found": 11
+    },
+    "electric pole": {
+      "visible": 7,
+      "found": 7,
+      "absent": 15,
+      "wrongly_found": 4
+    },
+    "wire": {
+      "visible": 5,
+      "found": 3,
+      "absent": 17,
+      "wrongly_found": 0
+    },
+    "tree": {
+      "visible": 12,
+      "found": 8,
+      "absent": 8,
+      "wrongly_found": 0
+    },
+    "garbage bin": {
+      "visible": 0,
+      "found": 0,
+      "absent": 26,
+      "wrongly_found": 4
+    },
+    "manhole": {
+      "visible": 4,
+      "found": 4,
+      "absent": 23,
+      "wrongly_found": 3
+    }
+  },
+  "boxes": {
+    "seconds_per_photo": 3.2,
+    "all": {
+      "clip_regions": {
+        "photos": 63,
+        "mean_iou": 0.244,
+        "iou_50": 0.127,
+        "no_box": 1
+      },
+      "grounding_dino": {
+        "photos": 63,
+        "mean_iou": 0.546,
+        "iou_50": 0.587,
+        "no_box": 0
+      }
+    },
+    "civic photos": {
+      "clip_regions": {
+        "photos": 16,
+        "mean_iou": 0.31,
+        "iou_50": 0.188,
+        "no_box": 0
+      },
+      "grounding_dino": {
+        "photos": 16,
+        "mean_iou": 0.558,
+        "iou_50": 0.625,
+        "no_box": 0
+      }
+    },
+    "pothole set": {
+      "clip_regions": {
+        "photos": 10,
+        "mean_iou": 0.205,
+        "iou_50": 0.2,
+        "no_box": 0
+      },
+      "grounding_dino": {
+        "photos": 10,
+        "mean_iou": 0.553,
+        "iou_50": 0.6,
+        "no_box": 0
+      }
+    },
+    "crack set": {
+      "clip_regions": {
+        "photos": 37,
+        "mean_iou": 0.226,
+        "iou_50": 0.081,
+        "no_box": 1
+      },
+      "grounding_dino": {
+        "photos": 37,
+        "mean_iou": 0.539,
+        "iou_50": 0.568,
+        "no_box": 0
+      }
+    }
+  }
+}

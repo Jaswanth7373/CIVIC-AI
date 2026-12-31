@@ -13,7 +13,7 @@ textures, so there is nothing to credit (see [IMAGE_CREDITS.md](IMAGE_CREDITS.md
 | Log in / Register | Calm street scene, still on phones until "Play 3D" | `pages/public/components/AuthScene.jsx` |
 | Citizen dashboard, "Your area" | Street with the citizen's complaint pins, at most `medium` tier | `pages/citizen/components/AreaCard3D.jsx` |
 | Admin insights, "City pulse" | Hotspot clusters as columns (with a list and a map view as alternatives) | `pages/admin/insights/CityPulseCard.jsx` → `CityPulse3D` |
-| Category picker, empty states, error pages, report received | A pre-rendered image of the category's 3D object (no WebGL at all) | `CategoryObject` |
+| Category picker, empty states, error pages, report received | A real photograph of the category's problem in a tactile tile (no WebGL at all) | `CategoryObject` |
 
 ## The one rule: go through `SceneCanvas`
 
@@ -66,8 +66,8 @@ mobile Lighthouse performance in the 40s.
 
 ## Stills (posters)
 
-Every scene has pre-rendered stills in `public/images/scene/` (AVIF and WebP, light and dark, wide and tall). The
-category objects are in `public/images/objects/`. `src/data/sceneImages.generated.js` lists them and must not be
+Every scene has pre-rendered stills in `public/images/scene/` (AVIF and WebP, light and dark, wide and tall).
+`src/data/sceneImages.generated.js` lists them and must not be
 edited by hand. To re-render after changing a model, palette or camera:
 
 ```powershell

@@ -87,10 +87,11 @@ function buildingsLayer(sourceId, dark) {
     minzoom: 14,
     filter: ['!=', ['get', 'hide_3d'], true],
     paint: {
-      'fill-extrusion-color': dark ? '#2c3a3c' : '#d9d3c7',
+      // Taller buildings are a little deeper in tone, so the skyline reads at a glance.
+      'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], ...(dark ? [4, '#4a5f68', 30, '#5b7681', 90, '#7596a3'] : [4, '#efe9dd', 30, '#e0d6c4', 90, '#cbbda5'])],
       'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
       'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, 0.85],
+      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, 0.95],
     },
   }
 }
@@ -122,13 +123,12 @@ function hybridOverlays(style) {
 /**
  * The MapLibre style for version `layerId`.
  * @param {string} layerId
- * @param {{provider: object, theme?: 'light'|'dark', threeD?: boolean, traffic?: boolean,
+ * @param {{provider: object, threeD?: boolean, traffic?: boolean,
  *          contourUrl?: string|null, fetcher?: typeof fetch}} options
  *   `contourUrl` is the tile URL of maplibre-contour's protocol (MapView sets it up; null = no contours).
  * @returns {Promise<object>} the style plus `metadata['civic:terrain']` when 3D relief should be switched on
  */
-export async function buildStyle(layerId, { provider, theme = 'light', threeD = false, traffic = false, contourUrl = null, fetcher } = {}) {
-  const dark = theme === 'dark' || layerId === 'dark'
+export async function buildStyle(layerId, { provider, threeD = false, traffic = false, contourUrl = null, fetcher } = {}) {
   let style
 
   if (layerId === 'satellite' || layerId === 'hybrid' || layerId === 'transit') {
@@ -195,7 +195,7 @@ export async function buildStyle(layerId, { provider, theme = 'light', threeD = 
     const source = vectorSourceId(style)
     if (source) {
       style.layers = style.layers.filter((layer) => layer.type !== 'fill-extrusion')
-      style.layers.splice(firstSymbolIndex(style.layers), 0, buildingsLayer(source, dark))
+      style.layers.splice(firstSymbolIndex(style.layers), 0, buildingsLayer(source, layerId === 'dark'))
     }
   }
 

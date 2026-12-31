@@ -126,7 +126,7 @@ The live demo database behind the presentation runs in demo mode: all 160 stored
 
 1. **Demo results are always labelled.** Every result of a demo technique (vision, text, embeddings, keywords,
    sentiment, verification) carries `is_demo: true`, `mode: "demo"` and a `model_version` that starts with `demo-`
-   (for example `demo-opencv-heuristic-1.0`, `demo-tfidf-nn-1.2`, `demo-lexicon-sentiment-1.0`). Explanations
+   (for example `demo-opencv-heuristic-1.0`, `demo-tfidf-nn-1.3`, `demo-lexicon-sentiment-1.0`). Explanations
    start with or contain "Demo AI Mode", and the fusion explanation and the stored `AIPrediction.explanation` end
    with the fixed disclaimer from `ai/config.py`:
    *"Demo AI Mode: results come from transparent heuristic / lightweight models, not from trained deep-learning
@@ -180,6 +180,8 @@ So in production mode on this machine the vision module uses CLIP, because YOLO 
 | Setting | Default | Meaning |
 |---|---|---|
 | `MODEL_MODE` | `demo` | `demo` or `production` |
+| `VISION_MODE` | empty | Mode of the photo classifier alone; empty = same as `MODEL_MODE` |
+| `TEXT_MODE` | empty | `advanced` = TF-IDF, text mining, BGE-M3, SPLADE and ColBERTv2 together for the description and the Ask page ([NLP_ADVANCED.md](NLP_ADVANCED.md)); empty = same as `MODEL_MODE` |
 | `MODEL_PATH` | `backend/ml_models` | Root folder for model files and caches |
 | `YOLO_WEIGHTS` | `MODEL_PATH/yolo/civicai_yolo26.pt` | Trained YOLO26 weights |
 | `TEXT_EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Sentence embedder (classifier, duplicates, keywords) |
@@ -313,6 +315,9 @@ exposure = 1 - exp(-(1.0 × people + 0.6 × vehicles + 0.4 × animals) / 2)     
 the issue."). The civic category decision is unchanged. The severity engine uses the exposure in the public-safety
 factor (section 7), where it can only raise the value.
 
+Grounding DINO (`ai/vision/grounding.py`) works next to it: it locates the reported issue and the things the
+description names, in a background job that changes no decision ([VISION_GROUNDING.md](VISION_GROUNDING.md)).
+
 `YOLO_SCENE=auto` (default) runs the detector when `ultralytics` is installed and `ml_models/yolo/yolo26n.pt` exists
 (`python scripts/download_yolo.py` fetches it once); the server never downloads during a request. `on` also allows the
 download, and `off` disables it (the test suites set `off`). Any other outcome is reported as `status`
@@ -392,6 +397,12 @@ Example: *"Bhaiya yahan road mein itna bada gadda hai ki auto palat sakta hai"* 
 
 ### Text classifier
 
+**Advanced mode.** With `TEXT_MODE=advanced` the description is read by TF-IDF, text mining and trained layers on
+BGE-M3, SPLADE and ColBERTv2 together: 97.8 % on the 90 English / romanised challenge complaints and 99.1 % on the 108
+in Indian scripts, against 92.2 % and 76.9 % for the light model below. It needs about 1 GB more memory. Parts,
+training, measurements and limits: [NLP_ADVANCED.md](NLP_ADVANCED.md). The rest of this section describes the light
+(demo) and production models.
+
 Production uses the first available of: (1) a **fine-tuned multilingual DistilBERT**
 (`ai/nlp/transformer_classifier.py`, weights in `ml_models/nlp/text_transformer/`), (2) the Sentence-Transformer
 head below, (3) the demo TF-IDF model, which is always kept as the fallback. `TEXT_CLASSIFIER_BACKEND`
@@ -401,25 +412,25 @@ active and why another was skipped. See [Transformer classifiers and multilingua
 | | Demo | Production (Sentence-Transformer head) |
 |---|---|---|
 | Features | TF-IDF word 1-2 grams on the normalised lemmas + TF-IDF character 3-5 grams (`char_wb`, `min_df=2`) on the surface words; sublinear tf, L2 norm | `all-MiniLM-L6-v2` sentence embeddings (384 dimensions, L2-normalised) of the synonym-normalised text (English function words kept) |
-| Classifier | Soft vote (50 / 50) of `LogisticRegression(C=8.0, class_weight="balanced", max_iter=5000)` and a TF-IDF neural network: `TruncatedSVD(200)` (LSA, ~77 % of the TF-IDF variance) → L2 normalise → `MLPClassifier(hidden_layer_sizes=(256, 128), relu, adam, alpha=1e-3, max_iter=300, random_state=0)` | `LogisticRegression(C=10.0, class_weight="balanced", max_iter=5000)` |
-| Version string | `demo-tfidf-nn-1.2` | `st-all-MiniLM-L6-v2-logreg-1.0` |
+| Classifier | Soft vote (40 / 40 / 20) of `LogisticRegression(C=8.0, class_weight="balanced", max_iter=5000)`, a TF-IDF neural network and text mining (NMF topics and the terms typical of each category, `TopicTermClassifier`). The neural network: `TruncatedSVD(200)` (LSA, ~77 % of the TF-IDF variance) → L2 normalise → `MLPClassifier(hidden_layer_sizes=(256, 128), relu, adam, alpha=1e-3, max_iter=300, random_state=0)` | `LogisticRegression(C=10.0, class_weight="balanced", max_iter=5000)` |
+| Version string | `demo-tfidf-nn-1.3` | `st-all-MiniLM-L6-v2-logreg-1.0` |
 | Cache file | `ml_models/nlp/text_clf_demo.joblib` | `ml_models/nlp/text_clf_st.joblib` |
 
-Both are trained on `ai/nlp/data/complaint_corpus.csv` + `multilingual_corpus.csv` (1,944 rows). The cache stores a fingerprint of the classifier version,
+Both are trained on `ai/nlp/data/complaint_corpus.csv` + `multilingual_corpus.csv` + `natural_corpus.csv` (2,282 rows). The cache stores a fingerprint of the classifier version,
 the mode, the corpus SHA-256, the preprocessing code and vocabularies, the scikit-learn version, `C` and the embedding
 model (and, in demo mode, the neural-network hyper-parameters); if any of them changes, the model retrains
 automatically (about 5 s in demo mode). In demo mode the explanation can name the word n-grams that pushed the
 decision (`evidence_terms`, coefficient × TF-IDF weight, from the logistic-regression voter), and
 `component_probabilities` reports the top classes of each voter, so the explanation reads "… (logistic regression:
-Pothole 96%, neural network: Pothole 100%)". On the 90 hand-written challenge complaints the ensemble scores 92.2 %,
-the logistic regression alone 91.1 % and the neural network alone 92.2 % (`report_demo.json`,
-`challenge.components`). (These figures
-predate the multilingual corpus; current numbers are in [TEXT_MODEL_COMPARISON.md](TEXT_MODEL_COMPARISON.md).)
+Pothole 96%, neural network: Pothole 100%)". On the 90 challenge complaints the ensemble (version 1.3) scores 92.2 %, and
+76.9 % on the 108 in Indian scripts (`report_demo.json`). [TEXT_MODEL_COMPARISON.md](TEXT_MODEL_COMPARISON.md) compares
+version 1.2 with the Transformers; it was measured before the natural corpus was added.
 
 **Human review.** Every result carries `alternatives` (the next three categories with their confidence),
 `important_terms`, `prediction_time_ms`, `needs_human_review`, `review_status` (`auto_classified` /
 `needs_human_review`) and `review_reasons`. A text is sent to review when its confidence is below
-`TEXT_REVIEW_CONFIDENCE` (0.45) or the top two categories are less than `TEXT_REVIEW_MARGIN` (0.10) apart; the
+`TEXT_REVIEW_CONFIDENCE` (0.45) or the top two categories are less than `TEXT_REVIEW_MARGIN` (0.10) apart, or, with the light model, when the
+word-based voter (logistic regression) names another category than the final one (typical of vague texts); the
 `category` field is still filled for API compatibility but is only a suggestion, and the explanation ends with
 "Needs human review: …". For a complaint without a photo this sets `AIPrediction.needs_review` and therefore
 `Complaint.needs_manual_review`; with a photo the multimodal fusion's own review rule decides.
@@ -1208,6 +1219,8 @@ track_record = mean of two Bayesian-smoothed rates (2 pseudo-observations at 0.5
 
 Candidates follow the routing chain: officers of the complaint's department, then the category's secondary
 department, then the General Civic Department (GEN), then everyone else, until someone can take the complaint.
+An officer limited to one category (`OfficerProfile.category`) is only considered for complaints of that category, and
+comes before the department's other officers while available and below capacity.
 Hard constraints come before the score: officers at or over capacity are ranked last and unavailable officers after
 available ones. The first available officer below capacity is `recommended`; automatic assignment picks exactly that
 officer. Every candidate carries readable reasons ("Roads Department officer", "3/10 active complaints", "2.4 km

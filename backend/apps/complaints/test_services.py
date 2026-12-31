@@ -347,7 +347,7 @@ class ServiceTestCase(FixtureMixin, TestCase):
                         {"type": "traffic", "label": "Traffic", "score": 0.7, "evidence": ["traffic"]}],
             "primary_impact": "Public Safety", "safety_score": 0.8, "urgency_score": 0.6, "severity_hint": "high",
             "severity_hint_score": 0.72, "location_mentions": ["school entrance"], "clean_text": lowered,
-            "language": "en", "model_version": "demo-tfidf-nn-1.2", "mode": "demo", "is_demo": True,
+            "language": "en", "model_version": "demo-tfidf-nn-1.3", "mode": "demo", "is_demo": True,
             "explanation": "Demo TF-IDF classifier.", "processing_time_ms": 12,
             "needs_human_review": self.scenario.get("text_review", False),
             "review_status": "needs_human_review" if self.scenario.get("text_review") else "auto_classified",
@@ -385,7 +385,7 @@ class ServiceTestCase(FixtureMixin, TestCase):
                                                 "label": "Visual severity"}}},
             "nearby_count": len(nearby), "frequency_count": sum(1 for item in nearby if item["category"] == category),
             "public_impact": np.float64(0.9), "mode": "demo", "is_demo": True,
-            "model_versions": {"vision": vision["model_version"] if vision else None, "text": "demo-tfidf-nn-1.2"},
+            "model_versions": {"vision": vision["model_version"] if vision else None, "text": "demo-tfidf-nn-1.3"},
             "steps": steps, "processing_time_ms": 60,
         }
 
@@ -961,6 +961,37 @@ class SubmissionTests(ServiceTestCase):
         payload.update(data)
         return submission.submit_complaint(citizen=self.citizen, data=payload, image=upload() if image else None)
 
+    def test_grounding_job_adds_exact_boxes_and_changes_no_decision(self):
+        from ai.vision import grounding as engine
+        from apps.complaints.services.grounding import ground_prediction
+        from apps.core.models import Job
+
+        self.submit()
+        self.assertFalse(Job.objects.filter(kind="complaint.ground").exists())   # switched off: no job
+        with mock.patch.object(engine, "unavailable_reason", return_value=None):
+            complaint, _ = self.submit(latitude=Decimal("17.500000"))
+            self.submit(image=False, latitude=Decimal("17.600000"))
+        job = Job.objects.get(kind="complaint.ground")   # one job: only the complaint with a photo
+        prediction = complaint.latest_prediction
+        self.assertEqual(job.payload, {"prediction": prediction.pk})
+        AIPrediction.objects.filter(pk=prediction.pk).update(detected_objects=[
+            {"label": "pothole", "confidence": 0.8, "box": [0, 0, 1, 1], "approximate": True}])
+        before = Complaint.objects.filter(pk=complaint.pk).values().get()
+        located = {"status": "ok", "reason": None, "model_version": "grounding-dino-tiny", "processing_time_ms": 5,
+                   "objects": [{"label": "pothole", "score": 0.6, "box": [0.2, 0.3, 0.4, 0.5], "source": "category"}],
+                   "mentioned": [{"phrase": "wire", "found": True, "score": 0.6}]}
+        with mock.patch.object(engine, "ground", return_value=located) as ground:
+            ground_prediction(prediction.pk)
+            self.assertEqual(ground_prediction(prediction.pk), {"skipped": "already done"})
+        ground.assert_called_once()
+        self.assertEqual(ground.call_args.kwargs["category"], "pothole")
+        prediction.refresh_from_db()
+        self.assertEqual(prediction.bounding_boxes, [[0.2, 0.3, 0.4, 0.5]])
+        self.assertFalse(prediction.detected_objects[0]["approximate"])
+        self.assertTrue(prediction.analysis_report["grounding"]["located"])
+        self.assertIn("review_reasons", prediction.analysis_report)   # the rest of the report is kept
+        self.assertEqual(Complaint.objects.filter(pk=complaint.pk).values().get(), before)
+
     def test_full_submission_flow(self):
         complaint, analysis = self.submit()
         steps = analysis["steps"]
@@ -995,7 +1026,7 @@ class SubmissionTests(ServiceTestCase):
         self.assertEqual((prediction.image_confidence, prediction.multimodal_confidence), (0.88, 0.93))
         self.assertEqual(prediction.bounding_boxes, [[0.2, 0.3, 0.6, 0.7]])
         self.assertEqual(set(prediction.probabilities), {"image", "text", "fused"})
-        self.assertEqual(prediction.model_version, "vision=demo-opencv-heuristic-1.0; text=demo-tfidf-nn-1.2")
+        self.assertEqual(prediction.model_version, "vision=demo-opencv-heuristic-1.0; text=demo-tfidf-nn-1.3")
         self.assertEqual((prediction.model_mode, prediction.is_demo, prediction.processing_time_ms), ("demo", True, 60))
         self.assertIn("Demo AI Mode", prediction.explanation)
         self.assertEqual(prediction.location_risk["score"], 0.8)
@@ -1039,7 +1070,7 @@ class SubmissionTests(ServiceTestCase):
         self.assertTrue(kwargs["text"].startswith("Huge crater. Large pothole"))
         self.assertEqual(complaint.images.count(), 0)
         self.assertEqual(AIPrediction.objects.get(complaint=complaint).model_version,
-                         "vision=none; text=demo-tfidf-nn-1.2")
+                         "vision=none; text=demo-tfidf-nn-1.3")
 
     def test_unknown_ai_category_falls_back_to_other(self):
         self.scenario["category"] = "graffiti"

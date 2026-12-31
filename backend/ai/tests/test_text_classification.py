@@ -40,6 +40,14 @@ class PredictionOutputTests(unittest.TestCase):
         self.assertIn("Needs human review", result["explanation"])
         self.assertTrue(result["category"])   # still filled (API compatibility) - a suggestion only
 
+    def test_disagreement_with_the_word_based_model_needs_review(self):
+        result = {"category": "pothole", "confidence": 0.8, "alternatives": [{"category": "garbage", "confidence": 0.1}]}
+        votes = {"logistic_regression": {"drainage": 0.2, "pothole": 0.1}}
+        self.assertEqual(len(review_reasons({**result, "component_probabilities": votes})), 1)
+        votes = {"logistic_regression": {"pothole": 0.2, "drainage": 0.1}}
+        self.assertEqual(review_reasons({**result, "component_probabilities": votes}), [])
+        self.assertEqual(review_reasons(result), [])   # models without this voter are not affected
+
     def test_empty_text_needs_review(self):
         result = analyze_text("")
         self.assertTrue(result["needs_human_review"])

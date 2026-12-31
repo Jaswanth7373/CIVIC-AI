@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 
 export default function CityMap() {
   return (
-    <div className="flex min-w-0 flex-col lg:h-[calc(100dvh-7rem)]">
+    <div className="flex min-w-0 flex-col lg:h-[calc(100dvh-7rem)] lg:min-h-[46rem]">
       <PageHeader eyebrow="Maps"
         className="mb-4 shrink-0"
         title="City map"

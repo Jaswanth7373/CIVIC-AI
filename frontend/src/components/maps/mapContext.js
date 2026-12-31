@@ -2,7 +2,7 @@
  * What every component inside a CivicAI map can reach.
  *
  * - `InsideMapContext` (boolean): components that can live on and off a map (MapLegend) pick their markup.
- * - `MapContext`: `{map, version, base, prefs, setPrefs, provider, bases, theme, corners, status}` -
+ * - `MapContext`: `{map, version, base, prefs, setPrefs, provider, bases, theme, corners, status, cityScene}` -
  *   `map` is the MapLibre instance (null until created); `version` goes up every time a style has loaded
  *   (first load and every change of map version), so layer hooks know when to (re-)add their sources;
  *   `corners` are the four control containers for MapControl; `status` is `{degraded, offline, message}`.

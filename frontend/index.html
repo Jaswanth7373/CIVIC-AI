@@ -55,6 +55,117 @@
     </script>
   </head>
   <body>
+    <style>
+      /* The first-visit intro (script below): painted before the app loads, outside #root, so the pre-rendered
+         first paint and the app never include it. Night ink in the dark theme, warm paper in the light one. */
+      #intro { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #efe8dc; color: #15120e;
+        font-family: "Bricolage Grotesque Variable", "Noto Sans Variable", ui-sans-serif, system-ui, sans-serif;
+        clip-path: inset(0 0 0 0); transition: clip-path 1s cubic-bezier(.76, 0, .24, 1); --line: rgb(21 18 14 / .1); --amber: #e8892b; }
+      html.dark #intro { background: #0e1217; color: #f3eee6; --line: rgb(255 255 255 / .07); --amber: #f5b700; }
+      html.intro-lock, html.intro-lock body { overflow: hidden; }
+      #intro .ig { position: absolute; left: -50%; right: -50%; top: 38%; height: 140%; transform: perspective(520px) rotateX(64deg);
+        transform-origin: 50% 0; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 60%, transparent);
+        mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 60%, transparent); }
+      #intro .ig i { position: absolute; inset: 0; background:
+        linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 72px 72px,
+        linear-gradient(0deg, var(--line) 1px, transparent 1px) 0 0 / 72px 72px;
+        animation: intro-drive 2.4s linear infinite; }
+      #intro .ig b { position: absolute; inset: 0; background: radial-gradient(circle, var(--amber) 0 1.6px, transparent 3px) -36px -36px / 144px 144px;
+        filter: drop-shadow(0 0 6px var(--amber)); animation: intro-drive 2.4s linear infinite, intro-glow 1.8s ease-in-out infinite alternate; }
+      @keyframes intro-drive { to { background-position: 0 72px, 0 72px; } }
+      @keyframes intro-glow { from { opacity: .35; } to { opacity: 1; } }
+      #intro .it, #intro .if { position: absolute; left: clamp(1.25rem, 4vw, 3rem); right: clamp(1.25rem, 4vw, 3rem); display: flex;
+        justify-content: space-between; align-items: flex-end; gap: 1rem; transition: transform .9s cubic-bezier(.76, 0, .24, 1), opacity .5s; }
+      #intro .it { top: clamp(1.25rem, 4vh, 2.5rem); align-items: center; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
+      #intro .it strong { font-size: 1.05rem; letter-spacing: -.01em; text-transform: none; font-weight: 700; opacity: 1; }
+      #intro .if { bottom: clamp(1.5rem, 5vh, 3rem); }
+      #intro .ic { font-size: clamp(5.5rem, 3rem + 14vw, 15rem); font-weight: 700; line-height: .8; letter-spacing: -.06em;
+        font-variant-numeric: tabular-nums; display: flex; align-items: flex-start; }
+      #intro .ic small { font-size: .22em; letter-spacing: 0; margin: .3em 0 0 .25em; color: var(--amber); }
+      #intro .is { display: grid; justify-items: end; gap: .9rem; padding-bottom: .4rem; text-align: right; }
+      #intro .il { font-size: clamp(.95rem, .8rem + .5vw, 1.25rem); font-weight: 600; letter-spacing: -.01em; height: 1.3em; overflow: hidden; }
+      #intro .il span { display: block; animation: intro-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+      @keyframes intro-rise { from { transform: translateY(110%); opacity: 0; } }
+      #intro ol { display: flex; gap: .5rem; margin: 0; padding: 0; list-style: none; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; }
+      #intro ol li { padding: .35rem .6rem; border: 1px solid var(--line); border-radius: 999px; opacity: .45; transition: opacity .4s, border-color .4s, color .4s; }
+      #intro ol li.on { opacity: 1; border-color: var(--amber); }
+      #intro .ib { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
+      #intro .ib i { display: block; height: 100%; width: 100%; background: var(--amber); transform-origin: 0 50%; transform: scaleX(0); box-shadow: 0 0 12px var(--amber); }
+      #intro .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      #intro.out { clip-path: inset(0 0 100% 0); }
+      #intro.out .if { transform: translateY(-40vh); opacity: 0; }
+      #intro.out .it { transform: translateY(-6vh); opacity: 0; }
+      @media (max-width: 639px) { #intro .it span, #intro ol { display: none; } #intro .if { flex-direction: column; align-items: flex-start; } #intro .is { justify-items: start; text-align: left; } }
+    </style>
+    <script>
+      // First-visit intro: a short loading screen the first time a browser opens the public site (never in the
+      // dashboards, never again once seen, never with reduced motion or under automation). A count to 100 that
+      // follows the page's real loading (it waits for the load event, at least 1.6 s, at most 4.5 s), the four steps
+      // of a report lighting up, a street grid with its lamps driving underneath; then a wipe up into the page.
+      // Any key or click skips it; ?intro in the address shows it again. Outside #root: React and the pre-rendered first paint never see it.
+      (function () {
+        var d = document, html = d.documentElement, store = 'civicai.intro';
+        try {
+          var force = /[?&]intro(=|&|$)/.test(location.search); // ?intro shows it again (for a review)
+          if (!force && (/^\/(citizen|officer|admin)(\/|$)/.test(location.pathname) || localStorage.getItem(store) || navigator.webdriver)) return;
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return localStorage.setItem(store, '1');
+        } catch (e) { return; }
+        var lines = ['Mapping the wards', 'Reading the streets', 'Finding the right desk', 'Lighting up the city'];
+        var el = d.createElement('div');
+        el.id = 'intro';
+        el.setAttribute('role', 'status');
+        el.innerHTML =
+          '<div class="ig" aria-hidden="true"><i></i><b></b></div>' +
+          '<div class="it" aria-hidden="true"><strong>CivicAI</strong><span>Civic issues, read by AI</span></div>' +
+          '<div class="if" aria-hidden="true"><div class="ic"><span>0</span><small>%</small></div>' +
+          '<div class="is"><div class="il"><span>' + lines[0] + '</span></div>' +
+          '<ol><li>Photo</li><li>AI reads</li><li>Right desk</li><li>Fixed</li></ol></div></div>' +
+          '<div class="ib" aria-hidden="true"><i></i></div><span class="sr">Loading CivicAI</span>';
+        d.body.insertBefore(el, d.body.firstChild);
+        html.classList.add('intro-lock');
+        var count = el.querySelector('.ic span'), bar = el.querySelector('.ib i'), line = el.querySelector('.il');
+        var steps = el.querySelectorAll('li'), start = performance.now(), loaded = false, shown = 0, stage = 0, done = false;
+        var MIN = 1600, MAX = 4500;
+        window.addEventListener('load', function () { loaded = true; }, { once: true });
+        if (d.readyState === 'complete') loaded = true;
+        function finish() {
+          if (done) return;
+          done = true;
+          try { localStorage.setItem(store, '1'); } catch (e) {}
+          el.classList.add('out');
+          html.classList.remove('intro-lock');
+          var root = d.getElementById('root');
+          if (root) root.removeAttribute('inert');
+          setTimeout(function () { el.remove(); }, 1100);
+        }
+        function frame(now) {
+          if (done) return;
+          var t = now - start;
+          var ready = (loaded && t > MIN) || t > MAX;
+          // creep towards 90 while loading, run home once the page is ready
+          var target = ready ? 100 : Math.min(90, (t / MIN) * 82);
+          shown += (target - shown) * (ready ? 0.16 : 0.07);
+          var value = Math.min(100, Math.round(shown + (ready ? 0.5 : 0)));
+          count.textContent = value;
+          bar.style.transform = 'scaleX(' + value / 100 + ')';
+          var next = Math.min(3, Math.floor(value / 25));
+          if (next !== stage) {
+            stage = next;
+            line.innerHTML = '<span>' + lines[stage] + '</span>';
+          }
+          for (var i = 0; i < steps.length; i++) steps[i].className = i <= Math.floor(value / 25.1) ? 'on' : '';
+          if (value >= 100) setTimeout(finish, 280);
+          else requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+        d.addEventListener('DOMContentLoaded', function () {
+          var root = d.getElementById('root');
+          if (root && !done) root.setAttribute('inert', '');
+        });
+        el.addEventListener('click', finish);
+        window.addEventListener('keydown', function skip() { finish(); window.removeEventListener('keydown', skip); });
+      })();
+    </script>
     <noscript>
       <p style="font-family: system-ui, sans-serif; padding: 24px; max-width: 32rem">
         CivicAI needs JavaScript to run. Enable JavaScript in your browser settings and reload the page.

@@ -2,7 +2,7 @@
  * Assigned complaints (/officer/complaints) - page 17 of the requirements.
  *
  * GET /api/complaints/ scoped by the server: "Assigned to me" (default) or "My department"
- * (`?scope=department`). Search, status / category / severity / priority / date filters and the sort order
+ * (`?scope=department`; "My category" for an officer who handles a single one). Search, status / category / severity / priority / date filters and the sort order
  * live in the URL (useComplaintFilters), so the topbar search, dashboard tiles and the back button all land
  * on the exact same list. The default order is the AI priority, highest first. Rows waiting for the
  * signed-in officer's acceptance can be accepted in place, on desktop and on phones.
@@ -103,7 +103,10 @@ export default function AssignedComplaints() {
   const { accept, acceptingId } = useAcceptComplaint({ onAccepted: () => refetch() })
 
   const department = user?.officer_profile?.department
-  const departmentName = department?.name ?? 'your department'
+  // An officer limited to one category sees only that category of the department's queue.
+  const category = user?.officer_profile?.category
+  const queueKind = category ? 'category' : 'department'
+  const departmentName = category?.name ?? department?.name ?? 'your department'
   const rows = data?.results ?? []
   const statusScope = statusScopeOf(list.filters.status)
   // Filters beyond the open-work / all-statuses switch (which has its own wording below).
@@ -141,7 +144,7 @@ export default function AssignedComplaints() {
 
   const tabs = [
     { id: 'mine', label: 'Assigned to me', count: scopeTotals?.mine },
-    { id: 'department', label: 'My department', count: scopeTotals?.department },
+    { id: 'department', label: `My ${queueKind}`, count: scopeTotals?.department },
   ]
 
   const emptyState = filtered ? (
@@ -176,10 +179,10 @@ export default function AssignedComplaints() {
       compact
       icon={ClipboardX}
       title="No complaints are assigned to you"
-      description="New work orders appear here as soon as the AI routes a complaint to you. Meanwhile you can follow your department's complaints."
+      description={`New work orders appear here as soon as the AI routes a complaint to you. Meanwhile you can follow your ${queueKind}'s complaints.`}
       action={
         <Button variant="outline" leftIcon={Building2} onClick={() => setScope('department')}>
-          View department complaints
+          View {queueKind} complaints
         </Button>
       }
     />
@@ -189,7 +192,7 @@ export default function AssignedComplaints() {
       compact
       icon={ClipboardCheck}
       title={`No open complaints in ${departmentName}`}
-      description="Complaints routed to your department by the AI appear here while they are being worked on."
+      description={`Complaints the AI routes to your ${queueKind} appear here while they are being worked on.`}
       action={
         <Button variant="outline" leftIcon={History} onClick={() => setStatusScope('all')}>
           Show finished work too
@@ -202,7 +205,7 @@ export default function AssignedComplaints() {
       compact
       icon={ClipboardX}
       title={`No complaints in ${departmentName} yet`}
-      description="Complaints routed to your department by the AI appear here."
+      description={`Complaints the AI routes to your ${queueKind} appear here.`}
     />
   )
 
@@ -269,7 +272,7 @@ export default function AssignedComplaints() {
                 {summary}
               </p>
               {scope === 'department' && department ? (
-                <p className="text-xs text-ink-3">Complaints routed to your department, whoever they are assigned to.</p>
+                <p className="text-xs text-ink-3">{`Complaints of your ${queueKind}, whoever they are assigned to.`}</p>
               ) : null}
             </div>
             <ViewToggle label="Which work orders to show" value={statusScope} onChange={setStatusScope} options={STATUS_SCOPE_OPTIONS} />

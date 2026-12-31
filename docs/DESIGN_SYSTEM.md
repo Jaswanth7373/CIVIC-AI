@@ -103,7 +103,7 @@ The fonts are self-hosted through `@fontsource-variable` and imported in `main.j
   | `rounded-lg` | 12 | Controls |
   | `rounded-xl` | 20 | Cards |
   | `rounded-2xl` | 28 | Sheets and hero panels |
-  | `rounded-full` | — | Buttons, badges, chips, the language picker |
+  | `rounded-full` | — | Buttons, badges, chips |
 - **Elevation:** use `elev-base` (flat, the default), `elev-raised` (hover on clickable cards, sticky bars), `elev-floating` (menus, popovers, toasts) or `elev-overlay` (dialogs, drawers). Shadows are tinted with ink, not black.
 - **Borders:** 1px hairlines only; no heavy borders and no gradients on cards.
 - **Layers:**
@@ -143,7 +143,7 @@ The fonts are self-hosted through `@fontsource-variable` and imported in `main.j
 **Signature moments (five, and only five, use `slow` / the spring):**
 1. **Landing scroll story:** the 3D street camera follows the scroll through report → analyse → prioritise → route → verify (`StoryScene`).
 2. **Page changes:** View Transitions cross-fade between pages while the header stays put; otherwise a short rise-in (`RouteTransition`).
-3. **Choosing a category:** the 3D object lifts and tilts on a spring (`CategoryPicker`, `CategoryObject`).
+3. **Choosing a category:** the category's photo tile lifts and tilts on a spring (`CategoryPicker`, `CategoryObject`).
 4. **Report received:** after the AI replay, the category object drops in, two rings ripple out and a check stamps on (`ReportReceived`).
 5. **Your area:** on the citizen dashboard, counters count up and the complaint pins drop onto the 3D street one after another (`StatCard`, `AreaCard3D`).
 
@@ -185,7 +185,7 @@ All components live in `components/ui`, `components/layout` and `components/comp
 - **Focus ring:** a 2px green outline with a 2px halo in the page colour, so it reads on any fill.
 - **Sidebar rail:** paper surface with a hairline edge. The active item is a soft green pill with a short saffron marker.
 - **Mobile tab bar:** raised green "Report" button; saffron marker on the active tab.
-- **Language switcher:** English / हिन्दी / తెలుగు, in the dashboard top bar and the public header. It sets `<html lang>` and remembers the choice per device.
+- **Language:** the interface is English only (the Hindi / Telugu interface and its picker were removed). Citizens can still type or dictate a complaint in English or ten Indian languages on the report form.
 
 ## Cinematic layer (public pages)
 
@@ -230,7 +230,7 @@ Rules: sticky ancestors use `overflow: clip`, never `hidden`; never `useScroll({
 
 Public page building blocks (in `pages/public/components`):
 
-- `PageIntro`: props `index` and `eyebrow` give an eyebrow such as "01 — How it works"; `objects` lists the `CategoryObject` stills that float on parallax layers (large screens only). Keeps the single h1.
+- `PageIntro`: props `index` and `eyebrow` give an eyebrow such as "01 — How it works"; `shot` picks the aerial still of the 3D city shown in a tall frame on a parallax layer (large screens only). Keeps the single h1.
 - `AuthShell`: an `eyebrow` above the title ("Welcome back", "New to CivicAI").
 - `ErrorScreen`: a `code` ("404", "403") drawn as a giant outlined numeral on public pages.
 - The landing beats and their order are described in [CINEMATIC_UI.md](CINEMATIC_UI.md).
@@ -251,7 +251,7 @@ All dates and times are shown in **IST (Asia/Kolkata)** whatever the device's ti
 
 ## Tests and screenshots
 
-- `npm test`: Vitest unit tests (`src/**/*.test.js(x)`): Indian formats, the language switcher, and the 3D fallback rules.
+- `npm test`: Vitest unit tests (`src/**/*.test.js(x)`): Indian formats and the 3D fallback rules.
 - `npm run test:visual`: Playwright visual regression of the public pages, in both themes and at both widths. See
   [TESTING.md](TESTING.md#frontend-checks). How the 3D behaves is in [3D_GUIDE.md](3D_GUIDE.md).
 - `npm run screenshots -- <out-dir> [--only=citizen-dashboard] [--viewport=desktop|mobile]`: full-page screenshots of every main screen for each role, through the Edge or Chrome already installed. It needs the backend on :8000 with the demo data and `npm run dev`.

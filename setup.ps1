@@ -60,6 +60,8 @@ try {
     if (-not $NoSeed) {
         Step 'Demo data (real AI pipeline, about 2 minutes)'
         & $py manage.py seed_demo --reset
+        Step 'One demo officer per category (about 3 minutes)'
+        & $py manage.py seed_category_officers
     }
 } finally {
     Pop-Location

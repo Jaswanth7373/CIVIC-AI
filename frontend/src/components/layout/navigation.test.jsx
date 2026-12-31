@@ -19,11 +19,12 @@ const topLevel = (role) => NAVIGATION[role].flatMap((group) => group.items)
 /** Every page route of the role areas (App.jsx), detail pages excluded. */
 const ROLE_ROUTES = {
   citizen: ['dashboard', 'report', 'complaints', 'map', 'feedback', 'notifications', 'profile'],
-  officer: ['dashboard', 'complaints', 'map', 'notifications', 'profile'],
+  officer: ['dashboard', 'complaints', 'map', 'ask', 'notifications', 'profile'],
   admin: [
     'dashboard',
     'complaints',
     'duplicates',
+    'ask',
     'users',
     'officers',
     'departments',

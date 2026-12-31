@@ -2,18 +2,20 @@
  * The built-in controls of BaseMap, chosen with its `controls` prop:
  * - 'zoom'       + / - buttons
  * - 'compass'    shows the bearing; resets north (and tilt) when pressed; hidden while the map points north, flat
- * - 'threeD'     2D / 3D: tilts the camera and turns on extruded buildings (remembered per screen)
+ * - 'threeD'     2D / 3D: tilts the camera and turns on extruded buildings (remembered per screen); on maps with a
+ *                `cityScene` also the 3D complaints, from any zoom
  * - 'fullscreen' the map fills the screen (Fullscreen API; hidden where unsupported, e.g. iPhone Safari)
  * - 'layers'     map versions and options (LayersControl)
  * - 'scale'      MapLibre's scale bar, metric
  * Animations respect reduced motion (instant moves).
  */
-import { Box, Compass, Maximize, Minimize, Minus, Plus } from 'lucide-react'
+import { Compass, Maximize, Minimize, Minus, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { usePrefersReducedMotion } from '@/components/motion/hooks'
 import { maplibregl } from '../engine'
 import { MapControl } from '../MapControl'
 import { useMapContext } from '../mapContext'
+import { cameraFor } from './camera'
 import { LayersControl } from './LayersControl'
 import { MapButton, MapButtonGroup } from './MapButton'
 
@@ -59,7 +61,7 @@ function CompassButton() {
 }
 
 export function ThreeDButton() {
-  const { map, prefs, setPrefs } = useMapContext()
+  const { map, prefs, setPrefs, cityScene } = useMapContext()
   const reduced = usePrefersReducedMotion()
   const on = prefs.threeD
   return (
@@ -68,11 +70,12 @@ export function ThreeDButton() {
       pressed={on}
       onClick={() => {
         setPrefs({ threeD: !on })
-        map.easeTo({ pitch: on ? 0 : 55, zoom: on ? map.getZoom() : Math.max(map.getZoom(), 15.5), duration: reduced ? 0 : 700 })
+        map.easeTo({ ...cameraFor(!on, { cityScene, map }), duration: reduced ? 0 : 900 })
       }}
     >
-      <span className="sr-only">{on ? '3D on' : '3D off'}</span>
-      <Box aria-hidden className="size-[18px]" />
+      <span aria-hidden className="text-[13px] font-bold leading-none">
+        {on ? '2D' : '3D'}
+      </span>
     </MapButton>
   )
 }

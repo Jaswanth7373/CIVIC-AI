@@ -12,6 +12,7 @@
 import { Award, Camera, Eye, EyeOff, KeyRound, Save, ShieldCheck, Trash2, Undo2, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { isHexColor } from '@/components/charts/palette'
+import { CategoryBadge } from '@/components/complaints/CategoryBadge'
 import { DepartmentBadge } from '@/components/complaints/DepartmentBadge'
 import { CountUp } from '@/components/motion/CountUp'
 import { Avatar } from '@/components/ui/Avatar'
@@ -485,6 +486,7 @@ export function OfficerSummary({ profile }) {
           columns={2}
           items={[
             { label: 'Department', value: <DepartmentBadge department={officer.department} size="sm" /> },
+            officer.category ? { label: 'Handles only', value: <CategoryBadge category={officer.category} size="sm" /> } : null,
             { label: 'Employee ID', value: <span className="tabular">{officer.employee_id}</span> },
             { label: 'Designation', value: officer.designation },
             { label: 'Zone', value: officer.zone },

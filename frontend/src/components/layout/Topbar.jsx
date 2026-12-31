@@ -9,7 +9,6 @@ import { useAuth } from '@/hooks/useAuth'
 import { useCommandPalette } from '@/hooks/useCommandPalette'
 import { cn } from '@/utils/cn'
 import { ROLE_PORTAL_LABELS, findActiveNavItem } from './navigation'
-import { LanguageSwitcher } from './LanguageSwitcher'
 import { LiveStatus } from './LiveStatus'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
@@ -206,9 +205,8 @@ export function Topbar({ onMenuClick }) {
         <LiveStatus />
         <span aria-hidden className="mx-1 hidden h-6 w-px bg-line md:block" />
 
-        {/* Controls: theme, language, notifications, then the account. */}
+        {/* Controls: theme, notifications, then the account. */}
         <ThemeToggle />
-        <LanguageSwitcher className="max-sm:[&>svg]:hidden" />
         <NotificationBell />
         <span aria-hidden className="mx-1 hidden h-6 w-px bg-line xl:block" />
         <UserMenu />

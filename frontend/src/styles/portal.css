@@ -1,0 +1,592 @@
+/*
+ * Role portals (citizen, officer, administrator), after the Linen "Citizen Portal Home" design:
+ * a warm paper page, a sidebar dressed per role, and the three home screens (the citizen's postcard and
+ * journey, the officer's route card and job tickets, the administrator's city picture).
+ * Pictures are real, licensed photographs (StreetPhoto; credits in docs/IMAGE_CREDITS.md).
+ * Every animation runs once or loops slowly, is compositor-only, and stops under reduced motion.
+ */
+@import '@fontsource-variable/caveat/wght.css';
+
+/* ---- Warm paper page (light theme only; DashboardLayout adds .portal-warm to <html> while it is mounted) -- */
+html.portal-warm:not(.dark) {
+  --c-bg: #f8f2e6;
+  --c-surface: #fffdf8;
+  --c-surface-2: #fbf7ee;
+  --c-sunken: #f1e9d8;
+  --c-line: #ebe2cf;
+  --c-line-strong: #d8cbb1;
+  --c-ink-3: #5f645f;
+  --c-sidebar: #f6eedd;
+  --c-sidebar-2: #eee4cf;
+}
+
+.portal-hand {
+  font-family: 'Caveat Variable', 'Segoe Print', cursive;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Deep-green display headings of the portal heroes. */
+.portal-title {
+  color: #0c3f2f;
+}
+.dark .portal-title {
+  color: #eef3ea;
+}
+
+/* ---- Sidebar per role ----------------------------------------------------------------------------------- */
+.portal-side {
+  position: relative;
+  isolation: isolate;
+}
+.portal-side-art {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  z-index: -1;
+  user-select: none;
+}
+.portal-side[data-portal='citizen'] {
+  background: linear-gradient(180deg, #f7f0e1 0%, #f3ead6 100%);
+}
+.dark .portal-side[data-portal='citizen'] {
+  background: var(--c-sidebar);
+}
+.portal-side[data-portal='citizen'] .portal-side-art {
+  bottom: 64px;
+  opacity: 0.6;
+}
+.dark .portal-side[data-portal='citizen'] .portal-side-art {
+  opacity: 0.4;
+}
+/* A real photograph at the foot of the rail, fading out towards the links above it. */
+.portal-side-photo {
+  position: relative;
+  height: 15rem;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 60%);
+  mask-image: linear-gradient(180deg, transparent, #000 60%);
+}
+
+/* Short windows have no free space under the links: no picture behind them. */
+@media (max-height: 700px) {
+  .portal-side-art {
+    display: none;
+  }
+}
+
+/* Officers: a deep-green clipboard spine with cream type. The colour tokens (tokens.css maps the utilities
+   to the --c-* variables inline) are remapped inside the rail only. */
+.portal-side[data-portal='officer'] {
+  --c-sidebar: #0c3b2d;
+  --c-sidebar-2: rgb(255 255 255 / 0.08);
+  --c-ink: #fbf4e6;
+  --c-ink-2: rgb(251 244 230 / 0.88);
+  --c-ink-3: rgb(251 244 230 / 0.7);
+  --c-line: rgb(255 255 255 / 0.14);
+  --c-line-strong: rgb(255 255 255 / 0.24);
+  --c-surface: rgb(255 255 255 / 0.04);
+  --c-primary-soft: #fbf4e6;
+  --c-primary-ink: #0c3b2d;
+  background: linear-gradient(180deg, #0d3f30 0%, #0a3327 100%);
+  color: #fbf4e6;
+}
+.dark .portal-side[data-portal='officer'] {
+  background: linear-gradient(180deg, #0b2a21 0%, #08201a 100%);
+  --c-primary-soft: rgb(251 244 230 / 0.92);
+}
+.portal-side[data-portal='officer'] .portal-active {
+  color: #0c3b2d;
+}
+
+.portal-side[data-portal='admin'] {
+  background: #fcf9f2;
+}
+.dark .portal-side[data-portal='admin'] {
+  background: var(--c-sidebar);
+}
+
+/* The officer's shift switch. */
+.portal-switch {
+  position: relative;
+  display: inline-flex;
+  height: 1.5rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.22);
+  transition: background-color 200ms ease;
+}
+.portal-switch[aria-checked='true'] {
+  background: #3fae74;
+}
+.portal-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: 1.125rem;
+  width: 1.125rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.portal-switch[aria-checked='true']::after {
+  translate: 1.25rem 0;
+}
+
+/* ---- Citizen: the postcard ------------------------------------------------------------------------------ */
+.portal-postcard {
+  --tilt: 3deg;
+  position: relative;
+  border-radius: 14px;
+  background: #fffaf0;
+  padding: 12px;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.8) inset,
+    0 30px 50px -28px rgb(78 52 20 / 0.45),
+    0 10px 20px -12px rgb(78 52 20 / 0.25);
+  rotate: var(--tilt);
+}
+.dark .portal-postcard {
+  background: #1c241f;
+  box-shadow: 0 30px 50px -28px rgb(0 0 0 / 0.8);
+}
+.portal-postcard-window {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  aspect-ratio: 4 / 3;
+}
+/* Masking tape at the top right corner. */
+.portal-tape {
+  position: absolute;
+  top: -12px;
+  right: 34px;
+  height: 26px;
+  width: 92px;
+  rotate: 8deg;
+  background: rgb(240 226 196 / 0.85);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  clip-path: polygon(3% 0, 97% 4%, 100% 100%, 0 96%);
+}
+.dark .portal-tape {
+  background: rgb(120 108 84 / 0.6);
+}
+/* Morning, day and evening light over the same street (the greeting changes with the hour); the dark theme's
+   dusk grade comes from StreetPhoto. */
+.portal-light {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.portal-postcard[data-light='morning'] .portal-light {
+  background: linear-gradient(180deg, rgb(255 190 200 / 0.28), transparent 55%);
+  mix-blend-mode: soft-light;
+  opacity: 1;
+}
+.portal-postcard[data-light='evening'] .portal-light {
+  background: linear-gradient(180deg, rgb(255 150 60 / 0.35), rgb(120 60 30 / 0.25));
+  mix-blend-mode: multiply;
+  opacity: 1;
+}
+/* Status markers inside the scene: waiting (flag), in progress (cone), resolved (sparkle). */
+.portal-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  translate: -50% -100%;
+  filter: drop-shadow(0 6px 6px rgb(40 24 8 / 0.35));
+}
+/* ---- Citizen: the journey strip ------------------------------------------------------------------------- */
+.portal-journey {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid var(--c-line);
+  background: linear-gradient(180deg, rgb(255 253 248 / 0.75), rgb(250 244 232 / 0.75));
+}
+.dark .portal-journey {
+  background: rgb(255 255 255 / 0.02);
+}
+.portal-stone {
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid var(--stone-line, var(--c-line));
+  background: var(--stone-bg, var(--c-surface));
+  transition:
+    translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms ease;
+}
+.portal-stone:hover {
+  translate: 0 -3px;
+  box-shadow: 0 16px 30px -22px rgb(70 50 20 / 0.5);
+}
+.portal-stone[data-tone='pending'] {
+  --stone-bg: #fdf8ee;
+  --stone-line: #efe2c8;
+}
+.portal-stone[data-tone='progress'] {
+  --stone-bg: #fdefe2;
+  --stone-line: #f4d6bb;
+}
+.portal-stone[data-tone='resolved'] {
+  --stone-bg: #e8f2e6;
+  --stone-line: #c9e0c6;
+}
+.dark .portal-stone[data-tone='pending'] {
+  --stone-bg: rgb(240 180 80 / 0.07);
+  --stone-line: rgb(240 180 80 / 0.18);
+}
+.dark .portal-stone[data-tone='progress'] {
+  --stone-bg: rgb(232 137 43 / 0.09);
+  --stone-line: rgb(232 137 43 / 0.22);
+}
+.dark .portal-stone[data-tone='resolved'] {
+  --stone-bg: rgb(80 180 120 / 0.09);
+  --stone-line: rgb(80 180 120 / 0.24);
+}
+/* The dotted lane between the stones, and the leaf that drifts along it once. */
+.portal-lane {
+  position: relative;
+  height: 2px;
+  background-image: linear-gradient(90deg, #4f8a6d 50%, transparent 0);
+  background-size: 8px 2px;
+}
+.portal-lane::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 10px;
+  width: 10px;
+  translate: -50% -50%;
+  border-radius: 999px;
+  border: 2px solid #4f8a6d;
+  background: var(--c-surface);
+}
+.portal-drifter {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 18px;
+  width: 18px;
+  translate: -50% -50%;
+  opacity: 0;
+  color: #4f8a6d;
+}
+
+/* ---- Officer: the route map ------------------------------------------------------------------------------ */
+.portal-mapcard {
+  position: relative;
+  border-radius: 16px;
+  background: #fbf3e2;
+  padding: 10px;
+  rotate: -1.2deg;
+  box-shadow:
+    0 30px 50px -30px rgb(60 40 10 / 0.5),
+    0 8px 18px -12px rgb(60 40 10 / 0.3);
+}
+.dark .portal-mapcard {
+  background: #1a221d;
+}
+.portal-mapcard-window {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  aspect-ratio: 16 / 9;
+}
+.portal-route {
+  stroke-dasharray: 1.6 1.4;
+}
+.portal-route-draw {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+}
+.portal-stop {
+  position: absolute;
+  translate: -50% -50%;
+}
+.portal-stop-ring {
+  position: absolute;
+  inset: -55%;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgb(232 107 43 / 0.55), rgb(232 107 43 / 0.15) 60%, transparent);
+  opacity: 0.7;
+}
+.portal-note {
+  rotate: 5deg;
+  background: #f6e7c4;
+  box-shadow: 0 10px 18px -10px rgb(60 40 10 / 0.5);
+}
+.dark .portal-note {
+  background: #4a4232;
+  color: #f6e7c4;
+}
+
+/* ---- Officer: the five shift tiles ---------------------------------------------------------------------- */
+.portal-tile {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid var(--c-line);
+  background: var(--c-surface);
+  transition:
+    translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms ease;
+}
+.portal-tile:hover {
+  translate: 0 -2px;
+  box-shadow: 0 14px 26px -20px rgb(60 40 10 / 0.5);
+}
+.portal-tile[data-hot] {
+  border-color: transparent;
+  background: linear-gradient(180deg, #ec8a2f, #dd7420);
+  color: #fff;
+  box-shadow: 0 18px 30px -18px rgb(221 116 32 / 0.8);
+}
+@media (min-width: 640px) {
+  .portal-tile[data-hot] {
+    translate: 0 -6px;
+  }
+  .portal-tile[data-hot]:hover {
+    translate: 0 -8px;
+  }
+}
+.portal-tile[data-hot]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  height: 18px;
+  width: 18px;
+  translate: -50% 0;
+  rotate: 45deg;
+  border-radius: 3px;
+  background: #dd7420;
+}
+
+/* ---- Officer: job tickets --------------------------------------------------------------------------------- */
+.portal-tickets {
+  border-collapse: separate;
+  border-spacing: 0 10px;
+  margin-block: -10px;
+}
+.portal-ticket > td {
+  background: var(--c-surface);
+  border-block: 1px solid var(--c-line);
+  vertical-align: middle;
+}
+.portal-ticket > td:first-child {
+  position: relative;
+  border-left: 0;
+  border-radius: 12px 0 0 12px;
+  background: var(--ticket-tone, #4f8a6d);
+  -webkit-mask: radial-gradient(circle 4px at 0 8px, transparent 98%, #000) 0 0 / 100% 16px;
+  mask: radial-gradient(circle 4px at 0 8px, transparent 98%, #000) 0 0 / 100% 16px;
+}
+.portal-ticket > td:last-child {
+  border-right: 1px solid var(--c-line);
+  border-radius: 0 12px 12px 0;
+}
+.portal-ticket {
+  transition: translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.portal-ticket:hover {
+  translate: 4px 0;
+}
+.portal-ticket[data-level='critical'] {
+  --ticket-tone: #e0602b;
+}
+.portal-ticket[data-level='high'] {
+  --ticket-tone: #ec8a2f;
+}
+.portal-ticket[data-level='medium'] {
+  --ticket-tone: #e6b53c;
+}
+.portal-ticket-list > li {
+  --ticket-tone: #4f8a6d;
+  border-left: 6px solid var(--ticket-tone);
+}
+.portal-ticket-list > li[data-level='critical'] {
+  --ticket-tone: #e0602b;
+}
+.portal-ticket-list > li[data-level='high'] {
+  --ticket-tone: #ec8a2f;
+}
+.portal-ticket-list > li[data-level='medium'] {
+  --ticket-tone: #e6b53c;
+}
+
+/* ---- Administrator: the city model ----------------------------------------------------------------------- */
+.portal-model {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  aspect-ratio: 2048 / 720;
+  background: var(--c-sunken);
+  box-shadow: 0 24px 40px -30px rgb(60 40 10 / 0.6);
+}
+.portal-sweep {
+  pointer-events: none;
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 18%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45) 48%, rgb(170 255 220 / 0.9) 50%, transparent 52%);
+  opacity: 0;
+}
+
+/* ---- Motion --------------------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .portal-postcard {
+    animation: portal-settle 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .portal-postcard[data-light='day'] .portal-light {
+    background: radial-gradient(70% 60% at 80% 10%, rgb(255 214 150 / 0.55), transparent 70%);
+    mix-blend-mode: soft-light;
+    animation: portal-warm 8s ease-in-out 0.6s both;
+  }
+  .portal-marker {
+    animation: portal-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .portal-marker[data-kind='progress'] svg {
+    animation: portal-bob 2.6s ease-in-out 1s infinite;
+  }
+  .portal-marker[data-kind='resolved'] svg {
+    animation: portal-twinkle 2.2s ease-in-out 1.2s 2;
+  }
+  .portal-drifter {
+    animation: portal-drift 3.4s cubic-bezier(0.4, 0, 0.2, 1) 0.8s both;
+  }
+  .portal-route-draw {
+    animation: portal-draw 2.4s cubic-bezier(0.6, 0, 0.2, 1) 0.4s forwards;
+  }
+  .portal-stop {
+    animation: portal-pop 500ms cubic-bezier(0.2, 0.8, 0.2, 1.3) both;
+  }
+  .portal-stop-ring {
+    animation: portal-pulse 1.6s ease-out 3 both;
+  }
+  .portal-model[data-scanning] .portal-sweep {
+    animation: portal-sweep 2.2s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+  .portal-rise {
+    animation: portal-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes portal-settle {
+  from {
+    rotate: 7deg;
+    translate: 0 14px;
+    opacity: 0;
+  }
+  to {
+    rotate: var(--tilt);
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@keyframes portal-warm {
+  0% {
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.7;
+  }
+}
+@keyframes portal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes portal-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes portal-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  50% {
+    transform: scale(1.25) rotate(18deg);
+  }
+}
+@keyframes portal-drift {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+@keyframes portal-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes portal-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes portal-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes portal-sweep {
+  from {
+    left: -18%;
+    opacity: 1;
+  }
+  to {
+    left: 100%;
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: every element sits at its final state. */
+@media (prefers-reduced-motion: reduce) {
+  .portal-route-draw {
+    stroke-dashoffset: 0;
+  }
+  .portal-stop-ring {
+    opacity: 0.45;
+  }
+  .portal-drifter {
+    display: none;
+  }
+}

@@ -22,10 +22,12 @@ For every candidate officer four factors, each normalised to 0..1, are computed:
 
 Candidates follow the department routing chain: officers of the complaint's department; when none of them can
 take the complaint (available and below capacity) the officers of the category's secondary department are
-added, then those of the General Civic Department (GEN), then every other active officer.
+added, then those of the General Civic Department (GEN), then every other active officer. An officer who handles
+one category only (``OfficerProfile.category``) is a candidate for complaints of that category and for no others.
 
 Ranking applies the hard constraints before the soft score: officers at/over capacity are ranked last, officers
-marked unavailable come after available ones, and the weighted score orders officers inside each group. The
+marked unavailable come after available ones, then the officer of exactly this category comes before the
+department's other officers, and the weighted score orders officers inside each group. The
 first officer who is available and below capacity is flagged ``recommended``; automatic assignment picks
 exactly that officer. Each candidate carries human-readable reasons explaining the ranking.
 
@@ -189,12 +191,13 @@ def recommend_officers(complaint, *, limit=5):
 
         [{"officer": <User>, "profile": <OfficerProfile>, "department": <Department|None>, "score": 0.83,
           "workload": 3, "capacity": 10, "utilization": 0.3, "overloaded": False, "distance_km": 2.4 | None,
-          "is_available": True, "same_department": True, "at_capacity": False, "critical_active": 0,
+          "is_available": True, "specialist": False, "same_department": True, "at_capacity": False, "critical_active": 0,
           "components": {"capacity": 0.7, "proximity": 0.62, "availability": 1.0, "track_record": 0.5},
           "weights": {...}, "reasons": ["Roads Department officer", "3/10 active complaints", "2.4 km away", ...],
           "recommended": True}]
     """
-    profiles = _active_officer_profiles()
+    profiles = [profile for profile in _active_officer_profiles()
+                if profile.category_id in (None, complaint.category_id)]
     if not profiles:
         return []
     stats = collect_officer_stats([profile.user_id for profile in profiles])
@@ -215,7 +218,7 @@ def recommend_officers(complaint, *, limit=5):
 
 def _active_officer_profiles():
     return list(
-        OfficerProfile.objects.select_related("user", "department")
+        OfficerProfile.objects.select_related("user", "department", "category")
         .filter(user__is_active=True, user__role="officer")
         .order_by("user_id")
     )
@@ -309,6 +312,8 @@ def _evaluate(complaint, profile, relation, officer_stats, point, weights, prima
         "Available" if profile.is_available else "Marked unavailable",
         _track_record_reason(officer_stats),
     ]
+    if profile.category_id:
+        reasons.insert(1, f"Handles only {profile.category.name}")
     if complaint.assigned_officer_id and complaint.assigned_officer_id == profile.user_id:
         reasons.append("Currently assigned to this complaint")
     return {
@@ -322,6 +327,7 @@ def _evaluate(complaint, profile, relation, officer_stats, point, weights, prima
         "overloaded": figures["overloaded"],
         "distance_km": round(distance_km, 2) if distance_km is not None else None,
         "is_available": profile.is_available,
+        "specialist": bool(profile.category_id and profile.category_id == complaint.category_id),
         "same_department": bool(primary is not None and profile.department_id == primary.pk),
         "at_capacity": at_capacity,
         "critical_active": officer_stats.critical,
@@ -338,6 +344,7 @@ def _rank_key(candidate):
     return (
         candidate["at_capacity"],
         not candidate["is_available"],
+        not candidate["specialist"],
         -candidate["score"],
         candidate["workload"],
         distance if distance is not None else math.inf,

@@ -18,6 +18,8 @@
  * - onClick({lat, lng}, event): a click that did not hit one of CivicAI's interactive layers
  * - initialView `{lat, lng, zoom, bearing, pitch}` (e.g. from a share link) wins over center / zoom / bounds
  * - onViewChange({lat, lng, zoom, bearing, pitch, bounds}) after every move
+ * - cityScene: this map shows its data in 3D itself (scene/City3D.jsx). Its 3D switch then tilts the view but keeps
+ *   the zoom, 3D is restored tilted, and the canvas is smoothed (antialias; can only be chosen when it is created)
  * - dataLayers: the screen's own layer switches, shown in the Layers panel under "On the map" (LayersControl)
  *
  * Behaviour:
@@ -52,6 +54,7 @@ const BLANK_STYLE = Object.freeze({
 })
 const DEFAULT_CONTROLS = ['zoom', 'compass', 'layers', 'scale']
 const LONG_PRESS_MS = 500
+const CITY_PITCH = 55
 const TILE_FAILURES_BEFORE_FALLBACK = 6
 
 let contourSetup = null
@@ -122,6 +125,7 @@ export function BaseMap({
   minZoom,
   maxZoom = MAX_ZOOM,
   dataLayers,
+  cityScene = false,
 }) {
   const { mapCenter, mapZoom } = useConfig()
   const { resolvedTheme } = useTheme()
@@ -164,7 +168,8 @@ export function BaseMap({
       center: [Number(centre[1]), Number(centre[0])],
       zoom: start?.zoom ?? zoom ?? mapZoom,
       bearing: start?.bearing ?? 0,
-      pitch: start?.pitch ?? 0,
+      pitch: start?.pitch ?? (cityScene && prefs.threeD ? CITY_PITCH : 0),
+      canvasContextAttributes: { antialias: cityScene },
       ...(fitted ? { bounds: fitted, fitBoundsOptions: { padding: boundsOptions?.padding?.[0] ?? 40, maxZoom: boundsOptions?.maxZoom ?? 16 } } : {}),
       interactive,
       scrollZoom: interactive,
@@ -190,7 +195,9 @@ export function BaseMap({
       instance.scrollZoom.disable()
       container.addEventListener('wheel', wheel, { capture: true, passive: true })
     }
-    instance.on('styleimagemissing', (event) => handleMissingImage(instance, event))
+    // A resolver, not a `styleimagemissing` listener: MapLibre 6 draws a tile without the images a listener adds, so
+    // the first pins of each kind stayed invisible until their tile was loaded again.
+    instance.setMissingStyleImageResolver((id) => handleMissingImage(instance, id))
     instance.on('style.load', () => {
       const terrain = instance.getStyle()?.metadata?.['civic:terrain']
       try {
@@ -275,7 +282,7 @@ export function BaseMap({
     }
     const contours = base === 'terrain' ? contourUrl(provider) : Promise.resolve(null)
     contours
-      .then((url) => buildStyle(base, { provider, theme: resolvedTheme, threeD: prefs.threeD, traffic: prefs.traffic, contourUrl: url }))
+      .then((url) => buildStyle(base, { provider, threeD: prefs.threeD, traffic: prefs.traffic, contourUrl: url }))
       .then(apply, () => {
         if (!cancelled) setFallbackStep((step) => Math.min(step + 1, 3))
       })
@@ -353,10 +360,10 @@ export function BaseMap({
 
   const bases = useMemo(() => availableBaseLayers(provider), [provider])
   const context = useMemo(
-    () => ({ map, version, base, prefs, setPrefs, provider, bases, theme: resolvedTheme, corners, status, interactive }),
+    () => ({ map, version, base, prefs, setPrefs, provider, bases, theme: resolvedTheme, corners, status, interactive, cityScene }),
     // setPrefs only uses state setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [map, version, base, prefs, provider, bases, resolvedTheme, corners, status, interactive],
+    [map, version, base, prefs, provider, bases, resolvedTheme, corners, status, interactive, cityScene],
   )
 
   const cornerRef = (name) => (element) => {

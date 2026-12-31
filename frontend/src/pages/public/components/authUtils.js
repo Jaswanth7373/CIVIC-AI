@@ -5,7 +5,8 @@
  * them only when its API publishes them: `demo_accounts` in GET /api/system/config/, which the server sends
  * only when the deployment explicitly enables it. Demo AI Mode is about the AI models and does not publish
  * any account. The Vite dev server (`npm run dev`, local presentations) falls back to the accounts created by
- * the backend's `seed_demo` command while the API does not say otherwise.
+ * the backend's `seed_demo` and `seed_category_officers` commands (one officer per complaint category) while the
+ * API does not say otherwise.
  */
 
 const DEMO_ROLES = ['citizen', 'officer', 'admin']
@@ -23,13 +24,18 @@ export const ROLE_DESCRIPTIONS = Object.freeze({
  */
 const DEV_DEMO_ACCOUNTS = import.meta.env.DEV
   ? [
-      { role: 'citizen', email: 'citizen@civicai.local', password: 'Citizen@12345' },
-      {
-        role: 'officer',
-        email: 'roads.officer1@civicai.local',
-        password: 'Officer@12345',
-        description: 'Works the Roads Department queue: accept, resolve, verify.',
-      },
+      { role: 'citizen', email: 'citizen@civicai.local', password: 'Citizen@12345', label: 'Citizen 1' },
+      { role: 'citizen', email: 'citizen16@civicai.local', password: 'Citizen@12345', label: 'Citizen 2' },
+      { role: 'citizen', email: 'citizen17@civicai.local', password: 'Citizen@12345', label: 'Citizen 3' },
+      { role: 'officer', email: 'pothole.officer@civicai.local', password: 'Officer@12345', label: 'Roads / Potholes', icon: 'construction', color: '#D9480F' },
+      { role: 'officer', email: 'garbage.officer@civicai.local', password: 'Officer@12345', label: 'Garbage / Waste', icon: 'trash-2', color: '#9C6B30' },
+      { role: 'officer', email: 'drainage.officer@civicai.local', password: 'Officer@12345', label: 'Drainage / Waterlogging', icon: 'waves', color: '#0B8EA8' },
+      { role: 'officer', email: 'streetlight.officer@civicai.local', password: 'Officer@12345', label: 'Streetlight / Electricity', icon: 'lightbulb', color: '#E0A800' },
+      { role: 'officer', email: 'waterleak.officer@civicai.local', password: 'Officer@12345', label: 'Water Supply / Water Leakage', icon: 'droplets', color: '#3B5BDB' },
+      { role: 'officer', email: 'manhole.officer@civicai.local', password: 'Officer@12345', label: 'Open Manhole', icon: 'circle-dot', color: '#C92A2A' },
+      { role: 'officer', email: 'roadcrack.officer@civicai.local', password: 'Officer@12345', label: 'Road Cracks / Road Damage', icon: 'activity', color: '#9C36B5' },
+      { role: 'officer', email: 'tree.officer@civicai.local', password: 'Officer@12345', label: 'Fallen Tree / Obstruction', icon: 'tree-deciduous', color: '#2F9E44' },
+      { role: 'officer', email: 'other.officer@civicai.local', password: 'Officer@12345', label: 'Other', icon: 'circle-help', color: '#6B7C85' },
       { role: 'admin', email: 'admin@civicai.local', password: 'Admin@12345' },
     ]
   : []
@@ -37,7 +43,8 @@ const DEV_DEMO_ACCOUNTS = import.meta.env.DEV
 const text = (value) => (typeof value === 'string' ? value.trim() : '')
 
 /**
- * Demo accounts the login page may offer: `[{role, email, password, description}]`, possibly empty.
+ * Demo accounts the login page may offer: `[{role, email, password, description, label, icon, color}]`, possibly
+ * empty. `label` (default: the role), `icon` and `color` tell several accounts of one role apart.
  *
  * The API decides when it sends `demo_accounts` (an array to show, or null / [] when the deployment does not
  * publish any). Without that key, only a development build offers the seeded accounts. Entries with an
@@ -54,7 +61,17 @@ export function demoAccountsFrom(config) {
     const password = typeof account?.password === 'string' ? account.password : ''
     if (!DEMO_ROLES.includes(role) || !email || !password || seen.has(email.toLowerCase())) return []
     seen.add(email.toLowerCase())
-    return [{ role, email, password, description: text(account.description) || ROLE_DESCRIPTIONS[role] }]
+    return [
+      {
+        role,
+        email,
+        password,
+        description: text(account.description) || ROLE_DESCRIPTIONS[role],
+        label: text(account.label),
+        icon: text(account.icon),
+        color: text(account.color),
+      },
+    ]
   })
 }
 

@@ -93,6 +93,7 @@ const SystemSettings = lazy(() => import('@/pages/admin/SystemSettings'))
 const AuditLogs = lazy(() => import('@/pages/admin/AuditLogs'))
 
 /* ---- Shared (used under every role prefix) ---- */
+const AskComplaints = lazy(() => import('@/pages/shared/AskComplaints'))
 const ProfilePage = lazy(() => import('@/pages/shared/ProfilePage'))
 const NotificationsPage = lazy(() => import('@/pages/shared/NotificationsPage'))
 
@@ -178,6 +179,7 @@ const router = createBrowserRouter([
       roleArea('officer', [
         { path: 'dashboard', element: <OfficerDashboard /> },
         { path: 'complaints', element: <AssignedComplaints /> },
+        { path: 'ask', element: <AskComplaints /> },
         { path: 'map', element: <JobMap /> },
         { path: 'complaints/:id', element: <OfficerComplaintDetails /> },
         { path: 'complaints/:id/resolve', element: <ResolutionUpdate /> },
@@ -188,6 +190,7 @@ const router = createBrowserRouter([
         { path: 'complaints', element: <AllComplaints /> },
         { path: 'complaints/:id', element: <ComplaintManagement /> },
         { path: 'duplicates', element: <DuplicateReview /> },
+        { path: 'ask', element: <AskComplaints /> },
         { path: 'users', element: <UserManagement /> },
         { path: 'officers', element: <OfficerManagement /> },
         { path: 'departments', element: <DepartmentManagement /> },

@@ -179,6 +179,7 @@ venv\Scripts\python.exe -m unittest ai.tests.test_priority -v     # one module
 | Module | Tests | What it covers |
 |---|---|---|
 | `test_vision` | 26 | Demo heuristics on the sample photos, boxes, image quality, production paths with a fake YOLO module and a fake CLIP encoder |
+| `test_region_check` | 10 | The trained check of marked areas: things in good order are not marked, real damage and emergencies still are, missing or unreadable file |
 | `test_nlp` | 38 | Preprocessing (including Hinglish and Telugu words), classifier, embedder, keywords, impacts, sentiment; production paths with stand-ins and the fallback when they fail to load |
 | `test_fusion` | 23 | Late fusion, agreement, priors and the review flags |
 | `test_severity` | 22 | Severity factors, weights, levels and reasons |

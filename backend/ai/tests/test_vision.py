@@ -406,7 +406,9 @@ class ModeTests(unittest.TestCase):
     def test_describe_models_in_demo_mode(self):
         analyze_image(sample("pothole"))
         models = describe_models()
-        self.assertEqual(len(models), 4)
+        self.assertEqual(len(models), 5)
+        self.assertIn("Grounding DINO", models[-1]["name"])
+        self.assertEqual(models[-1]["status"], "disabled")      # GROUNDING_DINO=off in tests
         valid = {"active", "available", "not_installed", "weights_missing", "fallback", "error", "disabled"}
         for m in models:
             self.assertEqual(set(m), {"name", "task", "framework", "version", "status", "is_demo", "detail"})

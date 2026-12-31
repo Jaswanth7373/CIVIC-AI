@@ -4,10 +4,8 @@ import { translate } from '@/i18n/messages'
 
 const FALLBACK = {
   language: 'en',
-  setLanguage: () => {},
-  t: (text, vars) => translate('en', text, vars),
+  t: translate,
   speechLang: 'en-IN',
-  languages: [],
 }
 
 export function useI18n() {

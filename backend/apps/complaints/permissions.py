@@ -9,7 +9,8 @@ Three layers protect every endpoint:
    answers ``404 Not Found`` (instead of a ``403`` that would leak that the id exists):
 
    * citizen -> only the complaints they reported;
-   * officer -> complaints assigned to them, plus read access to the complaints of their department;
+   * officer -> complaints assigned to them, plus read access to the complaints of their department - for an
+     officer who handles one category (``OfficerProfile.category``) only those of that category;
    * admin   -> everything.
 
 3. **Object permissions** (``has_object_permission``) guard write actions on a complaint the user
@@ -37,12 +38,37 @@ def officer_department_id(user):
     return getattr(profile, "department_id", None)
 
 
+def officer_category_id(user):
+    """Id of the single category the officer handles (``None``: every category of the department)."""
+    return getattr(getattr(user, "officer_profile", None), "category_id", None)
+
+
+def officer_queue_q(user, prefix=""):
+    """``Q`` of the complaints an officer may read: assigned to them, or in their department's queue (narrowed to
+    their category, if they have one). ``prefix`` is the path to the complaint, e.g. ``"complaint__"``."""
+    condition = Q(**{f"{prefix}assigned_officer_id": user.pk})
+    department_id, category_id = officer_department_id(user), officer_category_id(user)
+    if department_id is not None:
+        queue = {f"{prefix}department_id": department_id}
+        if category_id is not None:
+            queue[f"{prefix}category_id"] = category_id
+        condition |= Q(**queue)
+    return condition
+
+
+def in_officer_queue(user, complaint):
+    """The department part of :func:`officer_queue_q` for one loaded complaint."""
+    department_id, category_id = officer_department_id(user), officer_category_id(user)
+    return (department_id is not None and department_id == complaint.department_id
+            and category_id in (None, complaint.category_id))
+
+
 def scope_complaints(queryset, user, *, officer_scope=OFFICER_SCOPE_DEPARTMENT):
     """Restrict a ``Complaint`` queryset to what ``user`` may see.
 
     ``officer_scope`` only matters for officers: ``"assigned"`` keeps the complaints assigned to
-    them, ``"department"`` (the read scope used for detail pages) also includes every complaint
-    routed to their department. Unknown roles / anonymous users see nothing.
+    them, ``"department"`` (the read scope used for detail pages) also includes the complaints
+    routed to their department (of their category, for an officer who handles only one). Unknown roles / anonymous users see nothing.
     """
     role = user_role(user)
     if role == "admin":
@@ -50,10 +76,9 @@ def scope_complaints(queryset, user, *, officer_scope=OFFICER_SCOPE_DEPARTMENT):
     if role == "citizen":
         return queryset.filter(citizen_id=user.pk)
     if role == "officer":
-        department_id = officer_department_id(user)
-        if officer_scope == OFFICER_SCOPE_ASSIGNED or department_id is None:
+        if officer_scope == OFFICER_SCOPE_ASSIGNED:
             return queryset.filter(assigned_officer_id=user.pk)
-        return queryset.filter(Q(assigned_officer_id=user.pk) | Q(department_id=department_id))
+        return queryset.filter(officer_queue_q(user))
     return queryset.none()
 
 
@@ -65,11 +90,7 @@ def scope_duplicate_pairs(queryset, user):
         return queryset
     if role != "officer":
         return queryset.none()
-    condition = Q(complaint__assigned_officer_id=user.pk) | Q(similar_complaint__assigned_officer_id=user.pk)
-    department_id = officer_department_id(user)
-    if department_id is not None:
-        condition |= Q(complaint__department_id=department_id) | Q(similar_complaint__department_id=department_id)
-    return queryset.filter(condition)
+    return queryset.filter(officer_queue_q(user, "complaint__") | officer_queue_q(user, "similar_complaint__"))
 
 
 def is_assigned_officer(user, complaint):

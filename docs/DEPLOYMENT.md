@@ -175,6 +175,7 @@ The blueprint sets most values. Enter the ones marked "you" in the Render dashbo
 | `DATABASE_URL` | you | The session pooler URL; see [Supabase PostgreSQL](#supabase-postgresql) |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | `60`, `7` | Token lifetimes |
 | `MODEL_MODE` | `demo` | `production` needs more memory; see [Production AI mode](#production-ai-mode) |
+| `VISION_MODE` | empty | `production` = trained photo model only; needs about 1 GB of memory, too much for the free plan |
 | `MODEL_PATH` | `./ml_models` | Model cache folder, relative to `backend/` |
 | `MAX_IMAGE_UPLOAD_MB` | `8` | Largest accepted photo |
 | `SERVE_MEDIA` | `True` | Django serves `/media/` although `DEBUG=False` (single instance, no object storage) |
@@ -292,6 +293,13 @@ What follows from this:
   [TESTING.md](TESTING.md#vision-evaluate_visionpy)).
 - The text classifier caches (`*.joblib`) are git-ignored as well; the engine retrains them from the bundled corpus
   on first use, which takes seconds.
+
+### Advanced text model
+
+`TEXT_MODE=advanced` ([NLP_ADVANCED.md](NLP_ADVANCED.md)) is independent of `MODEL_MODE`. `build.sh` then installs
+`requirements-ml.txt` and runs `scripts/setup_rag_models.py` (about 1.4 GB download, 0.95 GB kept in `ml_models/rag`).
+Plan about 1 GB of memory per worker on top of the table above; the free plan is too small. When a file is missing,
+the API uses the light text model and reports `fallback_reason`.
 
 ## Demo data on a deployment
 

@@ -9,7 +9,8 @@
  * - description: the live summary sentence
  * - meta: extra row under the description (e.g. the officer's department and zone)
  * - actions: buttons (the next action first)
- * - aside: optional content on the right from lg (e.g. the 3D city card)
+ * - aside: optional content on the right from lg (the citizen's postcard, the officer's route map);
+ *   `asideClassName` sets its width
  * - loading: the summary is still on its way; its lines are held by skeleton bars so nothing below moves
  * - children: content under the header (the key-number tiles)
  * `beaconColor` and `sceneKey` belonged to the old road scene and are accepted but unused.
@@ -39,7 +40,7 @@ function TimeGlyph() {
 }
 
 // eslint-disable-next-line no-unused-vars
-export function DashboardHero({ title, documentTitle, kicker, description, meta, actions, aside, loading = false, beaconColor, sceneKey, children, className }) {
+export function DashboardHero({ title, documentTitle, kicker, description, meta, actions, aside, asideClassName, loading = false, beaconColor, sceneKey, children, className }) {
   useDocumentTitle(documentTitle ?? (typeof title === 'string' ? title : undefined))
 
   return (
@@ -52,7 +53,7 @@ export function DashboardHero({ title, documentTitle, kicker, description, meta,
               {kicker}
             </p>
           ) : null}
-          <h1 className="mt-3 text-balance font-display text-[clamp(2rem,1.45rem+1.9vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-ink">
+          <h1 className="portal-title mt-3 text-balance font-display text-[clamp(2.1rem,1.45rem+2.1vw,3.6rem)] font-bold leading-[1.04] tracking-[-0.035em]">
             {title}
           </h1>
           {loading ? (
@@ -67,7 +68,7 @@ export function DashboardHero({ title, documentTitle, kicker, description, meta,
           {meta}
           {actions ? <div className="mt-7 flex flex-wrap items-center gap-3">{actions}</div> : null}
         </div>
-        {aside ? <div className="w-full shrink-0 lg:w-[24rem]">{aside}</div> : null}
+        {aside ? <div className={cn('w-full shrink-0 lg:w-[24rem]', asideClassName)}>{aside}</div> : null}
       </header>
       {children}
     </div>

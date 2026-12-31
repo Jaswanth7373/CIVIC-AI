@@ -109,13 +109,12 @@ function EmergencyNumbers() {
   )
 }
 
-/** Small numbered label above a column (the editorial index of the page). */
-function ColumnLabel({ index, children }) {
+/** Small label above a column, in the landing's eyebrow style. */
+function ColumnLabel({ children }) {
   return (
-    <p className="eyebrow mb-5 flex items-center gap-3">
-      <span className="text-ink">{index}</span>
-      <span aria-hidden className="h-px w-10 bg-line-strong" />
-      <span>{children}</span>
+    <p className="mb-5 inline-flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.16em] text-primary-ink">
+      <span aria-hidden className="block h-px w-6 bg-current" />
+      {children}
     </p>
   )
 }
@@ -321,9 +320,8 @@ export default function ContactPage() {
     <div className={MUTED_TEXT_AA}>
       <PageIntro
         title="Contact us"
-        index="03"
         eyebrow="Contact"
-        objects={['water_leak', 'open_manhole', 'pothole']}
+        shot="card"
         lead="Questions about CivicAI, a pilot in your ward, or a data request? Write to the team. To report a pothole, a broken streetlight or any other civic problem, use Report an issue instead: it reaches the right department directly and you can track it."
       >
         {canReport ? (
@@ -338,7 +336,7 @@ export default function ContactPage() {
       <section aria-label="Write to us" className="bg-bg py-16 sm:py-20 lg:py-28">
         <Container className="grid gap-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-16">
           <div className="min-w-0">
-            <ColumnLabel index="01">Write to us</ColumnLabel>
+            <ColumnLabel>Write to us</ColumnLabel>
             <div
               ref={cardRef}
               aria-busy={sending || undefined}
@@ -421,7 +419,7 @@ export default function ContactPage() {
           </div>
 
           <div className="min-w-0 lg:sticky lg:top-[calc(var(--public-header-h)+2rem)]">
-            <ColumnLabel index="02">Department desks</ColumnLabel>
+            <ColumnLabel>Department desks</ColumnLabel>
             <DepartmentDesks />
           </div>
         </Container>

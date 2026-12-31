@@ -57,6 +57,36 @@ describe('<AIAnalysisPanel> analysis report', () => {
     expect(screen.getByText('image confidence 40% is below 75%')).toBeTruthy()
   })
 
+  it('says which described things were found in the photo', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <AIAnalysisPanel
+          imageUrl="/photo.jpg"
+          prediction={{
+            ...BASE,
+            detected_objects: [{ label: 'water_leak', confidence: 0.5, box: [0.1, 0.1, 0.4, 0.4], approximate: false }],
+            analysis_report: {
+              grounding: {
+                objects: [
+                  { label: 'water leak', score: 0.5, box: [0.1, 0.1, 0.4, 0.4], source: 'category' },
+                  { label: 'electric pole', score: 0.6, box: [0.6, 0.1, 0.7, 0.9], source: 'description' },
+                ],
+                mentioned: [
+                  { phrase: 'electric pole', found: true, score: 0.6 },
+                  { phrase: 'garbage bin', found: false, score: 0.1 },
+                ],
+              },
+            },
+          }}
+        />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Named in the description')).toBeTruthy()
+    expect(screen.getByText('Garbage bin').textContent).toContain('not confirmed in the photo')
+    // the located issue once, plus the described pole: the category object is not drawn twice
+    expect(container.querySelectorAll('figure ol li')).toHaveLength(2)
+  })
+
   it('falls back to the generic notice for predictions without a report', () => {
     renderPanel(BASE)
     expect(screen.getByText(/The photo and the description disagree, or the confidence is low/)).toBeTruthy()

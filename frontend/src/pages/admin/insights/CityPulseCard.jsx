@@ -2,14 +2,10 @@
  * CityPulseCard - the admin dashboard's "City pulse": where complaints concentrate right now, from the hotspot
  * clusters the dashboard already loads (GET /analytics/hotspots/ with the page's filters - no extra request).
  *
- * - 3D view (default): CityPulse3D - one column per DBSCAN hotspot on a stylised district, height = its number
- *   of complaints, colour = its severity level, the largest three named; next to it the same hotspots as a
- *   ranked list. Choosing a hotspot (a list row, or a column in the 3D view) opens the hotspot map focused on it.
+ * - List view (default): the hotspots ranked largest first, coloured by severity; choosing one opens the hotspot
+ *   map focused on it.
  * - Map view: the same clusters as circles with count badges on the city map (CityPulseMap, loaded lazily only
  *   when the Map view is picked, so the dashboard does not download MapLibre for a view it does not show).
- * - Phones (below md): the ranked list comes first ("List", the default there) and the 3D view is one tap away in
- *   the same switch ("List / 3D / Map"). The list is plain HTML, so a phone does not download or run the 3D
- *   scene until the viewer asks for it.
  * - The caption is the API's own account of the result: how many hotspots, from how many complaints, reported
  *   in which period; the footer explains the encoding and the clustering rule that found them.
  * - The chosen view is remembered per viewer (localStorage, optional - the page works without it).
@@ -19,16 +15,14 @@
  * popups), params (dashboard filters, carried to the hotspot map links), scanning, quiet (the page shows one
  * error for all its requests: a failed load is a quiet placeholder here, without its own retry), className.
  */
-import { ArrowUpRight, Box, ChevronRight, ListOrdered, Map as MapIcon, MapPinOff } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, ListOrdered, Map as MapIcon, MapPinOff } from 'lucide-react'
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CityPulse3D } from '@/components/three'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/Card'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/utils/cn'
 import { LEVEL_META, LEVEL_ORDER } from '@/utils/constants'
 import { formatDate, formatNumber } from '@/utils/format'
@@ -41,26 +35,18 @@ const VIEW_KEY = 'civicai.admin.pulseView'
 const CityPulseMap = lazy(() => import('./CityPulseMap'))
 const MAP_SKELETON = <Skeleton className="h-[380px] w-full rounded-xl" />
 
-/*
- * Framing of CityPulse3D on this card (through its className; descendant selectors on its markup, so they
- * simply stop applying if that markup changes): tablets (md to lg) stack the scene over the list - side by side
- * the scene would be shorter than its own list - and very wide screens give the scene a wider 2:1 frame.
- */
-const PULSE_FRAMING = 'md:max-lg:[&>div]:grid-cols-1 min-[1700px]:[&_figure>div]:aspect-[2/1]'
 const VIEWS = [
-  { value: 'pulse', label: '3D', title: 'Hotspots as 3D columns' },
+  { value: 'list', label: 'List', title: 'Hotspots as a ranked list' },
   { value: 'map', label: 'Map', title: 'Hotspots on the city map' },
 ]
-/** Phones: the ranked list first, then the same 3D and map views. */
-const PHONE_VIEWS = [{ value: 'list', label: 'List', title: 'Hotspots as a ranked list' }, ...VIEWS]
-const VIEW_ICONS = { list: ListOrdered, pulse: Box, map: MapIcon }
+const VIEW_ICONS = { list: ListOrdered, map: MapIcon }
 const numberFormat = new Intl.NumberFormat('en-IN')
 
 function readView() {
   try {
-    return window.localStorage.getItem(VIEW_KEY) === 'map' ? 'map' : 'pulse'
+    return window.localStorage.getItem(VIEW_KEY) === 'map' ? 'map' : 'list'
   } catch {
-    return 'pulse'
+    return 'list'
   }
 }
 
@@ -83,7 +69,7 @@ function caption(data, clusters) {
 }
 
 /**
- * The hotspots largest first, with the same rules as the 3D list: a real position and a positive count; named by
+ * The hotspots largest first, with these rules: a real position and a positive count; named by
  * the area, else the main category.
  */
 function rankHotspots(clusters) {
@@ -107,7 +93,7 @@ function rankHotspots(clusters) {
     })
 }
 
-/** Phone list view: one row (at least 48 px) per hotspot that opens the hotspot map focused on it. */
+/** List view: one row (at least 48 px) per hotspot that opens the hotspot map focused on it. */
 function HotspotRanking({ clusters, loading, onSelect }) {
   const items = useMemo(() => rankHotspots(clusters), [clusters])
   if (loading) {
@@ -182,11 +168,7 @@ function SeverityKey() {
 
 export function CityPulseCard({ hotspots, categories, params, scanning = false, quiet = false, className }) {
   const navigate = useNavigate()
-  const wide = useMediaQuery(BREAKPOINTS.md)
-  const [view, setView] = useState(readView)
-  // Phones open on the list unless the viewer chose the map; picking 3D there is a deliberate tap.
-  const [phoneView, setPhoneView] = useState(() => (readView() === 'map' ? 'map' : 'list'))
-  const shown = wide ? view : phoneView
+  const [shown, setView] = useState(readView)
   const data = hotspots?.data
   const clusters = Array.isArray(data?.clusters) ? data.clusters : []
   const loadingFirst = Boolean(hotspots?.loading) && !data
@@ -194,8 +176,6 @@ export function CityPulseCard({ hotspots, categories, params, scanning = false, 
   const rule = data?.params
 
   const chooseView = (next) => {
-    if (!wide) setPhoneView(next)
-    if (next === 'list') return
     setView(next)
     storeView(next)
   }
@@ -216,7 +196,7 @@ export function CityPulseCard({ hotspots, categories, params, scanning = false, 
           <>
             <SegmentedControl
               label="Hotspot view"
-              options={(wide ? VIEWS : PHONE_VIEWS).map((item) => {
+              options={VIEWS.map((item) => {
                 const Icon = VIEW_ICONS[item.value]
                 return {
                   ...item,
@@ -246,15 +226,6 @@ export function CityPulseCard({ hotspots, categories, params, scanning = false, 
             <ErrorState compact bordered={false} error={hotspots.error} onRetry={hotspots.refetch} title="Hotspots could not load" />
           ) : shown === 'list' ? (
             <HotspotRanking clusters={clusters} loading={loadingFirst} onSelect={openCluster} />
-          ) : shown === 'pulse' ? (
-            <CityPulse3D
-              className={PULSE_FRAMING}
-              clusters={clusters}
-              loading={loadingFirst}
-              onSelect={openCluster}
-              emptyTitle="No hotspots for these filters"
-              emptyDescription="When several complaints are reported close together, they rise here as a column. Widen the date range or clear a filter."
-            />
           ) : loadingFirst ? (
             MAP_SKELETON
           ) : (
@@ -273,14 +244,6 @@ export function CityPulseCard({ hotspots, categories, params, scanning = false, 
               Colour: severity
               <SeverityKey />
             </span>
-          ) : shown === 'pulse' ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span>Height: complaints in the hotspot.</span>
-              <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                Colour: severity
-                <SeverityKey />
-              </span>
-            </div>
           ) : (
             <span>Circles cover each hotspot; the badge counts its complaints.</span>
           )}

@@ -17,7 +17,7 @@ what the technique sees in the pixels. The script prints
 
 and writes everything (plus per-image predictions) to ``sample_data/vision_eval.json``.
 
-The technique used is whatever ``MODEL_MODE`` selects (demo heuristics by default; set
+The technique used is whatever ``VISION_MODE`` (or else ``MODEL_MODE``) selects (demo heuristics by default; set
 ``MODEL_MODE=production`` to evaluate CLIP / YOLO). The synthetic photos are far easier than real
 street photos - the demo technique is labelled "Demo AI Mode" for exactly that reason.
 """
@@ -34,7 +34,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from ai.config import CIVIC_CLASSES, get_model_mode  # noqa: E402
+from ai.config import CIVIC_CLASSES, get_vision_mode  # noqa: E402
 from ai.vision import analyze_image  # noqa: E402
 from ai.vision.postprocessing import box_iou  # noqa: E402
 from ai.vision import calibration as calib  # noqa: E402
@@ -131,7 +131,7 @@ def summarise(predictions: list[dict]) -> dict:
     first = predictions[0] if predictions else {}
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "mode": get_model_mode(),
+        "mode": get_vision_mode(),
         "model_version": first.get("model_version"),
         "is_demo": first.get("is_demo"),
         "fallback_reason": first.get("fallback_reason"),

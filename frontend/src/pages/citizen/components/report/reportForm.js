@@ -163,6 +163,23 @@ export function stepForErrors(fieldErrors) {
   return steps.length ? Math.min(...steps) : STEP_INDEX.review
 }
 
+/** Element id of every field that can have an error, in the order the fields appear on the page. */
+const FIELD_ELEMENTS = [
+  ['image', 'report-photo'],
+  ['description', 'report-description'],
+  ['category', 'report-category'],
+  ['incident_at', 'report-incident'],
+  ['title', 'report-title'],
+  ['latitude', 'report-location'],
+  ['longitude', 'report-location'],
+  ...ADDRESS_FIELDS.map(({ key }) => [key, `report-${key}`]),
+]
+
+/** Id of the topmost field with an error (the page scrolls there), or null. */
+export function firstErrorElementId(fieldErrors) {
+  return FIELD_ELEMENTS.find(([field]) => fieldErrors?.[field])?.[1] ?? null
+}
+
 /** Multipart body for POST /api/complaints/ (empty optional fields are left out). */
 export function buildComplaintFormData(form, { suggestedCategory } = {}) {
   const data = new FormData()

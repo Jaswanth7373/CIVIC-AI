@@ -1,5 +1,5 @@
 /**
- * CategoryPicker - the report form's category choice as tactile 3D objects (components/three CategoryObject):
+ * CategoryPicker - the report form's category choice as tactile photo tiles (components/media CategoryObject: real photographs):
  * one tile per category plus "Let the AI decide". Each object tilts towards the pointer, and the chosen one lifts
  * with a small spring.
  *
@@ -12,7 +12,7 @@
  */
 import { Sparkles } from 'lucide-react'
 import { useId } from 'react'
-import { CategoryObject } from '@/components/three'
+import { CategoryObject } from '@/components/media/CategoryObject'
 import { cn } from '@/utils/cn'
 
 function Tile({ name, value, checked, onChange, label, kind, describedBy }) {

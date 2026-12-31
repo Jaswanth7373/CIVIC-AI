@@ -2,7 +2,7 @@
 
 Usage (from ``backend/``)::
 
-    $env:MODEL_MODE="production"; venv/Scripts/python.exe scripts/evaluate_golden.py
+    $env:VISION_MODE="production"; venv/Scripts/python.exe scripts/evaluate_golden.py
     venv/Scripts/python.exe scripts/evaluate_golden.py --output sample_data/golden_report.json
 
 Each case runs ``ai.pipeline.run_analysis`` (photo + its description, no location, no filename hint) and its
@@ -88,12 +88,12 @@ def check(case, result):
 
 
 def main(argv=None) -> int:
-    from ai.config import get_model_mode
+    from ai.config import get_vision_mode
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args(argv)
-    mode = get_model_mode()
+    mode = get_vision_mode()
     rows, passed, total = [], 0, 0
     for case in load_cases():
         result = run_case(case)

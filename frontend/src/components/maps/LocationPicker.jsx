@@ -12,6 +12,7 @@
  * - error: validation message shown under the map (e.g. "Choose the location on the map")
  * - reverseGeocode: look up the address after clicks / drags / GPS fixes (default true)
  * - searchPlaceholder
+ * - wholeCountry: start on the whole of India rather than the configured city while there is no pin
  * - className
  *
  * Techniques:
@@ -40,7 +41,7 @@ import { cn } from '@/utils/cn'
 import { getErrorMessage, isCancelError } from '@/utils/errors'
 import { BaseMap } from './BaseMap'
 import { MapCircle } from './CircleLayer'
-import { isValidLatLng, round6 } from './engine'
+import { INDIA_BOUNDS, isValidLatLng, round6 } from './engine'
 import { useMapContext } from './mapContext'
 import { Marker } from './Marker'
 import { PinGlyph } from './PinGlyph'
@@ -221,7 +222,8 @@ function MapInteractions({ position, disabled, accuracy, viewRequestRef, onPick 
     if (requestedZoom) {
       const zoom = Math.max(requestedZoom, map.getZoom())
       if (reducedMotion) map.jumpTo({ center: [lng, lat], zoom })
-      else map.flyTo({ center: [lng, lat], zoom, duration: 800 })
+      // From the whole of India down to a street is a long way: a longer flight keeps it readable.
+      else map.flyTo({ center: [lng, lat], zoom, duration: map.getZoom() < 8 ? 2200 : 800, essential: true })
       return
     }
     const { width, height } = map.getContainer().getBoundingClientRect()
@@ -266,6 +268,7 @@ export function LocationPicker({
   error,
   reverseGeocode = true,
   searchPlaceholder = 'Search for a street, area or landmark',
+  wholeCountry = false,
   className,
 }) {
   const geo = useGeolocation()
@@ -368,6 +371,8 @@ export function LocationPicker({
         height={height}
         center={initialView?.center}
         zoom={initialView?.zoom}
+        bounds={initialView || !wholeCountry ? undefined : INDIA_BOUNDS}
+        boundsOptions={{ padding: [12, 12] }}
         mapRef={mapRef}
         screen="picker"
         controls={['zoom', 'layers', 'scale']}

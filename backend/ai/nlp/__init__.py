@@ -8,7 +8,8 @@ Sub-modules:
     text_preprocessor  - Unicode cleanup, tokenisation (every Indic script), language id (English, Hinglish,
                          romanised Telugu, Hindi, Marathi, Telugu, Tamil, Kannada, ...), synonym
                          normalisation to English keywords, spelling correction, light lemmatisation, stopwords
-    classifier         - TF-IDF + logistic regression / neural network ensemble (demo) / fine-tuned multilingual
+    classifier         - TF-IDF + neural network + text mining ensemble (demo) / the same plus BGE-M3, SPLADE and
+                         ColBERTv2 (TEXT_MODE=advanced, see ai/rag) / fine-tuned multilingual
                          DistilBERT, else Sentence-Transformer + logistic regression (production), blended with
                          DB category keywords
     transformer_classifier - fine-tuning + inference + word-occlusion evidence of the DistilBERT classifier
@@ -62,6 +63,12 @@ def review_reasons(result, *, has_text=True):
     if alternatives and result["confidence"] - alternatives[0]["confidence"] < margin_min:
         reasons.append(f"the top two categories ({result['category']}, {alternatives[0]['category']}) are less "
                        f"than {margin_min:.0%} apart")
+    # Light model: on vague texts the neural network can be sure of a category that the words do not support.
+    words = (result.get("component_probabilities") or {}).get("logistic_regression")
+    if words and result["category"] != "other":
+        by_words = max(words, key=words.get)
+        if by_words != result["category"]:
+            reasons.append(f"the word-based model suggests {by_words} instead of {result['category']}")
     return reasons
 
 
@@ -78,9 +85,9 @@ def _explanation(result, cls, replacements):
     keywords = result["keywords"][:3]
     votes = cls.get("component_probabilities") or {}
     if votes:
-        named = {"logistic_regression": "logistic regression", "neural_network": "neural network"}
+        named = {"tfidf": "TF-IDF", "bge_m3": "BGE-M3"}
         sentence += " (" + ", ".join(
-            f"{named.get(name, name)}: {_classifier.category_label(next(iter(top)), result['_categories'])} "
+            f"{named.get(name, name.replace('_', ' '))}: {_classifier.category_label(next(iter(top)), result['_categories'])} "
             f"{next(iter(top.values())):.0%}" for name, top in votes.items() if top) + ")"
     sentence += f"; keywords: {', '.join(keywords)}" if keywords else "; no distinctive keywords"
     impact = result["primary_impact"]
@@ -112,13 +119,13 @@ def analyze_text(text, *, categories=None):
           "location_mentions": ["school entrance"],
           "clean_text": "large pothole near school entrance causing traffic problems",
           "language": "en",
-          "model_version": "demo-tfidf-nn-1.2", "mode": "demo", "is_demo": True,
+          "model_version": "demo-tfidf-nn-1.3", "mode": "demo", "is_demo": True,
           "explanation": "...", "processing_time_ms": 12,
         }
     Extra keys: ``language_name`` (e.g. "Tamil (Tamil script)"), ``fallback_reason``, ``technique``,
     ``model_probabilities`` (before keyword blending), ``keyword_matches``, ``evidence_terms`` (n-grams that
     drove the demo model / words whose occlusion moved the transformer most), ``component_probabilities``
-    (top classes of each demo voter: logistic regression, neural network), ``normalized_text``,
+    (top classes of each voter), ``similar_examples`` (nearest labelled complaints, advanced model), ``normalized_text``,
     ``replacements``, ``signals`` (urgency / magnitude details) and the review fields:
 
         "alternatives": [{"category": "road_crack", "label": "Road Crack / Damage", "confidence": 0.07}, ...],
@@ -128,7 +135,7 @@ def analyze_text(text, *, categories=None):
         "review_reasons": [],
 
     A low-confidence text (confidence below ``TEXT_REVIEW_CONFIDENCE``, default 0.45, or a top-two margin
-    below ``TEXT_REVIEW_MARGIN``, default 0.10) gets ``review_status="needs_human_review"``: ``category``
+    below ``TEXT_REVIEW_MARGIN``, default 0.10, or a word-based voter that names another category) gets ``review_status="needs_human_review"``: ``category``
     still carries the most likely class (API compatibility) but must be treated as a suggestion. In the
     complaint pipeline the multimodal fusion applies the same rule and sets ``needs_manual_review``.
     """
@@ -165,6 +172,7 @@ def analyze_text(text, *, categories=None):
         "keyword_matches": cls["keyword_matches"],
         "evidence_terms": cls["evidence_terms"],
         "component_probabilities": cls.get("component_probabilities") or {},
+        "similar_examples": cls.get("similar_examples") or [],
         "normalized_text": prep["normalized"],
         "replacements": prep["replacements"],
         "signals": impact["signals"],

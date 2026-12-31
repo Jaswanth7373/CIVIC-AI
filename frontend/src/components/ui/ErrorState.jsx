@@ -9,8 +9,8 @@ import { Button } from './Button'
  * Failure state with a retry action. Pass `error` (any thrown value) to derive the message automatically,
  * or `message` to set it explicitly.
  *
- * Illustration (cinematic plan 6.2): by default road works - a striped barrier, a cone and a yellow warning
- * sign (`compact`: the warning sign on its post). `illustration` picks another scene by name ('detour',
+ * Art: by default a real photograph of a road of potholes with a warning icon on it (`compact`: the small
+ * version). `illustration` picks another scene by name ('detour',
  * 'deadEnd', 'noEntry', ...), takes any element, or `false` for the plain round warning chip of before.
  *
  * @param {object} props

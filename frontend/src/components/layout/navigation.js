@@ -3,7 +3,7 @@
  * The Sidebar, Topbar title, SectionTabs and the command palette all read from here, so a route is renamed in
  * one place.
  *
- * Content diet (redesign phase 5): citizens see 4 items, officers 4, administrators 7. No route was removed:
+ * Content diet (redesign phase 5): citizens see 4 items, officers 5, administrators 7. No route was removed:
  * - `tabs`: pages merged under one item appear as tabs at the top of each of them (SectionTabs), and the
  *   item stays active on every tab.
  * - `children`: the administrators' "More" item opens a short list of rarely used pages.
@@ -27,6 +27,7 @@ import {
   Map as MapIcon,
   MapPinned,
   MapPinPlus,
+  MessageCircleQuestionMark,
   MessageSquareText,
   ScanEye,
   ScrollText,
@@ -78,6 +79,7 @@ export const NAVIGATION = Object.freeze({
           icon: MapIcon,
           also: [{ label: 'Jobs on the map', to: '/officer/complaints?view=map', icon: MapIcon }],
         },
+        { label: 'Ask', to: '/officer/ask', icon: MessageCircleQuestionMark },
       ],
     },
     { label: null, items: [profile('officer')] },
@@ -94,6 +96,7 @@ export const NAVIGATION = Object.freeze({
           tabs: [
             { label: 'All complaints', to: '/admin/complaints', icon: ClipboardList },
             { label: 'Duplicates', to: '/admin/duplicates', icon: Copy },
+            { label: 'Ask', to: '/admin/ask', icon: MessageCircleQuestionMark },
           ],
         },
         {

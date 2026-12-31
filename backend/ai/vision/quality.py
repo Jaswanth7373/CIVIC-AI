@@ -55,7 +55,7 @@ MESSAGES = {
     "overexposed_warn": "Part of the photo is washed out by glare.",
     "screenshot": "This looks like a screenshot or a digital image, not a camera photo. Please take a photo of "
                   "the problem at the location.",
-    "no_issue": "No civic problem is clearly visible. Move closer so the problem fills most of the frame.",
+    "no_issue": "No civic problem is clearly visible. If there is one, move closer so that it fills most of the frame.",
 }
 
 

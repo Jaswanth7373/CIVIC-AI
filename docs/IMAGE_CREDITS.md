@@ -1,7 +1,8 @@
 # Image credits
 
-Every photograph in CivicAI is a real photograph used under the licence named below. Nothing is
-AI-generated. The only changes are cropping, resizing and one global colour grade, applied the same way
+Every photograph in CivicAI is a real photograph used under the licence named below. The only exception is
+the illustrated city scenes on the landing page (see "Generated illustrations" below), which are AI-generated
+renders and are never presented as photographs. The only changes to the photographs are cropping, resizing and one global colour grade, applied the same way
 to every photo by `frontend/scripts/images/build_images.py`. That script also writes
 `frontend/public/images/credits.json`. The app's About page shows the same list.
 
@@ -22,10 +23,34 @@ CC BY-SA photos (cropped and graded) remain under CC BY-SA.
 | Fallen Bodhi Tree - 2018-04-17 Norwester Aftermath - Padmapukur Water Treatment Plant Road - Howrah 20180418081244.jpg (Howrah, West Bengal) | Storm damage | Biswarup Ganguly | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fallen_Bodhi_Tree_-_2018-04-17_Norwester_Aftermath_-_Padmapukur_Water_Treatment_Plant_Road_-_Howrah_20180418081244.jpg) | 2026-12-19 |
 | Banyan Roadside DSC 1637.jpg (Karnataka) | Green cover | T. R. Shankar Raman | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Banyan_Roadside_DSC_1637.jpg) | 2026-12-19 |
 | Night view 3.jpg (Sonari, Assam) | Streetlights | Harpreet 712 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Night_view_3.jpg) | 2026-12-19 |
+| Aerial SE Island Grounds Chennai Jul25 R16 07915.jpg (Chennai, Tamil Nadu) | Administrator dashboard: the city picture | Timothy A. Gonsalves | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Aerial_SE_Island_Grounds_Chennai_Jul25_R16_07915.jpg) | 2026-12-23 |
+| Periamet Masjid and Chennai city aerial view.jpg (Periamet, Chennai, Tamil Nadu) | Officer dashboard: the route card | Saiphani02 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Periamet_Masjid_and_Chennai_city_aerial_view.jpg) | 2026-12-23 |
 | Img (138).jpg (Pune, Maharashtra) | Demo sample: pothole (hero work order) | Yash Maske, Shubhankar Jakate, Chandrakant Thakare, Sakshi Lokhande | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Mendeley Data (QR4Change dataset)](https://data.mendeley.com/datasets/zndzygc3p3/2) | 2026-12-19 |
 | Img (133).jpg (Pune, Maharashtra) | Demo sample: the same pothole re-shot (duplicate check) | Yash Maske, Shubhankar Jakate, Chandrakant Thakare, Sakshi Lokhande | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Mendeley Data (QR4Change dataset)](https://data.mendeley.com/datasets/zndzygc3p3/2) | 2026-12-19 |
 | IMG (162).jpg (Pune, Maharashtra) | Demo sample: garbage dump | Yash Maske, Shubhankar Jakate, Chandrakant Thakare, Sakshi Lokhande | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Mendeley Data (QR4Change dataset)](https://data.mendeley.com/datasets/zndzygc3p3/2) | 2026-12-19 |
 | Fallen Bodhi Tree - 2018-04-17 Norwester Aftermath - Padmapukur Water Treatment Plant Road - Howrah 20180418081244.jpg (Howrah, West Bengal) | Demo sample: fallen tree | Biswarup Ganguly | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fallen_Bodhi_Tree_-_2018-04-17_Norwester_Aftermath_-_Padmapukur_Water_Treatment_Plant_Road_-_Howrah_20180418081244.jpg) | 2026-12-19 |
+
+## Generated illustrations (landing page)
+
+The landing page follows the Linen design "Civic Tech Hero Animation". Its city scenes are **AI-generated
+images, not photographs**. They were made for this project with Linen's image generation (linen.ai, December
+2026) and saved locally; nothing is loaded from Linen at runtime. Text, tags, pins, light paths and every
+animation on top of them are drawn in code (`frontend/src/pages/public/components/civic/`). No crop of the
+Linen design mock-up itself is used.
+
+| File (`frontend/public/images/civic/`) | What it is |
+|---|---|
+| `hero-diorama-960/-1600.webp` | Hero: the street diorama (generated, transparent background) |
+| `ai-phone-720/-1200.webp` | "Inside the AI": a phone over the street (generated) |
+| `finale-sunrise-1024/-2048.webp` | Closing section: the street at sunrise (generated) |
+| `desk-citizen-800.webp`, `desk-admin-800.webp` | Citizen and administrator desk scenes (generated) |
+| `skyline-band-1536.webp` | The misty skyline band (generated) |
+| `step-scan-760.webp`, `step-desk-760.webp`, `desk-officer-800.webp` | Crops of `hero-diorama` |
+| `step-fixed-760.webp` | A crop of `finale-sunrise` |
+| `step-photo-760.webp` | A crop of `ai-phone` |
+
+These files are not made by `build_images.py` (it only rewrites the top level of `public/images/`), so a
+photo rebuild leaves them alone.
 
 ## Shopping list (placeholders in use)
 
@@ -74,19 +99,7 @@ credit, remove the placeholder entry and re-run the build script.
   - `pipeline leakage road Pune`
 
 
-## Video
 
-| Video | Used for | Author | Licence | Source | Changes | Accessed |
-|---|---|---|---|---|---|---|
-| Motijhil Road - Lalbagh - Murshidabad 2017-03-28 5846.webm (Murshidabad, West Bengal) | Landing manifesto background (`frontend/public/video/street-loop.*`) | Biswarup Ganguly | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Motijhil_Road_-_Lalbagh_-_Murshidabad_2017-03-28_5846.webm) | Seconds 4-17 only, slowed to 0.83x, scaled to 1280x720, colour graded, end cross-faded into the start, sound removed | 2026-12-22 |
-
-## 3D assets
-
-The 3D street scenes are modelled procedurally in code (`frontend/src/components/three`). They use no
-downloaded models or textures, so there is nothing to credit. The stills in `frontend/public/images/scene/` and
-the category objects in `frontend/public/images/objects/` are renders of those same models
-(`frontend/e2e/render-posters.mjs`, then `frontend/scripts/three/build_posters.py`). They are not photographs and
-not AI-generated. See [3D_GUIDE.md](3D_GUIDE.md).
 
 ## Vision V2 evaluation and training data
 
@@ -103,6 +116,7 @@ rendered from them are kept out of the repository. See [VISION_V2.md](VISION_V2.
 | Bricolage Grotesque (headings) | SIL Open Font License 1.1 | `@fontsource-variable/bricolage-grotesque` |
 | Noto Sans, including Devanagari (body, Hindi) | SIL Open Font License 1.1 | `@fontsource-variable/noto-sans` |
 | Noto Sans Telugu (Telugu) | SIL Open Font License 1.1 | `@fontsource-variable/noto-sans-telugu` |
+| Caveat (handwritten notes on the role portals) | SIL Open Font License 1.1 | `@fontsource-variable/caveat` |
 | Lucide icons | ISC | `lucide-react` |
 | MapLibre GL JS (map) | BSD 3-Clause | `maplibre-gl` |
 | maplibre-contour (contour lines) | BSD 3-Clause | `maplibre-contour` |

@@ -1,74 +1,1087 @@
 {
-  "generated_at": "2026-12-19T17:44:02+00:00",
-  "images": "real_images",
+  "generated_at": "2026-12-24T05:55:17+00:00",
+  "model_version": "clip-regions-1.1+adapter-3:clip-ViT-B-32",
   "clip_model": "clip-ViT-B-32",
-  "model_version": "clip-regions-1.1+adapter-1:clip-ViT-B-32",
-  "trained_on": 70,
-  "tested_on": 64,
-  "selection": {
-    "C": 2.0,
-    "alpha": 0.7,
-    "dev_cv_accuracy": 0.9286
-  },
-  "test": {
-    "zero_shot_accuracy": 0.7344,
-    "adapter_only_accuracy": 0.9531,
-    "blend_accuracy": 0.9219,
-    "blend_ece_calibrated": 0.0655,
+  "training_photos": {
+    "total": 1047,
+    "hdr_look_copies": 188,
     "per_class": {
-      "pothole": {
-        "support": 7,
-        "zero_shot_recall": 0.714,
-        "adapter_recall": 0.857
+      "pothole": 101,
+      "road_crack": 66,
+      "garbage": 82,
+      "drainage": 54,
+      "water_leak": 58,
+      "open_manhole": 86,
+      "fallen_tree": 64,
+      "streetlight": 40,
+      "other": 496
+    }
+  },
+  "selection": {
+    "C": 3.0,
+    "alpha": 0.6,
+    "core_weight": 5.0,
+    "cross_validation": {
+      "score": 0.8815,
+      "all": {
+        "photos": 1047,
+        "accuracy": 0.8586,
+        "macro_recall": 0.8668,
+        "recall": {
+          "pothole": 0.96,
+          "road_crack": 0.833,
+          "garbage": 0.939,
+          "drainage": 0.926,
+          "water_leak": 0.603,
+          "open_manhole": 0.977,
+          "fallen_tree": 0.938,
+          "streetlight": 0.8,
+          "other": 0.825
+        },
+        "precision": {
+          "pothole": 0.874,
+          "road_crack": 0.786,
+          "garbage": 0.963,
+          "drainage": 0.794,
+          "water_leak": 0.745,
+          "open_manhole": 0.641,
+          "fallen_tree": 0.984,
+          "streetlight": 0.533,
+          "other": 0.965
+        },
+        "support": {
+          "pothole": 101,
+          "road_crack": 66,
+          "garbage": 82,
+          "drainage": 54,
+          "water_leak": 58,
+          "open_manhole": 86,
+          "fallen_tree": 64,
+          "streetlight": 40,
+          "other": 496
+        }
       },
-      "road_crack": {
-        "support": 8,
-        "zero_shot_recall": 0.5,
-        "adapter_recall": 1.0
-      },
-      "garbage": {
-        "support": 8,
-        "zero_shot_recall": 1.0,
-        "adapter_recall": 1.0
-      },
-      "drainage": {
-        "support": 6,
-        "zero_shot_recall": 1.0,
-        "adapter_recall": 1.0
-      },
-      "water_leak": {
-        "support": 7,
-        "zero_shot_recall": 0.143,
-        "adapter_recall": 0.714
-      },
-      "open_manhole": {
-        "support": 7,
-        "zero_shot_recall": 1.0,
-        "adapter_recall": 1.0
-      },
-      "fallen_tree": {
-        "support": 7,
-        "zero_shot_recall": 0.714,
-        "adapter_recall": 0.857
-      },
-      "streetlight": {
-        "support": 7,
-        "zero_shot_recall": 0.571,
-        "adapter_recall": 0.857
-      },
-      "other": {
-        "support": 7,
-        "zero_shot_recall": 1.0,
-        "adapter_recall": 1.0
+      "core": {
+        "photos": 70,
+        "accuracy": 0.9,
+        "macro_recall": 0.8968,
+        "recall": {
+          "pothole": 0.857,
+          "road_crack": 1.0,
+          "garbage": 1.0,
+          "drainage": 0.714,
+          "water_leak": 0.875,
+          "open_manhole": 1.0,
+          "fallen_tree": 1.0,
+          "streetlight": 0.625,
+          "other": 1.0
+        },
+        "precision": {
+          "pothole": 1.0,
+          "road_crack": 1.0,
+          "garbage": 0.889,
+          "drainage": 0.714,
+          "water_leak": 0.875,
+          "open_manhole": 1.0,
+          "fallen_tree": 1.0,
+          "streetlight": 0.833,
+          "other": 0.8
+        },
+        "support": {
+          "pothole": 7,
+          "road_crack": 8,
+          "garbage": 8,
+          "drainage": 7,
+          "water_leak": 8,
+          "open_manhole": 8,
+          "fallen_tree": 8,
+          "streetlight": 8,
+          "other": 8
+        }
       }
     }
   },
   "calibration": {
-    "temperature": 0.25,
-    "fitted_on": "out-of-fold dev predictions",
-    "ece_before": 0.5092,
-    "ece_after": 0.0652
+    "temperature": 0.4914,
+    "ece_before": 0.2225,
+    "ece_after": 0.0509
   },
-  "wall_time_s": 217.4,
+  "test": {
+    "core_test": {
+      "new": {
+        "photos": 64,
+        "accuracy": 0.8906,
+        "macro_recall": 0.8908,
+        "recall": {
+          "pothole": 1.0,
+          "road_crack": 0.875,
+          "garbage": 1.0,
+          "drainage": 1.0,
+          "water_leak": 0.571,
+          "open_manhole": 1.0,
+          "fallen_tree": 0.714,
+          "streetlight": 0.857,
+          "other": 1.0
+        },
+        "precision": {
+          "pothole": 1.0,
+          "road_crack": 1.0,
+          "garbage": 1.0,
+          "drainage": 0.667,
+          "water_leak": 0.8,
+          "open_manhole": 1.0,
+          "fallen_tree": 1.0,
+          "streetlight": 1.0,
+          "other": 0.7
+        },
+        "support": {
+          "pothole": 7,
+          "road_crack": 8,
+          "garbage": 8,
+          "drainage": 6,
+          "water_leak": 7,
+          "open_manhole": 7,
+          "fallen_tree": 7,
+          "streetlight": 7,
+          "other": 7
+        },
+        "ece": 0.0686
+      },
+      "zero_shot": {
+        "photos": 64,
+        "accuracy": 0.7344,
+        "macro_recall": 0.738,
+        "recall": {
+          "pothole": 0.714,
+          "road_crack": 0.5,
+          "garbage": 1.0,
+          "drainage": 1.0,
+          "water_leak": 0.143,
+          "open_manhole": 1.0,
+          "fallen_tree": 0.714,
+          "streetlight": 0.571,
+          "other": 1.0
+        },
+        "precision": {
+          "pothole": 0.625,
+          "road_crack": 0.8,
+          "garbage": 1.0,
+          "drainage": 0.462,
+          "water_leak": 1.0,
+          "open_manhole": 1.0,
+          "fallen_tree": 1.0,
+          "streetlight": 1.0,
+          "other": 0.538
+        },
+        "support": {
+          "pothole": 7,
+          "road_crack": 8,
+          "garbage": 8,
+          "drainage": 6,
+          "water_leak": 7,
+          "open_manhole": 7,
+          "fallen_tree": 7,
+          "streetlight": 7,
+          "other": 7
+        }
+      },
+      "previous": {
+        "photos": 64,
+        "accuracy": 0.8906,
+        "macro_recall": 0.8908,
+        "recall": {
+          "pothole": 1.0,
+          "road_crack": 0.875,
+          "garbage": 1.0,
+          "drainage": 1.0,
+          "water_leak": 0.571,
+          "open_manhole": 1.0,
+          "fallen_tree": 0.714,
+          "streetlight": 0.857,
+          "other": 1.0
+        },
+        "precision": {
+          "pothole": 1.0,
+          "road_crack": 1.0,
+          "garbage": 1.0,
+          "drainage": 0.667,
+          "water_leak": 0.8,
+          "open_manhole": 1.0,
+          "fallen_tree": 1.0,
+          "streetlight": 1.0,
+          "other": 0.7
+        },
+        "support": {
+          "pothole": 7,
+          "road_crack": 8,
+          "garbage": 8,
+          "drainage": 6,
+          "water_leak": 7,
+          "open_manhole": 7,
+          "fallen_tree": 7,
+          "streetlight": 7,
+          "other": 7
+        }
+      },
+      "mistakes": [
+        {
+          "photo": "core_fallen_tree_02",
+          "true": "fallen_tree",
+          "predicted": "other"
+        },
+        {
+          "photo": "core_fallen_tree_14",
+          "true": "fallen_tree",
+          "predicted": "water_leak"
+        },
+        {
+          "photo": "core_road_crack_02",
+          "true": "road_crack",
+          "predicted": "drainage"
+        },
+        {
+          "photo": "core_streetlight_12",
+          "true": "streetlight",
+          "predicted": "other"
+        },
+        {
+          "photo": "core_water_leak_06",
+          "true": "water_leak",
+          "predicted": "drainage"
+        },
+        {
+          "photo": "core_water_leak_08",
+          "true": "water_leak",
+          "predicted": "drainage"
+        },
+        {
+          "photo": "core_water_leak_10",
+          "true": "water_leak",
+          "predicted": "other"
+        }
+      ]
+    },
+    "extra_test": {
+      "new": {
+        "photos": 353,
+        "accuracy": 0.8244,
+        "macro_recall": 0.8267,
+        "recall": {
+          "pothole": 0.781,
+          "road_crack": 0.85,
+          "garbage": 0.84,
+          "drainage": 0.812,
+          "water_leak": 0.611,
+          "open_manhole": 0.963,
+          "fallen_tree": 0.95,
+          "streetlight": 0.818,
+          "other": 0.815
+        },
+        "precision": {
+          "pothole": 0.893,
+          "road_crack": 0.895,
+          "garbage": 0.913,
+          "drainage": 0.867,
+          "water_leak": 0.611,
+          "open_manhole": 0.52,
+          "fallen_tree": 0.905,
+          "streetlight": 0.643,
+          "other": 0.909
+        },
+        "support": {
+          "pothole": 32,
+          "road_crack": 20,
+          "garbage": 25,
+          "drainage": 16,
+          "water_leak": 18,
+          "open_manhole": 27,
+          "fallen_tree": 20,
+          "streetlight": 11,
+          "other": 184
+        },
+        "ece": 0.0383
+      },
+      "zero_shot": {
+        "photos": 353,
+        "accuracy": 0.6487,
+        "macro_recall": 0.6621,
+        "recall": {
+          "pothole": 0.625,
+          "road_crack": 0.75,
+          "garbage": 0.76,
+          "drainage": 0.875,
+          "water_leak": 0.444,
+          "open_manhole": 0.481,
+          "fallen_tree": 0.65,
+          "streetlight": 0.727,
+          "other": 0.647
+        },
+        "precision": {
+          "pothole": 0.667,
+          "road_crack": 0.484,
+          "garbage": 0.864,
+          "drainage": 0.56,
+          "water_leak": 0.5,
+          "open_manhole": 0.224,
+          "fallen_tree": 1.0,
+          "streetlight": 0.348,
+          "other": 0.881
+        },
+        "support": {
+          "pothole": 32,
+          "road_crack": 20,
+          "garbage": 25,
+          "drainage": 16,
+          "water_leak": 18,
+          "open_manhole": 27,
+          "fallen_tree": 20,
+          "streetlight": 11,
+          "other": 184
+        }
+      },
+      "previous": {
+        "photos": 353,
+        "accuracy": 0.813,
+        "macro_recall": 0.8219,
+        "recall": {
+          "pothole": 0.781,
+          "road_crack": 0.8,
+          "garbage": 0.8,
+          "drainage": 0.875,
+          "water_leak": 0.611,
+          "open_manhole": 0.963,
+          "fallen_tree": 0.95,
+          "streetlight": 0.818,
+          "other": 0.799
+        },
+        "precision": {
+          "pothole": 0.893,
+          "road_crack": 0.889,
+          "garbage": 0.952,
+          "drainage": 0.824,
+          "water_leak": 0.647,
+          "open_manhole": 0.481,
+          "fallen_tree": 0.905,
+          "streetlight": 0.6,
+          "other": 0.907
+        },
+        "support": {
+          "pothole": 32,
+          "road_crack": 20,
+          "garbage": 25,
+          "drainage": 16,
+          "water_leak": 18,
+          "open_manhole": 27,
+          "fallen_tree": 20,
+          "streetlight": 11,
+          "other": 184
+        }
+      },
+      "mistakes": [
+        {
+          "photo": "05fdab596ce9",
+          "true": "drainage",
+          "predicted": "other"
+        },
+        {
+          "photo": "db2d73b5b9ec",
+          "true": "drainage",
+          "predicted": "other"
+        },
+        {
+          "photo": "e79418c035a9",
+          "true": "drainage",
+          "predicted": "other"
+        },
+        {
+          "photo": "748c103075af",
+          "true": "fallen_tree",
+          "predicted": "other"
+        },
+        {
+          "photo": "420f75f32b53",
+          "true": "garbage",
+          "predicted": "water_leak"
+        },
+        {
+          "photo": "780810bc637d",
+          "true": "garbage",
+          "predicted": "other"
+        },
+        {
+          "photo": "981e8ef5c8ac",
+          "true": "garbage",
+          "predicted": "other"
+        },
+        {
+          "photo": "a449d4e624ee",
+          "true": "garbage",
+          "predicted": "other"
+        },
+        {
+          "photo": "0b053a0ce6f4",
+          "true": "open_manhole",
+          "predicted": "road_crack"
+        },
+        {
+          "photo": "06ce97eb70cf",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "0e28cda8dd14",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "2a39dcc91e8e",
+          "true": "other",
+          "predicted": "water_leak"
+        },
+        {
+          "photo": "53337d9dc749",
+          "true": "other",
+          "predicted": "water_leak"
+        },
+        {
+          "photo": "55a471d23943",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "6149cd558743",
+          "true": "other",
+          "predicted": "drainage"
+        },
+        {
+          "photo": "73d506a36e83",
+          "true": "other",
+          "predicted": "garbage"
+        },
+        {
+          "photo": "8d63a433fb75",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "90dce32efe98",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "95ca3443c29f",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "9797109ad0de",
+          "true": "other",
+          "predicted": "streetlight"
+        },
+        {
+          "photo": "bd77057d5b33",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "e17faefb82bf",
+          "true": "other",
+          "predicted": "water_leak"
+        },
+        {
+          "photo": "eb827ddcaffe",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "fb69caf0d653",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "3d4a39b74947",
+          "true": "pothole",
+          "predicted": "water_leak"
+        },
+        {
+          "photo": "af9ec9e5c490",
+          "true": "pothole",
+          "predicted": "other"
+        },
+        {
+          "photo": "b4525c56edd9",
+          "true": "pothole",
+          "predicted": "water_leak"
+        },
+        {
+          "photo": "d4d8fb8d4ead",
+          "true": "pothole",
+          "predicted": "other"
+        },
+        {
+          "photo": "d865b760eb57",
+          "true": "pothole",
+          "predicted": "other"
+        },
+        {
+          "photo": "e09e0f278682",
+          "true": "pothole",
+          "predicted": "road_crack"
+        },
+        {
+          "photo": "f295fe437424",
+          "true": "pothole",
+          "predicted": "other"
+        },
+        {
+          "photo": "92dc6713a73e",
+          "true": "road_crack",
+          "predicted": "other"
+        },
+        {
+          "photo": "b07301b10390",
+          "true": "road_crack",
+          "predicted": "pothole"
+        },
+        {
+          "photo": "ebc114534f28",
+          "true": "road_crack",
+          "predicted": "other"
+        },
+        {
+          "photo": "2d9b19b39fda",
+          "true": "streetlight",
+          "predicted": "fallen_tree"
+        },
+        {
+          "photo": "b1d30e0b916a",
+          "true": "streetlight",
+          "predicted": "other"
+        },
+        {
+          "photo": "133b295f7ff4",
+          "true": "water_leak",
+          "predicted": "pothole"
+        },
+        {
+          "photo": "25e83be6d92c",
+          "true": "water_leak",
+          "predicted": "fallen_tree"
+        },
+        {
+          "photo": "456542bbae54",
+          "true": "water_leak",
+          "predicted": "streetlight"
+        },
+        {
+          "photo": "864980da41b1",
+          "true": "water_leak",
+          "predicted": "garbage"
+        },
+        {
+          "photo": "889f0d33f1ca",
+          "true": "water_leak",
+          "predicted": "other"
+        },
+        {
+          "photo": "9eec9719f740",
+          "true": "water_leak",
+          "predicted": "streetlight"
+        },
+        {
+          "photo": "a5bf6b530dbe",
+          "true": "water_leak",
+          "predicted": "pothole"
+        },
+        {
+          "photo": "0366ba871946",
+          "true": "other",
+          "predicted": "streetlight"
+        },
+        {
+          "photo": "a387adeff230",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "3b95a546b86c",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "9979ac16c610",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "a836406cd9af",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "2da79d1bb036",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "06a777376b26",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "5143905298a5",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "56cc4316f027",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "8fa529ee4d4d",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "259c87aa37e7",
+          "true": "other",
+          "predicted": "water_leak"
+        },
+        {
+          "photo": "bef85126772d",
+          "true": "other",
+          "predicted": "streetlight"
+        },
+        {
+          "photo": "08d4aa8a09c0",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "4268c8ac9705",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "90419467d16d",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "27aaa92fbe76",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "78342f831056",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "1bb88f7841f4",
+          "true": "other",
+          "predicted": "open_manhole"
+        },
+        {
+          "photo": "3d8abb694857",
+          "true": "other",
+          "predicted": "drainage"
+        }
+      ]
+    }
+  },
+  "marked_areas": {
+    "selection": {
+      "value": 0.7811,
+      "C": 10.0,
+      "mix": 0.9,
+      "photo_gate": 0.5,
+      "cross_validation": {
+        "false_marks": 0.0887,
+        "false_marks_by_kind": {
+          "drainage": 0.0,
+          "fallen_tree": 0.0,
+          "garbage": 0.143,
+          "open_manhole": 0.193,
+          "other scenes": 0.096,
+          "pothole": 0.0,
+          "road_crack": 0.012,
+          "streetlight": 0.111,
+          "water_leak": 0.2
+        },
+        "photos_in_good_order": 496,
+        "found": 0.865,
+        "found_by_category": {
+          "pothole": 0.99,
+          "road_crack": 0.742,
+          "garbage": 0.963,
+          "drainage": 0.926,
+          "water_leak": 0.638,
+          "open_manhole": 0.977,
+          "fallen_tree": 0.984,
+          "streetlight": 0.7
+        },
+        "problem_photos": 551
+      }
+    },
+    "test": {
+      "core_test": {
+        "text_only": {
+          "false_marks": 0.2857,
+          "false_marks_by_kind": {
+            "other scenes": 0.286
+          },
+          "photos_in_good_order": 7,
+          "found": 0.875,
+          "found_by_category": {
+            "pothole": 1.0,
+            "road_crack": 1.0,
+            "garbage": 1.0,
+            "drainage": 1.0,
+            "water_leak": 0.143,
+            "open_manhole": 1.0,
+            "fallen_tree": 0.857,
+            "streetlight": 1.0
+          },
+          "problem_photos": 57
+        },
+        "checked": {
+          "false_marks": 0.0,
+          "false_marks_by_kind": {
+            "other scenes": 0.0
+          },
+          "photos_in_good_order": 7,
+          "found": 0.9106,
+          "found_by_category": {
+            "pothole": 1.0,
+            "road_crack": 1.0,
+            "garbage": 1.0,
+            "drainage": 1.0,
+            "water_leak": 0.714,
+            "open_manhole": 1.0,
+            "fallen_tree": 0.714,
+            "streetlight": 0.857
+          },
+          "problem_photos": 57
+        },
+        "marked_by_mistake": []
+      },
+      "extra_test": {
+        "text_only": {
+          "false_marks": 0.6087,
+          "false_marks_by_kind": {
+            "drainage": 0.429,
+            "fallen_tree": 0.25,
+            "garbage": 0.455,
+            "open_manhole": 0.967,
+            "other scenes": 0.734,
+            "pothole": 0.45,
+            "road_crack": 0.303,
+            "streetlight": 0.286,
+            "water_leak": 0.75
+          },
+          "photos_in_good_order": 184,
+          "found": 0.8722,
+          "found_by_category": {
+            "pothole": 0.875,
+            "road_crack": 1.0,
+            "garbage": 0.96,
+            "drainage": 1.0,
+            "water_leak": 0.556,
+            "open_manhole": 0.778,
+            "fallen_tree": 0.9,
+            "streetlight": 0.909
+          },
+          "problem_photos": 169
+        },
+        "checked": {
+          "false_marks": 0.1957,
+          "false_marks_by_kind": {
+            "drainage": 0.286,
+            "fallen_tree": 0.0,
+            "garbage": 0.0,
+            "open_manhole": 0.5,
+            "other scenes": 0.266,
+            "pothole": 0.0,
+            "road_crack": 0.0,
+            "streetlight": 0.0,
+            "water_leak": 0.25
+          },
+          "photos_in_good_order": 184,
+          "found": 0.883,
+          "found_by_category": {
+            "pothole": 0.906,
+            "road_crack": 0.85,
+            "garbage": 0.92,
+            "drainage": 0.812,
+            "water_leak": 0.667,
+            "open_manhole": 1.0,
+            "fallen_tree": 1.0,
+            "streetlight": 0.909
+          },
+          "problem_photos": 169
+        },
+        "marked_by_mistake": [
+          {
+            "photo": "06ce97eb70cf",
+            "kind": "other scenes",
+            "marked": [
+              "garbage",
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "0e28cda8dd14",
+            "kind": "other scenes",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "2a39dcc91e8e",
+            "kind": "other scenes",
+            "marked": [
+              "water_leak"
+            ]
+          },
+          {
+            "photo": "53337d9dc749",
+            "kind": "other scenes",
+            "marked": [
+              "water_leak"
+            ]
+          },
+          {
+            "photo": "55a471d23943",
+            "kind": "other scenes",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "5f1daebc6595",
+            "kind": "other scenes",
+            "marked": [
+              "garbage"
+            ]
+          },
+          {
+            "photo": "6149cd558743",
+            "kind": "other scenes",
+            "marked": [
+              "drainage"
+            ]
+          },
+          {
+            "photo": "73d506a36e83",
+            "kind": "other scenes",
+            "marked": [
+              "garbage"
+            ]
+          },
+          {
+            "photo": "8d63a433fb75",
+            "kind": "other scenes",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "90dce32efe98",
+            "kind": "other scenes",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "95ca3443c29f",
+            "kind": "other scenes",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "9797109ad0de",
+            "kind": "other scenes",
+            "marked": [
+              "streetlight"
+            ]
+          },
+          {
+            "photo": "bd77057d5b33",
+            "kind": "other scenes",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "c68c0ce1216f",
+            "kind": "other scenes",
+            "marked": [
+              "streetlight"
+            ]
+          },
+          {
+            "photo": "e17faefb82bf",
+            "kind": "other scenes",
+            "marked": [
+              "water_leak",
+              "streetlight"
+            ]
+          },
+          {
+            "photo": "eb827ddcaffe",
+            "kind": "other scenes",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "fb69caf0d653",
+            "kind": "other scenes",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "a387adeff230",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "3b95a546b86c",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "9979ac16c610",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "a836406cd9af",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "2da79d1bb036",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "06a777376b26",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "5143905298a5",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "56cc4316f027",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "8fa529ee4d4d",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "259c87aa37e7",
+            "kind": "water_leak",
+            "marked": [
+              "water_leak"
+            ]
+          },
+          {
+            "photo": "bef85126772d",
+            "kind": "water_leak",
+            "marked": [
+              "streetlight"
+            ]
+          },
+          {
+            "photo": "08d4aa8a09c0",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "4268c8ac9705",
+            "kind": "drainage",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "90419467d16d",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "27aaa92fbe76",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "78342f831056",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "33ffd2e36bf5",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "1bb88f7841f4",
+            "kind": "open_manhole",
+            "marked": [
+              "open_manhole"
+            ]
+          },
+          {
+            "photo": "3d8abb694857",
+            "kind": "drainage",
+            "marked": [
+              "drainage",
+              "water_leak"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "wall_time_s": 108.1,
   "note": "test photos were never used for fitting, model selection or calibration"
 }

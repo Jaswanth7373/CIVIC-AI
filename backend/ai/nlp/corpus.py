@@ -2,7 +2,9 @@
 
 The complaint corpus trains the text classifier, fits the demo embedder and provides the document
 frequencies used by the keyword extractor. The multilingual corpus (native-script Hindi, Marathi,
-Telugu, Tamil, Kannada) is added to the classifier's training data (``training_complaints``). The
+Telugu, Tamil, Kannada) and the natural corpus (``natural_corpus.csv``: 338 complaints written one by one,
+in everyday wording, by an AI assistant; no templates, no real citizen's text) are added to the classifier's
+training data (``training_complaints``). The
 hand-written complaint challenge sets (English and multilingual), the feedback corpus and the
 held-out feedback challenge set are evaluation-only (classifier generalisation and sentiment
 accuracy). They are produced by ``ai/nlp/data/build_corpus.py`` / ``build_multilingual.py`` and
@@ -20,6 +22,7 @@ FEEDBACK_CORPUS = DATA_DIR / "feedback_corpus.csv"
 CHALLENGE_CORPUS = DATA_DIR / "complaint_challenge.csv"
 FEEDBACK_CHALLENGE_CORPUS = DATA_DIR / "feedback_challenge.csv"
 MULTILINGUAL_CORPUS = DATA_DIR / "multilingual_corpus.csv"
+NATURAL_CORPUS = DATA_DIR / "natural_corpus.csv"
 MULTILINGUAL_CHALLENGE_CORPUS = DATA_DIR / "multilingual_challenge.csv"
 _SOURCE_DIR = Path(__file__).resolve().parent
 
@@ -76,6 +79,11 @@ def load_multilingual(path=MULTILINGUAL_CORPUS):
     return _read_csv(path, ("text", "label", "severity", "language"))
 
 
+def load_natural(path=NATURAL_CORPUS):
+    """Rows ``{"text", "label", "language"}`` of the naturally worded complaints (eight language varieties)."""
+    return _read_csv(path, ("text", "label", "language"))
+
+
 def load_multilingual_challenge(path=MULTILINGUAL_CHALLENGE_CORPUS):
     """Rows ``{"text", "label", "language"}`` of the hand-written multilingual set (evaluation only)."""
     return _read_csv(path, ("text", "label", "language"))
@@ -84,13 +92,13 @@ def load_multilingual_challenge(path=MULTILINGUAL_CHALLENGE_CORPUS):
 def training_fingerprint():
     """SHA-256 over the bytes of every corpus the text classifier trains on."""
     digest = hashlib.sha256()
-    for path in (COMPLAINT_CORPUS, MULTILINGUAL_CORPUS):
+    for path in (COMPLAINT_CORPUS, MULTILINGUAL_CORPUS, NATURAL_CORPUS):
         digest.update(file_sha256(path).encode("ascii"))
     return digest.hexdigest()
 
 
 def training_complaints():
-    """``(rows, preps)`` the text classifier trains on: complaint corpus + multilingual corpus.
+    """``(rows, preps)`` the text classifier trains on: complaint + multilingual + natural corpus.
 
     Rows of the English / romanised corpus get ``language="en*"`` (the romanised variety is detected
     at preprocessing time); multilingual rows keep their language code.
@@ -101,7 +109,7 @@ def training_complaints():
 
     def _load():
         base_rows, base_preps = preprocessed_complaints()
-        extra = load_multilingual()
+        extra = load_multilingual() + load_natural()
         rows = [dict(r, language="en*") for r in base_rows] + extra
         return rows, list(base_preps) + [preprocess(r["text"]) for r in extra]
 

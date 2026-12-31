@@ -30,7 +30,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from apps.complaints.models import Complaint
-from apps.complaints.serializers import DepartmentMiniSerializer, UserMiniSerializer  # noqa: F401 (re-export)
+from apps.complaints.serializers import CategoryMiniSerializer, DepartmentMiniSerializer, UserMiniSerializer  # noqa: F401 (re-export)
 from apps.core.permissions import user_role
 from apps.core.utils import absolute_media_url
 from apps.core.fields import SafeImageField
@@ -157,13 +157,14 @@ class OfficerProfileSummarySerializer(serializers.ModelSerializer):
 
     department = DepartmentMiniSerializer(read_only=True)
     department_id = serializers.IntegerField(read_only=True, allow_null=True)
+    category = CategoryMiniSerializer(read_only=True)
     base_latitude = serializers.FloatField(read_only=True, allow_null=True)
     base_longitude = serializers.FloatField(read_only=True, allow_null=True)
 
     class Meta:
         model = OfficerProfile
         fields = [
-            "department", "department_id", "employee_id", "designation", "zone", "base_latitude", "base_longitude",
+            "department", "department_id", "category", "employee_id", "designation", "zone", "base_latitude", "base_longitude",
             "max_active_complaints", "is_available", "skills", "joined_on",
         ]
         read_only_fields = fields

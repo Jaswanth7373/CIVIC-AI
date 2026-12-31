@@ -4,7 +4,8 @@
  *
  * - EmergencyBanner: a danger to life (live wire, fallen pole, open manhole, fire ...) found in the photo or the
  *   description. Safety advice with 112 comes first; the report still goes through and is marked critical.
- * - QualityAdvice: the photo-quality gate's retake / warning messages (blurry, dark, too small, screenshot).
+ * - QualityAdvice: the photo-quality gate's retake / warning messages (blurry, dark, too small, screenshot), and
+ *   "No problem found in this photo" when everything in it looks in good order.
  * - DetectionPreview: the photo with the AI's issue regions drawn on it (boxes are approximate CLIP regions or
  *   detector boxes, normalised 0..1). Context objects (an intact pole, a car) are never drawn as issues.
  * - SecondaryIssues: other issues in the same photo that belong to another department; ticking one files a
@@ -50,15 +51,17 @@ export function QualityAdvice({ gate, className }) {
   const issues = Array.isArray(gate?.issues) ? gate.issues : []
   if (!issues.length) return null
   const retake = issues.some((issue) => issue.level === 'retake')
+  const nothingFound = !retake && issues.some((issue) => issue.code === 'no_issue')
+  const sorted = nothingFound ? [...issues].sort((a, b) => (b.code === 'no_issue') - (a.code === 'no_issue')) : issues
   return (
     <Alert
       tone={retake ? 'warning' : 'info'}
       icon={Camera}
-      title={t(retake ? 'Please take the photo again' : 'The photo could be clearer')}
+      title={t(retake ? 'Please take the photo again' : nothingFound ? 'No problem found in this photo' : 'The photo could be clearer')}
       className={className}
     >
       <ul className="list-disc space-y-0.5 pl-4">
-        {issues.map((issue) => (
+        {sorted.map((issue) => (
           <li key={issue.code}>{issue.message}</li>
         ))}
       </ul>

@@ -201,7 +201,11 @@ if TESTING:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     # Keep the suite fast and offline: no YOLO26 scene detection unless a test switches it on.
     os.environ.setdefault("YOLO_SCENE", "off")
+    os.environ["GROUNDING_DINO"] = "off"
     os.environ.setdefault("VISION_REGIONS", "off")
+    # The photo model follows MODEL_MODE in tests, whatever backend/.env says.
+    os.environ["VISION_MODE"] = ""
+    os.environ["TEXT_MODE"] = ""   # and the text model is the light TF-IDF ensemble
 
 # ---------------------------------------------------------------------------
 # Internationalisation

@@ -1,50 +1,31 @@
 /**
- * Officer dashboard (/officer/dashboard) - page 16 of the requirements.
+ * Officer dashboard (/officer/dashboard) - page 16 of the requirements, after the Linen role-portal design
+ * ("Today's route").
  *
  * One request, GET /api/analytics/dashboard/ (officer shape): totals of the complaints assigned to the
- * signed-in officer, average resolution time, workload against capacity, the open-work queue (ten complaints
- * by descending AI priority, then SLA deadline) and the latest timeline events. Every number on the page
- * comes from that response; nothing is computed from a sample.
+ * signed-in officer, workload, the open-work queue (ten complaints by descending AI priority, then SLA
+ * deadline) and the latest timeline events. Every number on the page comes from that response.
  *
- * Reading order (content diet, redesign phase 5): the hero (greeting, the department and zone, one sentence on
- * the open work, the next action) with four numbers on its edge - critical first; then the critical complaints
- * (risks to public safety) and the priority queue the officer works through, each with one-tap Accept.
- * Workload, duplicates and activity moved off this screen (the list, the complaint pages, the bell). The
- * hero's HQ beacon burns in the department's own colour. The headline numbers count up when they arrive; the
- * panels arrive in one short cascade when the data comes quickly, or replace their skeletons on a slow load.
+ * Reading order: the hero (greeting, one sentence on the open work, the department / category / designation / employee ID /
+ * zone strip, "Open work queue") beside the route map of the day's first five stops; the five shift tiles
+ * (critical sticks out while anything is critical); then the priority queue as job tickets with one-tap Accept,
+ * or the "queue is clear" card. Motion: the route draws itself, critical stops pulse three times, tiles and
+ * tickets rise in turn; nothing moves under reduced motion.
  */
-import {
-  CircleCheck,
-  ClipboardList,
-  Construction,
-  Hourglass,
-  IdCard,
-  ListChecks,
-  MapPinned,
-  RefreshCw,
-  Siren,
-  Timer,
-} from 'lucide-react'
+import { ArrowRight, IdCard, ListChecks, MapPin, RefreshCw } from 'lucide-react'
 import { useMemo } from 'react'
-import { DepartmentBadge } from '@/components/complaints/DepartmentBadge'
-import { StaggerItem } from '@/components/motion/Stagger'
+import { Link } from 'react-router-dom'
+import { CategoryBadge } from '@/components/complaints/CategoryBadge'
 import { Button } from '@/components/ui/Button'
-import { Card, CardBody, CardHeader } from '@/components/ui/Card'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { StatCard } from '@/components/ui/StatCard'
 import { useApi } from '@/hooks/useApi'
 import { useAuth } from '@/hooks/useAuth'
-import { Cascade } from '@/pages/shared/components/Cascade'
 import { DashboardHero } from '@/pages/shared/components/DashboardHero'
 import { firstNameOf, greetingFor, todayLabel } from '@/pages/shared/components/greeting'
-import { useSkeletonGate } from '@/pages/shared/components/useSkeletonGate'
 import { analyticsService } from '@/services/analyticsService'
-import { cn } from '@/utils/cn'
 import { STATUS_GROUPS } from '@/utils/constants'
-import { formatHours, formatNumber } from '@/utils/format'
-import { CriticalCallout } from './components/CriticalCallout'
-import { OfficerComplaintTable } from './components/OfficerComplaintTable'
+import { formatNumber } from '@/utils/format'
+import { PriorityTickets, QueueClear, RouteMap, ShiftTiles } from './components/OfficerToday'
 import { OPEN_WORK_STATUSES, complaintsLink } from './components/officerUtils'
 import { useAcceptComplaint } from './components/useAcceptComplaint'
 
@@ -65,30 +46,45 @@ function describeWork(totals) {
 
 function IdentityRow({ department, profile }) {
   if (!department && !profile) return null
+  const parts = [
+    department ? (
+      <span key="dept" className="inline-flex items-center gap-2 font-semibold text-ink">
+        <span aria-hidden className="size-2.5 rounded-full" style={{ background: department.color || '#e8742b' }} />
+        {department.name}
+      </span>
+    ) : null,
+    profile?.category ? (
+      <span key="category" className="inline-flex">
+        <CategoryBadge category={profile.category} />
+      </span>
+    ) : null,
+    profile?.designation ? <span key="role" className="font-medium text-ink">{profile.designation}</span> : null,
+    profile?.employee_id ? (
+      <span key="id" className="inline-flex items-center gap-1.5">
+        <IdCard aria-hidden className="size-4 text-ink-3" />
+        <span className="sr-only">Employee ID </span>
+        <span className="tabular">{profile.employee_id}</span>
+      </span>
+    ) : null,
+    profile?.zone ? (
+      <span key="zone" className="inline-flex min-w-0 items-center gap-1.5">
+        <MapPin aria-hidden className="size-4 shrink-0 text-[#0c3f2f] dark:text-primary-ink" />
+        <span className="sr-only">Zone </span>
+        <span className="min-w-0">{profile.zone}</span>
+      </span>
+    ) : null,
+  ].filter(Boolean)
   return (
-    <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-2">
-      {department ? <DepartmentBadge department={department} /> : null}
-      {profile?.designation ? <span className="font-medium text-ink">{profile.designation}</span> : null}
-      {profile?.employee_id ? (
-        <span className="inline-flex items-center gap-1.5">
-          <IdCard aria-hidden className="size-4 text-ink-3" />
-          <span className="sr-only">Employee ID </span>
-          <span className="tabular">{profile.employee_id}</span>
+    <div className="mt-4 inline-flex max-w-full flex-wrap items-center gap-y-1.5 rounded-xl border border-line bg-surface/70 px-4 py-2.5 text-sm text-ink-2">
+      {parts.map((part, index) => (
+        <span key={part.key} className="inline-flex items-center">
+          {index > 0 ? <span aria-hidden className="mx-3 h-4 w-px bg-line-strong" /> : null}
+          {part}
         </span>
-      ) : null}
-      {profile?.zone ? (
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          <MapPinned aria-hidden className="size-4 shrink-0 text-ink-3" />
-          <span className="sr-only">Zone </span>
-          <span className="min-w-0">{profile.zone}</span>
-        </span>
-      ) : null}
+      ))}
     </div>
   )
 }
-
-/** Content diet: the main number (critical) and three supporting ones; totals and averages live in the list. */
-const SHOWN_TILES = ['critical', 'pending', 'in_progress', 'resolved']
 
 export default function OfficerDashboard() {
   const { user } = useAuth()
@@ -97,16 +93,13 @@ export default function OfficerDashboard() {
 
   const totals = data?.totals ?? {}
   const queue = useMemo(() => (Array.isArray(data?.queue) ? data.queue : []), [data])
-  const critical = useMemo(() => queue.filter((row) => row.priority_level === 'critical'), [queue])
   const profile = user?.officer_profile ?? null
   const department = data?.department ?? profile?.department ?? null
   const firstLoad = loading && !data
-  // Panels cascade in when the data comes quickly; on a slow load skeletons show after 300 ms instead.
-  const gate = useSkeletonGate(firstLoad)
   const openCount = Number(totals.assigned) || 0
-
   const firstName = firstNameOf(user)
-  const hero = (tilesNode) => (
+
+  const hero = (tilesNode, aside) => (
     <DashboardHero
       title={`${greetingFor()}${firstName ? `, ${firstName}` : ''}`}
       documentTitle="Officer dashboard"
@@ -114,15 +107,16 @@ export default function OfficerDashboard() {
       description={describeWork(data?.totals)}
       loading={firstLoad}
       meta={<IdentityRow department={department} profile={profile} />}
-      beaconColor={department?.color}
-      sceneKey="officer"
+      aside={aside}
+      asideClassName="lg:w-[min(48%,42rem)]"
       actions={
         <>
           <Button
             size="lg"
-            leftIcon={ClipboardList}
+            leftIcon={ListChecks}
+            rightIcon={ArrowRight}
             to={complaintsLink({ status: OPEN_WORK_STATUSES })}
-            className="flex-1 sm:flex-none"
+            className="flex-1 bg-[#e8742b] text-white hover:bg-[#d4661f] sm:flex-none dark:bg-[#e8742b] dark:hover:bg-[#d4661f]"
           >
             Open work queue
           </Button>
@@ -133,6 +127,7 @@ export default function OfficerDashboard() {
             onClick={() => refetch()}
             loading={loading && Boolean(data)}
             disabled={firstLoad}
+            className="border-[#0c3f2f] dark:border-line-strong"
           >
             Refresh
           </Button>
@@ -146,7 +141,7 @@ export default function OfficerDashboard() {
   if (error && !data) {
     return (
       <>
-        {hero(null)}
+        {hero(null, null)}
         <ErrorState title="The dashboard could not be loaded" error={error} onRetry={() => refetch()} />
       </>
     )
@@ -158,17 +153,14 @@ export default function OfficerDashboard() {
       key: 'assigned',
       label: 'Assigned to me',
       value: totals.assigned,
-      icon: ClipboardList,
-      tone: 'neutral',
-      hint: overdue ? `${formatNumber(overdue)} past the SLA deadline` : 'All within the SLA deadline',
+      alert: overdue > 0,
+      hint: overdue ? `${overdue === 1 ? 'One' : formatNumber(overdue)} past the SLA deadline` : 'All within the SLA deadline',
       to: complaintsLink({ status: OPEN_WORK_STATUSES }),
     },
     {
       key: 'critical',
       label: 'Critical',
       value: totals.critical,
-      icon: Siren,
-      tone: 'red',
       hint: 'Highest priority, act first',
       to: complaintsLink({ status: OPEN_WORK_STATUSES, priority_level: 'critical' }),
     },
@@ -176,8 +168,6 @@ export default function OfficerDashboard() {
       key: 'pending',
       label: 'Pending acceptance',
       value: totals.pending,
-      icon: Hourglass,
-      tone: 'blue',
       hint: 'Assigned or reopened, waiting for you',
       to: complaintsLink({ status: STATUS_GROUPS.pending.filter((status) => OPEN_WORK_STATUSES.includes(status)) }),
     },
@@ -185,8 +175,6 @@ export default function OfficerDashboard() {
       key: 'in_progress',
       label: 'In progress',
       value: totals.in_progress,
-      icon: Construction,
-      tone: 'yellow',
       hint: 'Accepted or under way',
       to: complaintsLink({ status: STATUS_GROUPS.in_progress }),
     },
@@ -194,113 +182,47 @@ export default function OfficerDashboard() {
       key: 'resolved',
       label: 'Resolved',
       value: totals.resolved,
-      icon: CircleCheck,
-      tone: 'green',
       hint: 'Resolved, verified or closed',
       to: complaintsLink({ status: STATUS_GROUPS.resolved, ordering: '-updated_at' }),
-    },
-    {
-      key: 'avg',
-      label: 'Resolution time',
-      value: data?.avg_resolution_hours == null ? '—' : formatHours(data.avg_resolution_hours),
-      icon: Timer,
-      tone: 'neutral',
-      hint: data?.avg_resolution_hours == null ? 'Shown after your first resolution' : 'Average, from report to resolution',
     },
   ]
 
   return (
     <>
-      {hero(
-        <section aria-label="Key numbers" className="app-tiles grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-          {tiles.filter((tile) => SHOWN_TILES.includes(tile.key)).sort((a, b) => SHOWN_TILES.indexOf(a.key) - SHOWN_TILES.indexOf(b.key)).map((tile) => (
-            <div key={tile.key} className="min-w-0">
-              <StatCard
-                label={tile.label}
-                value={firstLoad ? null : (tile.value ?? 0)}
-                icon={tile.icon}
-                tone={tile.tone}
-                hint={tile.hint}
-                to={tile.to}
-                loading={firstLoad}
-                className={cn('h-full elev-floating', tile.to && 'hover:elev-overlay')}
-              />
-            </div>
-          ))}
-        </section>,
-      )}
+      {hero(<ShiftTiles tiles={tiles} loading={firstLoad} />, <RouteMap queue={queue} zone={profile?.zone} />)}
 
-      {/* Keyed on the first load: on a slow load the skeleton body is swapped for the real one in a single frame
-          (all new nodes), so the critical callout that arrives with the data is not inserted above an
-          already-visible Priority queue skeleton and nothing on screen shifts. */}
-      <Cascade
-        key={firstLoad ? 'first-load' : 'loaded'}
-        ready={gate.cascade}
-        className={cn(gate.waiting && 'invisible')}
-        delay={0.12}
-      >
-        {critical.length ? (
-          <StaggerItem index={0}>
-            <CriticalCallout
-              complaints={critical}
-              total={totals.critical}
-              currentUserId={user?.id}
-              onAccept={accept}
-              acceptingId={acceptingId}
-              className="mb-5"
-            />
-          </StaggerItem>
+      <section aria-labelledby="priority-queue-title" className="mb-6">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <h2 id="priority-queue-title" className="portal-title font-display text-2xl font-bold sm:text-[1.75rem]">
+              Priority queue
+            </h2>
+            <p className="mt-1 text-sm text-ink-3">Open complaints assigned to you, highest AI priority first, then the nearest SLA deadline.</p>
+          </div>
+          {openCount ? (
+            <Link
+              to={complaintsLink({ status: OPEN_WORK_STATUSES })}
+              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[#0c3f2f] hover:underline dark:text-primary-ink"
+            >
+              View all{openCount > queue.length ? ` ${formatNumber(openCount)}` : ''}
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          ) : null}
+        </div>
+        {firstLoad || queue.length ? (
+          <PriorityTickets queue={queue} loading={firstLoad} userId={user?.id} onAccept={accept} acceptingId={acceptingId} />
+        ) : (
+          <QueueClear
+            departmentLink={complaintsLink({ scope: 'department' })}
+            departmentLabel={profile?.category ? 'View all complaints of my category' : undefined}
+          />
+        )}
+        {queue.length && openCount > queue.length ? (
+          <p className="mt-3 text-xs text-ink-3">
+            Showing the top {formatNumber(queue.length)} of {formatNumber(openCount)} open complaints.
+          </p>
         ) : null}
-
-        <StaggerItem index={1}>
-          <Card className="mb-5">
-            <CardHeader
-              title="Priority queue"
-              icon={ListChecks}
-              description="Open complaints assigned to you, highest AI priority first, then the nearest SLA deadline."
-              actions={
-                openCount > queue.length ? (
-                  <Button size="sm" variant="ghost" to={complaintsLink({ status: OPEN_WORK_STATUSES })}>
-                    View all {formatNumber(openCount)}
-                  </Button>
-                ) : null
-              }
-            />
-            <CardBody className="p-0 sm:p-0">
-              <OfficerComplaintTable
-                complaints={queue}
-                loading={loading}
-                currentUserId={user?.id}
-                onAccept={accept}
-                acceptingId={acceptingId}
-                caption="Priority queue"
-                cardLayout="divided"
-                className="rounded-none border-0"
-                empty={
-                  <EmptyState
-                    bordered={false}
-                    compact
-                    icon={CircleCheck}
-                    title="Your queue is clear"
-                    description="New complaints routed to you appear here, ordered by priority. Meanwhile you can follow your department's complaints."
-                    action={
-                      <Button variant="outline" to={complaintsLink({ scope: 'department' })}>
-                        View department complaints
-                      </Button>
-                    }
-                  />
-                }
-              />
-            </CardBody>
-            {queue.length && openCount > queue.length ? (
-              <p className="rounded-b-xl border-t border-line bg-surface-2 px-4 py-2.5 text-xs text-ink-3 sm:px-5">
-                Showing the top {formatNumber(queue.length)} of {formatNumber(openCount)} open complaints.
-              </p>
-            ) : null}
-          </Card>
-        </StaggerItem>
-
-      </Cascade>
+      </section>
     </>
   )
 }

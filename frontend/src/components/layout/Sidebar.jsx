@@ -11,7 +11,8 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { useScrollEdges } from '@/hooks/useScrollEdges'
 import { cn } from '@/utils/cn'
 import { ROLE_LABELS } from '@/utils/constants'
-import { NAVIGATION, findActiveNavItem } from './navigation'
+import { NAVIGATION, ROLE_PORTAL_LABELS, findActiveNavItem } from './navigation'
+import { OfficerDepartment, ShiftRow, SideArt } from './SidebarExtras'
 
 const SIDEBAR_BUTTON = 'text-ink-3 hover:bg-sidebar-2 hover:text-ink'
 
@@ -31,7 +32,7 @@ function NavFade({ side }) {
   )
 }
 
-function SidebarLink({ item: source, active, current, collapsed, badgeCount, onNavigate, nested = false }) {
+function SidebarLink({ item: source, active, current, collapsed, badgeCount, onNavigate, nested = false, roomy = false }) {
   const { t } = useI18n()
   const item = { ...source, label: t(source.label) }
   const Icon = item.icon
@@ -44,8 +45,9 @@ function SidebarLink({ item: source, active, current, collapsed, badgeCount, onN
       aria-label={collapsed ? (badge ? `${item.label}, ${badge} unread` : item.label) : undefined}
       className={cn(
         'group relative flex min-h-9 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors duration-150 ease-standard pointer-coarse:min-h-11',
+        roomy && !collapsed && 'min-h-12 text-base',
         nested && !collapsed && 'pl-9',
-        active ? 'font-semibold text-ink' : 'font-medium text-ink-2 hover:bg-sidebar-2 hover:text-ink',
+        active ? 'portal-active font-semibold text-ink' : 'font-medium text-ink-2 hover:bg-sidebar-2 hover:text-ink',
         collapsed && 'mx-auto size-11 justify-center px-0 py-0',
       )}
     >
@@ -74,6 +76,7 @@ function SidebarLink({ item: source, active, current, collapsed, badgeCount, onN
         aria-hidden
         className={cn(
           'relative z-[1] size-[18px] shrink-0 transition-[color,translate] duration-150 ease-standard',
+          roomy && !collapsed && 'size-[21px]',
           active ? 'text-primary-ink' : 'text-ink-3 group-hover:text-ink-2',
         )}
       />
@@ -163,6 +166,11 @@ function MoreItem({ item, activeTo, currentTo, collapsed, badgeCount, onNavigate
  * Short lists (citizens 4 items, officers 4, administrators 7 with a "More" disclosure); on short screens the list
  * scrolls and a fade at its edge shows that there is more.
  *
+ * Dressed per role (Linen role portals, styles/portal.css, SidebarExtras.jsx): citizens get a warm paper rail with
+ * a photograph at its foot; officers a plain deep-green rail with their department and category at the top and a
+ * one-row, device-only shift switch above their name; administrators a plain white rail. Citizens and officers (four
+ * items) get roomier rows and the large logo.
+ *
  * Icon-only rail (desktop, collapsed): square 44px targets centred in the rail, each with a tooltip on the right
  * that names it; group labels become hairlines; the foot shows the avatar over the expand button.
  *
@@ -191,28 +199,39 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
   const isCollapsed = variant === 'rail' && collapsed
   const [navRef, navEdges] = useScrollEdges({ axis: 'y' })
   const roleLabel = ROLE_LABELS[role] ?? role
+  // Citizens and officers have four items each: they get roomier rows (the design's larger type).
+  const roomy = role === 'citizen' || role === 'officer'
+  const subtitle = role === 'citizen' ? null : ROLE_PORTAL_LABELS[role]
 
   return (
     <div
+      data-portal={role}
       className={cn(
-        'flex h-full flex-col border-r border-line bg-sidebar text-ink-2',
+        'portal-side flex h-full flex-col border-r border-line bg-sidebar text-ink-2',
         className,
       )}
     >
-      <div className={cn('flex h-16 shrink-0 items-center gap-2', isCollapsed ? 'justify-center px-2' : 'pl-5 pr-3')}>
+      {role === 'citizen' && !isCollapsed ? <SideArt /> : null}
+      <div className={cn('flex min-h-16 shrink-0 items-center gap-2', isCollapsed ? 'justify-center px-2' : 'pl-5 pr-3', subtitle && !isCollapsed && 'pb-1 pt-4')}>
         <Link
           to={homePath}
           onClick={onNavigate}
-          className="inline-flex items-center rounded-md pointer-coarse:min-h-11"
+          className="inline-flex flex-col items-start gap-1 rounded-md pointer-coarse:min-h-11"
           aria-label="CivicAI dashboard"
         >
-          <Logo variant={isCollapsed ? 'mark' : 'full'} size={isCollapsed ? 'sm' : 'md'} />
+          <Logo variant={isCollapsed ? 'mark' : 'full'} size={isCollapsed ? 'sm' : roomy ? 'lg' : 'md'} />
+          {subtitle && !isCollapsed ? (
+            <span aria-hidden className={cn('whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-3', roomy ? 'pl-[3.4rem]' : 'pl-[2.6rem]')}>
+              {subtitle}
+            </span>
+          ) : null}
         </Link>
         {variant === 'drawer' ? (
           <IconButton icon={X} label="Close navigation" onClick={onClose} className={cn('ml-auto', SIDEBAR_BUTTON)} />
         ) : null}
       </div>
 
+      {role === 'officer' && !isCollapsed ? <OfficerDepartment profile={user?.officer_profile} /> : null}
       <div className="relative min-h-0 flex-1">
         <LayoutGroup id={`sidebar-${variant}`}>
           <motion.nav
@@ -249,6 +268,7 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
                           collapsed={isCollapsed}
                           badgeCount={unreadCount}
                           onNavigate={onNavigate}
+                          roomy={roomy}
                         />
                       </li>
                     ),
@@ -262,6 +282,7 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggleCollapse,
         {navEdges.end ? <NavFade side="end" /> : null}
       </div>
 
+      {role === 'officer' && !isCollapsed ? <ShiftRow /> : null}
       {/* Who is signed in, on a quiet card at the foot of the rail, with the collapse control beside it. */}
       <div className={cn('shrink-0 border-t border-line p-3', isCollapsed && 'px-2')}>
         <div

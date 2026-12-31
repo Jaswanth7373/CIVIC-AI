@@ -1,5 +1,5 @@
 /**
- * The landing's scroll story: five chapters, one per beat of the 3D street (components/three StreetScene):
+ * The landing's scroll story: five chapters, each with its own real street photograph (StoryScene):
  * report -> analyze -> prioritize -> route -> verify. One sentence each (content diet, redesign phase 5); the
  * full step-by-step pipeline lives on the How it works page.
  */

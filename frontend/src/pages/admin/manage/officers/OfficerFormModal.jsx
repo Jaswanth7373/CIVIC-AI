@@ -19,8 +19,9 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { Switch } from '@/components/ui/Switch'
+import { useApi } from '@/hooks/useApi'
 import { useToast } from '@/hooks/useToast'
-import { officerService } from '@/services'
+import { categoryService, officerService } from '@/services'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 import { TagInput } from '../shared/FormControls'
 
@@ -34,6 +35,7 @@ function initialForm(officer) {
     password: '',
     is_active: user.is_active ?? true,
     department: officer?.department_id != null ? String(officer.department_id) : '',
+    category: officer?.category?.id != null ? String(officer.category.id) : '',
     employee_id: officer?.employee_id ?? '',
     designation: officer?.designation ?? '',
     zone: officer?.zone ?? '',
@@ -79,6 +81,26 @@ export default function OfficerFormModal({ open, onClose, officer, departments, 
       label: department.is_active === false ? `${department.name} (inactive)` : department.name,
     }))
 
+  // An officer may be limited to one category that their department handles.
+  const { data: categories } = useApi(() => categoryService.list(), [])
+  const categoriesOf = (departmentId) =>
+    (Array.isArray(categories) ? categories : []).filter((category) =>
+      [category.department, category.secondary_department].some((id) => id != null && String(id) === departmentId),
+    )
+  const categoryOptions = [
+    { value: '', label: 'Every category of the department' },
+    ...categoriesOf(form.department).map((category) => ({ value: String(category.id), label: category.name })),
+  ]
+  // Keep the saved choice selectable while the list loads or when the category is no longer offered.
+  if (form.category && !categoryOptions.some((option) => option.value === form.category)) {
+    categoryOptions.push({ value: form.category, label: officer?.category?.name ?? 'Current category' })
+  }
+  const changeDepartment = (event) => {
+    const department = event.target.value
+    set('department', department)
+    if (form.category && !categoriesOf(department).some((category) => String(category.id) === form.category)) set('category', '')
+  }
+
   const submit = async (event) => {
     event.preventDefault()
     const nextErrors = {}
@@ -101,6 +123,7 @@ export default function OfficerFormModal({ open, onClose, officer, departments, 
       email: form.email.trim(),
       phone: form.phone.trim(),
       department: Number(form.department),
+      category: form.category ? Number(form.category) : null,
       employee_id: form.employee_id.trim(),
       designation: form.designation.trim(),
       zone: form.zone.trim(),
@@ -213,7 +236,16 @@ export default function OfficerFormModal({ open, onClose, officer, departments, 
           <SectionTitle description="Decides which complaints the recommendation engine offers this officer.">Work assignment</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Department" htmlFor="officer-department" required error={errors.department}>
-              <Select id="officer-department" placeholder="Choose a department" options={departmentOptions} {...bind('department')} />
+              <Select id="officer-department" placeholder="Choose a department" options={departmentOptions} {...bind('department')} onChange={changeDepartment} />
+            </FormField>
+            <FormField
+              label="Handles"
+              htmlFor="officer-category"
+              optional
+              error={errors.category}
+              hint="With one category, the officer sees and receives only those complaints."
+            >
+              <Select id="officer-category" options={categoryOptions} {...bind('category')} disabled={!form.department} />
             </FormField>
             <FormField
               label="Employee id"

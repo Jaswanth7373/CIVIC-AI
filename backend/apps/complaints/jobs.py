@@ -78,6 +78,14 @@ def _queue_vision_v2(complaint):
         logger.exception("Could not queue the Vision V2 analysis of complaint %s", complaint.pk)
 
 
+@register("complaint.ground")
+def ground_photo(payload):
+    """Grounding DINO: exact boxes and the described things found in the photo (services/grounding.py)."""
+    from .services.grounding import ground_prediction
+
+    return ground_prediction(payload["prediction"])
+
+
 @register("complaint.analyze:dead")
 def analysis_dead(payload, error):
     from .models import Complaint

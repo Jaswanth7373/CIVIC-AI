@@ -92,7 +92,7 @@ class AdapterTests(SimpleTestCase):
             self.assertNotIn("adapter", model.version)
         with mock.patch.object(adapter_mod, "load", return_value=object()), \
                 mock.patch("ai.vision.config.regions_enabled", return_value=True):
-            self.assertIn("+adapter-1", model.version)
+            self.assertIn(f"+{adapter_mod.ADAPTER_VERSION}:", model.version)
 
 
 class AnalysisReportTests(SimpleTestCase):
@@ -141,3 +141,33 @@ class AnalysisReportTests(SimpleTestCase):
         self.assertEqual(report["photo"]["quality_issues"], [])
         self.assertEqual(report["photo"]["other_issues"], [])
         self.assertIsNone(report["photo"]["checks"])
+
+
+class VisionModeTests(SimpleTestCase):
+    """VISION_MODE switches the photo model alone; empty follows MODEL_MODE."""
+
+    def test_vision_mode_overrides_model_mode_for_photos_only(self):
+        for vision, model, expected in (("", "demo", "demo"), ("", "production", "production"),
+                                        ("production", "demo", "production"), ("demo", "production", "demo"),
+                                        ("nonsense", "demo", "demo")):
+            with self.subTest(vision=vision, model=model), \
+                    mock.patch.dict(os.environ, {"VISION_MODE": vision, "MODEL_MODE": model}):
+                self.assertEqual(ai_config.get_vision_mode(), expected)
+                self.assertEqual(ai_config.get_model_mode(), model)
+
+    def test_photo_model_is_loaded_when_only_vision_is_in_production(self):
+        from ai.vision import model as model_mod
+
+        trained = mock.Mock(key="clip", version="v", framework="f", is_demo=False, technique="t")
+        with mock.patch.dict(os.environ, {"VISION_MODE": "production", "MODEL_MODE": "demo"}), \
+                mock.patch.object(model_mod, "load_yolo_model", side_effect=model_mod.ModelUnavailableError("none")), \
+                mock.patch.object(model_mod, "load_clip_model", return_value=trained):
+            self.assertEqual(model_mod.get_vision_model(), (trained, None))
+
+    def test_warm_up_runs_when_only_vision_is_in_production(self):
+        from apps.core.warmup import is_production_mode
+
+        with mock.patch.dict(os.environ, {"VISION_MODE": "production", "MODEL_MODE": "demo"}):
+            self.assertTrue(is_production_mode())
+        with mock.patch.dict(os.environ, {"VISION_MODE": "", "MODEL_MODE": "demo"}):
+            self.assertFalse(is_production_mode())

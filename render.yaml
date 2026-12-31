@@ -53,6 +53,14 @@ services:
       # --- AI engine (demo = no trained weights needed; production also needs requirements-ml.txt and RAM) ---
       - key: MODEL_MODE
         value: demo
+      - key: VISION_MODE
+        value: "" # production = trained photo model (needs requirements-ml.txt and ~1 GB RAM); empty = follow MODEL_MODE
+      - key: TEXT_MODE
+        value: "" # advanced = BGE-M3, SPLADE, ColBERTv2 (needs requirements-ml.txt, setup_rag_models.py and ~1 GB RAM)
+      - key: GROUNDING_DINO
+        value: "" # empty = use it when its weights are installed (needs requirements-ml.txt and ~1 GB RAM); off
+      - key: RAG_THREADS
+        value: "" # CPU threads of the search models; empty = 4, or fewer on a smaller machine
       - key: MODEL_PATH
         value: ./ml_models
       # --- Real-world vision / privacy (see backend/.env.example) ---
@@ -68,6 +76,8 @@ services:
         value: "off"
       - key: VISION_ADAPTER
         value: "on" # few-shot CLIP adapter (production mode only; ml_models/vision/clip_adapter.json)
+      - key: VISION_REGION_CHECK
+        value: "on" # trained check of the marked areas (ml_models/vision/region_check.json)
       # --- Vision Intelligence Engine V2 (docs/VISION_V2.md; needs requirements-ml.txt, ~2 GB RAM, weights in MODEL_PATH/vision_v2) ---
       - key: VISION_V2_AUTO
         value: "off" # on: queue a V2 analysis for each new complaint photo (empty = only when MODEL_MODE=production)

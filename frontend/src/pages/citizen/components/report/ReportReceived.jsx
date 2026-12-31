@@ -1,11 +1,11 @@
 import { Check } from 'lucide-react'
-import { CategoryObject } from '@/components/three/CategoryObject'
+import { CategoryObject } from '@/components/media/CategoryObject'
 import { cn } from '@/utils/cn'
 
 /**
  * Signature moment 4 (of 5): the report has landed. Shown once the AI replay has finished, above the work order.
  *
- * The category's 3D object drops onto the page and settles on a spring, two rings ripple out from where it lands
+ * The category's photo tile drops onto the page and settles on a spring, two rings ripple out from where it lands
  * (green, then saffron) and a check stamps on: 700 ms in all, CSS only (index.css "Report received"), transform
  * and opacity only. With reduced motion everything is simply there.
  *

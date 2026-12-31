@@ -12,4 +12,7 @@ pyyaml>=6.0                 # dataset YAML for scripts/train_yolo.py
 # Vision Intelligence Engine V2 (YOLOE-26 open vocabulary; ultralytics installs these on first use otherwise)
 clip @ git+https://github.com/ultralytics/CLIP.git  # text encoder used by YOLOE set_classes during vision_v2_setup
 ftfy>=6.1
+# Advanced text model and complaint search (TEXT_MODE=advanced, scripts/setup_rag_models.py, docs/NLP_ADVANCED.md)
+onnxruntime>=1.20          # runs BGE-M3, SPLADE, ColBERTv2 and the cross-encoder on the CPU
+onnx>=1.16                 # only to prepare / train them
 xgboost>=2.1               # ML-assisted severity model (scripts/train_severity_model.py); rules work without it

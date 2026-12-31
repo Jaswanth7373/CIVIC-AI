@@ -56,7 +56,7 @@
   --color-sign-900: #073626;
   --color-sign-950: #04231a;
 
-  /* Saffron: the one highlight (selected state, key figure, 3D glints). Never a page background. */
+  /* Saffron: the one highlight (selected state, key figure). Never a page background. */
   --color-marking-50: #fdf4ea;
   --color-marking-100: #fbe5cc;
   --color-marking-200: #f7cb9a;
@@ -152,16 +152,16 @@
 /* Semantic, theme-aware colours. Use these (bg-surface, text-ink-2, border-line ...) rather than ramps. */
 :root {
   color-scheme: light;
-  --c-bg: #f7f4ee;
+  --c-bg: #f6f6f3;
   --c-surface: #ffffff;
-  --c-surface-2: #fbf9f5;
-  --c-sunken: #efebe3;
+  --c-surface-2: #fafaf8;
+  --c-sunken: #eeeeea;
   --c-elevated: #ffffff;
-  --c-line: #e6e0d5;
-  --c-line-strong: #d3cbbe;
+  --c-line: #e4e4de;
+  --c-line-strong: #cfcfc7;
   --c-field: #8c857a; /* input borders: >= 3:1 on every light surface */
-  --c-ink: #14181f;
-  --c-ink-2: #474d57;
+  --c-ink: #0c1015;
+  --c-ink-2: #464b53;
   --c-ink-3: #62676f; /* >= 4.79:1 on every light surface */
   --c-primary: #0f6b4f;
   --c-primary-hover: #0b5940;
@@ -172,14 +172,14 @@
   --c-accent-ink: #a4550e;
   --c-focus: #0f6b4f;
   --c-focus-inner: #ffffff;
-  --c-sidebar: #fbf9f5;
-  --c-sidebar-2: #f1ede5;
+  --c-sidebar: #fafaf8;
+  --c-sidebar-2: #f0f0ec;
   --c-overlay: rgb(20 24 31 / 0.45);
   --c-glass: rgb(255 255 255 / 0.72);
 
   /* Elevation: soft and layered, tinted with ink rather than black. */
   --elev-base: 0 0 #0000;
-  --elev-raised: 0 1px 2px rgb(20 24 31 / 0.04), 0 8px 24px -12px rgb(20 24 31 / 0.14);
+  --elev-raised: 0 1px 2px rgb(12 16 21 / 0.04), 0 10px 30px -14px rgb(12 16 21 / 0.12);
   --elev-floating: 0 2px 6px rgb(20 24 31 / 0.05), 0 18px 40px -16px rgb(20 24 31 / 0.22);
   --elev-overlay: 0 4px 12px rgb(20 24 31 / 0.06), 0 32px 72px -24px rgb(20 24 31 / 0.32);
 
@@ -212,7 +212,7 @@
   --dur-route: var(--dur-base);
   --dur-slower: var(--dur-slow);
 
-  /* Blur for glass panels over 3D only. */
+  /* Blur for glass panels over photographs. */
   --blur-glass: 18px;
 
   /* Layers. */
@@ -235,8 +235,8 @@
 .dark,
 .scheme-night {
   color-scheme: dark;
-  --c-bg: #0e1217;
-  --c-surface: #151a21;
+  --c-bg: #0a0d11;
+  --c-surface: #12161c;
   --c-surface-2: #1a2029;
   --c-sunken: #0a0d11;
   --c-elevated: #1d242e;

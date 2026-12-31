@@ -12,7 +12,6 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { SHELL_MAX_WIDTH, SHELL_ROUTES } from './routes.js'
 
 const HERE = new URL('.', import.meta.url)
@@ -98,20 +97,10 @@ export function prerenderShells() {
         indexAsset.source = html
 
         if (!withShell.length) return
-        const { SCENE_POSTERS } = await import(pathToFileURL(resolve(root, 'src/data/sceneImages.generated.js')).href)
         const paint = compact(read('paint.inline.js'))
 
         for (const route of withShell) {
           const shell = shells[route.path]
-          // The stills this copy shows, in both themes and both shapes (the script picks one on the device).
-          const shots = [...new Set([...shell.html.matchAll(/data-shell-poster="([a-z]+)"/g)].map((m) => m[1]))]
-          const posters = {}
-          for (const key of Object.keys(SCENE_POSTERS)) {
-            if (shots.includes(key.split('-')[0])) {
-              const { avif, webp, src, width, height } = SCENE_POSTERS[key]
-              posters[key] = { avif, webp, src, width, height }
-            }
-          }
           const links = pageCss[route.path]
             .filter((href) => !html.includes(href))
             .map((href) => `<link rel="stylesheet" crossorigin href="${href}">`)
@@ -121,7 +110,7 @@ export function prerenderShells() {
             .replace(
               '<div id="root"></div>',
               `<div id="root"></div><template id="civicai-shell" data-route="${route.path}">${shell.html}</template>` +
-                `<script>${inject(paint, 'posters', posters)}</script>`,
+                `<script>${paint}</script>`,
             )
           if (route.path === '/') indexAsset.source = page
           else this.emitFile({ type: 'asset', fileName: `${route.path.slice(1)}.html`, source: page })

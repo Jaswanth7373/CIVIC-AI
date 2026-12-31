@@ -12,7 +12,7 @@
 import { BarChart3, HardHat, MoreHorizontal, Pencil, Power, PowerOff, SearchX, UserPlus } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { DepartmentBadge } from '@/components/complaints'
+import { CategoryBadge, DepartmentBadge } from '@/components/complaints'
 import {
   Badge,
   Button,
@@ -202,6 +202,7 @@ export default function OfficerManagement() {
           />
           <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <DepartmentBadge department={row.department} size="sm" emptyLabel="No department" />
+            {row.category ? <CategoryBadge category={row.category} size="sm" /> : null}
             {row.zone ? <span className="max-w-48 truncate text-xs text-ink-3" title={row.zone}>{row.zone}</span> : null}
           </div>
         </div>
@@ -384,7 +385,10 @@ export default function OfficerManagement() {
                     {actionsMenu(row)}
                   </div>
                 </div>
-                <DepartmentBadge department={row.department} size="sm" emptyLabel="No department" />
+                <div className="flex flex-wrap gap-1.5">
+                  <DepartmentBadge department={row.department} size="sm" emptyLabel="No department" />
+                  {row.category ? <CategoryBadge category={row.category} size="sm" /> : null}
+                </div>
                 <WorkloadBar active={row.active_workload} capacity={row.max_active_complaints} />
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
                   <span>

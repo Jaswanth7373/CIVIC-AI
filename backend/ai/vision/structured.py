@@ -79,7 +79,7 @@ def build_detections(raw_detections, objects, work_shape, *, regional: bool):
             if box is None:
                 continue
             out.append(_detection(det["label"], det.get("defect"), det["confidence"], box,
-                                  det.get("centrality") or _centrality(box)))
+                                  det.get("centrality") or _centrality(box), det.get("label_confidence")))
     else:
         for obj in objects:
             defect = DEMO_CLASS_DEFECT.get(obj.get("detector_label")) or CATEGORY_DEFAULT_DEFECT.get(obj["label"])
@@ -88,7 +88,7 @@ def build_detections(raw_detections, objects, work_shape, *, regional: bool):
     return out
 
 
-def _detection(category, defect_label, confidence, box, centrality):
+def _detection(category, defect_label, confidence, box, centrality, label_confidence=None):
     defect = DEFECTS.get(defect_label or "")
     area = round(max(0.0, box[2] - box[0]) * max(0.0, box[3] - box[1]), 4)
     return {
@@ -102,6 +102,8 @@ def _detection(category, defect_label, confidence, box, centrality):
         "is_defect": True,
         "emergency": bool(defect and defect.emergency),
         "score": primary_score(confidence, area, centrality, category),
+        # how clearly exactly this defect is seen; ``confidence`` may only say that the category is right
+        "label_confidence": round(float(confidence if label_confidence is None else label_confidence), 4),
     }
 
 
@@ -134,14 +136,16 @@ def secondary_categories(detections, primary):
 
 
 def emergency_assessment(detections, primary, secondary):
+    """An emergency needs evidence of the dangerous defect itself: a broken lamp is electrical too, but no danger to life."""
     secondary_cats = {s["category"] for s in secondary}
     reasons, category = [], None
     for det in detections:
-        if not det["emergency"] or det["confidence"] < EMERGENCY_MIN_CONFIDENCE:
+        sure = det.get("label_confidence", det["confidence"])
+        if not det["emergency"] or sure < EMERGENCY_MIN_CONFIDENCE:
             continue
         if det["category"] == primary or (det["category"] in secondary_cats
-                                          and det["confidence"] >= EMERGENCY_SECONDARY_MIN_CONFIDENCE):
-            reasons.append(f"{det['name']} visible ({det['confidence']:.0%})")
+                                          and sure >= EMERGENCY_SECONDARY_MIN_CONFIDENCE):
+            reasons.append(f"{det['name']} visible ({sure:.0%})")
             category = category or det["category"]
     return bool(reasons), list(dict.fromkeys(reasons)), (safety_message(category) if category else "")
 

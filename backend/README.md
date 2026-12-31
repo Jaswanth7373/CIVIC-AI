@@ -63,7 +63,9 @@ frontend setup and the demo logins are in the [project README](../README.md#demo
 resolution with AI verification, feedback with sentiment analysis, duplicates, SLA and hotspot alerts); the run that
 produced the presentation data took 71 s on MySQL. `--reset` first deletes every `@civicai.local` account and
 everything it owns, so a second run replaces the dataset (new complaint numbers, dates relative to the moment of the
-run); `--seed` and `--anchor` reproduce a dataset exactly. The demo departments carry fictitious contacts
+run); `--seed` and `--anchor` reproduce a dataset exactly. `seed_category_officers` then adds one officer per
+complaint category (each sees and receives only that category), two citizens and 63 complaints for them; it deletes
+nothing and can be run again safely. The demo departments carry fictitious contacts
 (`*@civicai.local`, phone numbers in the unassigned `0000` exchange) - replace them on the Departments page before
 real use.
 
@@ -86,6 +88,8 @@ Never commit `.env`.
 | `SQLITE_NAME` | `civicai.sqlite3` | SQLite file (relative to `backend/` or absolute) |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | `60`, `7` | Token lifetimes |
 | `MODEL_MODE`, `MODEL_PATH` | `demo`, `./ml_models` | AI engine mode (section 4) and model folder |
+| `VISION_MODE` | empty | Photo classifier only: `production` = trained photo model while the rest follows `MODEL_MODE`; empty = follow `MODEL_MODE`. Recommended: `production` |
+| `TEXT_MODE` | empty | `advanced` = TF-IDF + text mining + BGE-M3 + SPLADE + ColBERTv2 for descriptions and the Ask page (about 1 GB of memory, [NLP_ADVANCED.md](../docs/NLP_ADVANCED.md)); empty = follow `MODEL_MODE` |
 | `YOLO_WEIGHTS`, `TEXT_EMBEDDING_MODEL`, `SENTIMENT_MODEL`, `CLIP_MODEL`, `HF_CACHE_DIR`, `AI_DEVICE` | `ml_models/yolo/civicai_yolo26.pt`, `sentence-transformers/all-MiniLM-L6-v2`, `cardiffnlp/twitter-roberta-base-sentiment-latest`, `clip-ViT-B-32`, `ml_models/hf_cache`, `cpu` | Production models |
 | `TEXT_CLASSIFIER_BACKEND`, `TEXT_TRANSFORMER_BASE_MODEL`, `TEXT_TRANSFORMER_DIR` | `auto`, `distilbert/distilbert-base-multilingual-cased`, `ml_models/nlp/text_transformer` | Production text classifier: fine-tuned multilingual DistilBERT when trained (`scripts/finetune_text_transformer.py --deploy`), else the Sentence-Transformer head; TF-IDF is the fallback (docs/AI_ENGINE.md section 5) |
 | `TEXT_REVIEW_CONFIDENCE`, `TEXT_REVIEW_MARGIN` | `0.45`, `0.10` | Below this text confidence / top-two margin a classification is returned as `needs_human_review` |
@@ -150,11 +154,15 @@ venv/Scripts/python.exe -m pip install -r requirements-ml.txt    # PyTorch, tran
 venv/Scripts/python.exe manage.py warmup_ai --strict              # download / load the models and print their status
 ```
 
+`VISION_MODE=production` switches only the photo classifier to its trained model; everything else follows
+`MODEL_MODE`. Use it whenever real photos are uploaded: the demo photo heuristics are right on about a quarter of them
+([measurements](../docs/VISION_REAL_WORLD.md)).
+
 | Component | Demo mode | Production mode |
 |---|---|---|
-| Text classification | TF-IDF + logistic regression / neural network ensemble | all-MiniLM-L6-v2 sentence embeddings + logistic regression |
+| Text classification | TF-IDF + logistic regression / neural network / text mining ensemble; `TEXT_MODE=advanced` adds BGE-M3, SPLADE and ColBERTv2 | fine-tuned DistilBERT when trained, else all-MiniLM-L6-v2 sentence embeddings + logistic regression |
 | Sentiment | lexicon with negation / intensifiers | cardiffnlp twitter-roberta-base-sentiment-latest |
-| Image classification | OpenCV colour / texture / shape heuristics | YOLO26 detector if `ml_models/yolo/civicai_yolo26.pt` exists, else CLIP ViT-B/32 zero-shot |
+| Image classification | OpenCV colour / texture / shape heuristics | YOLO26 detector if `ml_models/yolo/civicai_yolo26.pt` exists, else CLIP ViT-B/32 + adapter trained on 748 real photos |
 | Duplicates | pHash / dHash / aHash + TF-IDF text similarity + GPS distance | + sentence embeddings and CLIP image embeddings |
 | Verification | SSIM, histogram and region change, ORB alignment, issue re-detection | + CLIP scene similarity |
 
@@ -166,10 +174,11 @@ The production models take about 1.6 GB on disk (`ml_models/hf_cache`); on the d
 the project, apart from 134 real street photos for vision; [docs/TESTING.md](../docs/TESTING.md#evaluation-scripts)
 has the full tables.
 
-* Text classifier: trained on `ai/nlp/data/complaint_corpus.csv` - 864 *synthetic*, template-generated complaints
-  (`ai/nlp/data/build_corpus.py`). The honest number is the accuracy on 90 *hand-written* challenge complaints
-  never used for training: **92.2 %** (demo) and **92.2 %** (production). The in-distribution template hold-out
-  (100 % / 98.8 %) only shows that the model learned the templates. `scripts/train_text_classifier.py` writes both to
+* Text classifier: trained on 2,282 labelled complaints in `ai/nlp/data/` (1,944 from templates, 338 naturally worded).
+  The honest number is the accuracy on 90 challenge complaints in English / romanised text and 108 in Indian scripts,
+  never used for training: **92.2 % / 76.9 %** (demo) and **97.8 % / 99.1 %** (`TEXT_MODE=advanced`). None of these
+  texts was written by a real citizen ([limits](../docs/NLP_ADVANCED.md#how-far-to-trust-these-numbers)). The template
+  hold-out only shows that the model learned the templates. `scripts/train_text_classifier.py` writes both to
   `ml_models/nlp/report_<mode>.json`, and `/api/ai/model-info/` shows them.
 * Vision: on the 90 generated sample photos (`scripts/evaluate_vision.py`, no file-name hints) the demo heuristics
   reach 98.9 % - the photos are drawn by `scripts/generate_sample_images.py`, so this measures the pipeline, not real
@@ -185,7 +194,8 @@ presented as a model. To add one: install `requirements-ml.txt` (ultralytics bri
 OpenCV wheel in the environment), convert a labelled public dataset (RDD2022 road damage, Roboflow pothole sets, TACO
 litter - see the notes in `scripts/train_yolo.py`) to `ai/vision/dataset.yaml`, run
 `scripts/train_yolo.py --data ai/vision/dataset.yaml --epochs 100`, and re-run `scripts/evaluate_vision.py` with
-`MODEL_MODE=production`. Until then production vision is CLIP zero-shot, and the model registry
+`MODEL_MODE=production`. Until then production vision is CLIP with the trained adapter
+([docs/VISION_REAL_WORLD.md](../docs/VISION_REAL_WORLD.md)), and the model registry
 (`/api/ai/model-info/`, Admin > AI analytics) reports YOLO as "not installed".
 
 [docs/AI_ENGINE.md](../docs/AI_ENGINE.md) explains every component of the engine.

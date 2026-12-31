@@ -2,7 +2,7 @@
  * Marker images for the GPU-drawn complaint layers, made on demand with a canvas.
  *
  * Symbol layers name an image (`icon-image`) instead of embedding it; when the map meets a name it does not have
- * it fires `styleimagemissing`, and `handleMissingImage` draws that image once and adds it. Names carry the look:
+ * it asks its missing-image resolver, `handleMissingImage`, which draws that image once and adds it. Names carry the look:
  *   pin|<#rrggbb>|<critical 0/1>|<selected 0/1>|<closed 0/1>   category-coloured map pin
  *   cluster|<label>|<level index -1..3>                       count badge ringed in the highest priority
  * so thousands of pins share a handful of images and the images survive a change of map version (the map asks
@@ -151,9 +151,9 @@ export function drawImage(id) {
   return null
 }
 
-/** `styleimagemissing` handler: adds our images at 2x resolution. */
-export function handleMissingImage(map, event) {
-  if (map.hasImage(event.id)) return
-  const image = drawImage(event.id)
-  if (image) map.addImage(event.id, image, { pixelRatio: RATIO })
+/** Missing-image resolver of the map: adds our images at 2x resolution (other names stay missing). */
+export function handleMissingImage(map, id) {
+  if (map.hasImage(id)) return
+  const image = drawImage(id)
+  if (image) map.addImage(id, image, { pixelRatio: RATIO })
 }

@@ -1,6 +1,6 @@
 """Train and evaluate the CivicAI complaint text classifier (and evaluate the other NLP components).
 
-The demo model is a soft vote of TF-IDF logistic regression and a TF-IDF (LSA) neural network; the report
+The demo model is a soft vote of TF-IDF logistic regression, a TF-IDF (LSA) neural network and text mining; the report
 also scores each voter alone on the challenge set (``challenge.components``).
 
 Usage (from ``backend/``)::
@@ -11,7 +11,7 @@ Usage (from ``backend/``)::
 Steps
     1. Stratified 80/20 split of the training corpora - ``ai/nlp/data/complaint_corpus.csv`` (English,
        Hinglish, romanised Telugu) + ``multilingual_corpus.csv`` (native-script Hindi, Marathi, Telugu,
-       Tamil, Kannada), stratified by class and language (``random_state=42``): fit on 80%, report
+       Tamil, Kannada) + ``natural_corpus.csv`` (everyday wording), stratified by class and language (``random_state=42``): fit on 80%, report
        accuracy, macro-F1, per-class and per-language scores and the confusion matrix on the held-out 20%.
     2. Train on the *full* corpus and save the cached model used at runtime
        (``ml_models/nlp/text_clf_demo.joblib`` / ``text_clf_st.joblib``).
@@ -268,7 +268,7 @@ def main():
     if hasattr(model, "component_proba"):   # demo ensemble: score each voter on its own
         voters = model.component_proba([classifier.features(p) for p in challenge_preps])
         challenge["components"] = {}
-        for name, proba in zip(("logistic_regression", "neural_network"), voters):
+        for name, proba in zip(classifier.VOTERS, voters):
             voter = metrics(y_challenge, [model_classes[i] for i in proba.argmax(axis=1)], classes)
             challenge["components"][name] = {"accuracy": voter["accuracy"], "macro_f1": voter["macro_f1"]}
             print(f"{name.replace('_', ' ')} alone: accuracy {voter['accuracy']:.4f}, macro-F1 {voter['macro_f1']:.4f}")
@@ -280,7 +280,7 @@ def main():
         ml_true = [r["label"] for r in load_multilingual_challenge()]
         voters = model.component_proba([classifier.features(p) for p in ml_preps])
         multilingual["components"] = {}
-        for name, proba in zip(("logistic_regression", "neural_network"), voters):
+        for name, proba in zip(classifier.VOTERS, voters):
             voter = metrics(ml_true, [model_classes[i] for i in proba.argmax(axis=1)], classes)
             multilingual["components"][name] = {"accuracy": voter["accuracy"], "macro_f1": voter["macro_f1"]}
 

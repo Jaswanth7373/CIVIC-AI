@@ -20,6 +20,8 @@ import { useMapContext } from '../mapContext'
 import { readRecent, rememberRecent, suggestionOptions } from './helpers'
 
 const MIN_QUERY = 2
+/** From this zoom on, results near the middle of the map come first. */
+const NEARBY_ZOOM = 8
 
 const ICONS = { complaint: Hash, area: Shapes, landmark: Landmark, place: MapPin, recent: Clock3 }
 const GROUP_LABEL = { complaint: 'Complaints', area: 'Wards and zones', landmark: 'Landmarks', place: 'Places' }
@@ -38,7 +40,8 @@ export function SearchBox({ onPick, placeholder = 'Search places, wards or compl
   useEffect(() => {
     if (term.length < MIN_QUERY) return undefined
     const controller = new AbortController()
-    const centre = map?.getCenter()
+    // Zoomed out to the country, the middle of the map says nothing about where the person is searching.
+    const centre = map && map.getZoom() >= NEARBY_ZOOM ? map.getCenter() : null
     setResult((current) => ({ ...current, term, status: 'loading' }))
     mapService
       .suggest(term, centre ? { lat: centre.lat, lng: centre.lng } : null, { signal: controller.signal })

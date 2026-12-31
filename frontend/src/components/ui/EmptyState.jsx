@@ -1,23 +1,23 @@
 import { isValidElement } from 'react'
 import { Inbox } from 'lucide-react'
 import { Illustration } from '@/components/illustrations'
-import { CategoryObject } from '@/components/three/CategoryObject'
+import { CategoryObject } from '@/components/media/CategoryObject'
 import { cn } from '@/utils/cn'
 import { renderIcon } from '@/utils/icons'
 
 /**
  * Empty state that invites the next action ("No complaints yet" + "Report an issue").
  *
- * Art: by default a small 3D object from the street (a render of its procedural model, components/three
- * CategoryObject) floating gently - `object` picks which ('other' - a traffic cone - unless the context has a
- * better one: 'pothole', 'garbage', 'streetlight' ...). `illustration` still takes an older scene by name
+ * Art: by default a small photo tile of a street problem (a real photograph, components/media
+ * CategoryObject) floating gently - `object` picks which ('other' - a street of autos - unless the context has a
+ * better one: 'pothole', 'garbage', 'streetlight' ...). `illustration` takes a street-photo scene by name
  * ('search', 'roadworks', ...), any element, or `false` for the plain round icon chip. The art is decorative;
  * the title and description carry the message. A faint green glow sits behind the art (the panel's ::before).
  * Copy rule: say what is missing and what to do next - never invent figures to fill the space.
  *
  * @param {object} props
  * @param {import('react').ComponentType} [props.icon=Inbox] pictogram (in the chip, or on an older scene)
- * @param {string} [props.object='other'] which 3D object to show (CategoryObject kind)
+ * @param {string} [props.object='other'] which photo tile to show (CategoryObject kind)
  * @param {string|import('react').ReactElement|false} [props.illustration] scene name, element, or false for the chip
  * @param {import('react').ReactNode} props.title
  * @param {import('react').ReactNode} [props.description]

@@ -1,44 +1,25 @@
 /**
- * Interface language (English / हिन्दी / తెలుగు): `t('English text', {vars})`, persisted per device, mirrored in
- * `<html lang>` so screen readers and text-to-speech pronounce it correctly. See i18n/messages.js.
+ * Interface text: `t('English text', {vars})` (i18n/messages.js). The interface is English only; the provider
+ * keeps the `t` / `speechLang` contract for the screens that use it, and forgets a language chosen with the
+ * old picker so nobody is left on a removed translation.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { I18nContext } from '@/context/contexts'
-import { LANGUAGES, translate } from '@/i18n/messages'
+import { translate } from '@/i18n/messages'
 
-const STORAGE_KEY = 'civicai:language'
-
-function initialLanguage() {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY)
-    if (LANGUAGES.some((item) => item.code === saved)) return saved
-  } catch {
-    // storage unavailable
-  }
-  const browser = String(navigator.language || 'en').slice(0, 2)
-  return LANGUAGES.some((item) => item.code === browser) ? browser : 'en'
-}
+const OLD_STORAGE_KEY = 'civicai:language'
 
 export function I18nProvider({ children }) {
-  const [language, setLanguageState] = useState(initialLanguage)
-
   useEffect(() => {
-    document.documentElement.lang = language
-  }, [language])
-
-  const setLanguage = useCallback((code) => {
-    if (!LANGUAGES.some((item) => item.code === code)) return
-    setLanguageState(code)
+    document.documentElement.lang = 'en'
     try {
-      window.localStorage.setItem(STORAGE_KEY, code)
+      window.localStorage.removeItem(OLD_STORAGE_KEY)
     } catch {
-      // storage unavailable: the choice lasts for this visit
+      // storage unavailable
     }
   }, [])
 
-  const t = useCallback((text, vars) => translate(language, text, vars), [language])
-  const speechLang = LANGUAGES.find((item) => item.code === language)?.speech ?? 'en-IN'
-  const value = useMemo(() => ({ language, setLanguage, t, speechLang, languages: LANGUAGES }), [language, setLanguage, t, speechLang])
+  const value = useMemo(() => ({ language: 'en', t: translate, speechLang: 'en-IN' }), [])
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 

@@ -213,10 +213,6 @@ def main():
                       f"- Requirements: {e['notes']}", "- Search queries:"]
             lines += [f"  - `{q}`" for q in e["queries"]]
             lines.append("")
-    lines += [""] + ['## Video', '', '| Video | Used for | Author | Licence | Source | Changes | Accessed |', '|---|---|---|---|---|---|---|', '| Motijhil Road - Lalbagh - Murshidabad 2017-03-28 5846.webm (Murshidabad, West Bengal) | Landing manifesto background (`frontend/public/video/street-loop.*`) | Biswarup Ganguly | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Motijhil_Road_-_Lalbagh_-_Murshidabad_2017-03-28_5846.webm) | Seconds 4-17 only, slowed to 0.83x, scaled to 1280x720, colour graded, end cross-faded into the start, sound removed | 2026-12-22 |', '']
-    lines += ["## 3D assets", "",
-              "The 3D street scenes are modelled procedurally in code (`frontend/src/components/three`). They use no",
-              "downloaded models or textures, so there is nothing to credit.", ""]
     (REPO / "docs" / "IMAGE_CREDITS.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"{len(photos)} photos, {len(selection['samples'])} samples, "
           f"{len(selection.get('placeholders', []))} placeholders, {len(credits)} credits")

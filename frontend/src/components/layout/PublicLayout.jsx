@@ -10,7 +10,6 @@ import { SPRING } from '@/components/motion/tokens'
 import { Button, IconButton, Logo, PageLoader, ThemeToggle } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
-import { LanguageSwitcher } from './LanguageSwitcher'
 import { PUBLIC_NAV_LINKS } from './publicNav'
 import { RouteAnnouncer } from './RouteAnnouncer'
 import { RouteViewTransitionGate } from './RouteViewTransitionGate'
@@ -49,9 +48,9 @@ function scrollToTop(event) {
 }
 
 /**
- * The site's closing scene, on every public page and in both themes: a night band (dusk gradient, film grain)
- * with a one-line sign-off, the link columns, the line on who makes the final call, a back-to-top link, the giant
- * CivicAI wordmark (decorative, cropped by the band's foot) and the small print.
+ * The site footer, on every public page and in both themes (the Linen design's light footer): the logo and the
+ * one-line description, the link columns (the Account column follows the sign-in), the line on who makes the
+ * final call with a back-to-top link, then the small print and the photo credits.
  */
 function SiteFooter() {
   const { isAuthenticated, homePath, role } = useAuth()
@@ -60,16 +59,16 @@ function SiteFooter() {
     {
       title: 'Platform',
       links: [
-        { label: 'How it works', to: '/how-it-works' },
         { label: 'Report an issue', to: '/citizen/report' },
+        { label: 'How it works', to: '/how-it-works' },
+        { label: 'Try the AI', to: '/#try-ai' },
       ],
     },
     {
-      title: 'Organisation',
+      title: 'About',
       links: [
-        { label: 'About', to: '/about' },
+        { label: 'About CivicAI', to: '/about' },
         { label: 'Contact', to: '/contact' },
-        { label: 'Photo credits', to: '/about#credits' },
       ],
     },
     {
@@ -82,37 +81,35 @@ function SiteFooter() {
           ]
         : [
             { label: 'Log in', to: '/login' },
-            { label: 'Create an account', to: '/register' },
+            { label: 'Create account', to: '/register' },
           ],
     },
   ]
 
   return (
     // Out of the layout while <main> (its `peer/page` sibling) holds a page loader: see PublicLayout's notes.
-    <footer className="pub-footer scheme-night grain no-print overflow-clip border-t border-line bg-[image:var(--grad-dusk)] peer-has-[[data-page-loader]]/page:hidden">
-      <div className={cn('relative mx-auto max-w-7xl pt-16 sm:pt-20 lg:pt-24', SITE_GUTTER)}>
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)] lg:gap-16">
-          <div className="max-w-md">
+    <footer className="no-print border-t border-line bg-surface peer-has-[[data-page-loader]]/page:hidden">
+      <div className={cn('mx-auto max-w-7xl pt-14 sm:pt-16', SITE_GUTTER)}>
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)] lg:gap-16">
+          <div className="max-w-sm">
             <Logo />
-            <p className="mt-6 font-display text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
-              Your street, reported, routed and fixed.
-            </p>
-            <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
-              Report civic issues with a photo, a description and your location. CivicAI classifies, prioritizes and
-              routes every complaint to the right department.
-            </p>
+            <p className="mt-5 text-[15px] leading-relaxed text-ink-2">AI-powered civic issue management for Indian cities.</p>
+            <span aria-hidden className="mt-6 flex h-1 w-20 overflow-hidden rounded-full">
+              <span className="w-1/2 bg-accent" />
+              <span className="w-1/2 bg-primary" />
+            </span>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
             {columns.map((column) => (
               <nav key={column.title} aria-label={column.title}>
-                <h2 className="eyebrow">{column.title}</h2>
+                <h2 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink">{column.title}</h2>
                 {/* Touch screens: every link is a full 44px row (the rows touch, so the list keeps its rhythm). */}
                 <ul className="mt-4 space-y-2.5 pointer-coarse:mt-2 pointer-coarse:space-y-0">
                   {column.links.map((link) => (
                     <li key={link.to}>
                       <Link
                         to={link.to}
-                        className="pub-draw-host inline-flex items-center rounded-sm text-[15px] text-ink-2 transition-colors duration-150 hover:text-ink focus-visible:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                        className="pub-draw-host inline-flex items-center rounded-sm text-[15px] text-ink-2 transition-colors duration-150 hover:text-primary focus-visible:text-primary pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       >
                         <span className="link-draw">{link.label}</span>
                       </Link>
@@ -124,7 +121,7 @@ function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-16 flex items-center justify-between gap-4 border-t border-line pt-5 sm:mt-20">
+        <div className="mt-14 flex items-center justify-between gap-4 border-t border-line pt-5">
           <p className="max-w-xl text-sm text-ink-2">AI results support decisions; officers and administrators make the final call.</p>
           <a
             href="#main-content"
@@ -140,16 +137,12 @@ function SiteFooter() {
             </span>
           </a>
         </div>
-      </div>
 
-      {/* The closing wordmark: decorative (the logo already names the site). */}
-      <p aria-hidden="true" className="pub-footer-mark">
-        CivicAI
-      </p>
-
-      <div className="relative border-t border-line">
-        <div className={cn('mx-auto flex max-w-7xl flex-col gap-1 py-5 text-xs text-ink-3 sm:flex-row sm:items-center sm:justify-between', SITE_GUTTER)}>
+        <div className="mt-5 flex flex-col gap-2 border-t border-line py-5 text-sm text-ink-3 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} CivicAI. Built as a B.Tech final-year project.</p>
+          <Link to="/about#credits" className="rounded-sm hover:text-primary focus-visible:text-primary pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+            Photo credits
+          </Link>
         </div>
       </div>
     </footer>
@@ -160,7 +153,7 @@ function SiteFooter() {
  * Shell for the public pages (landing, features, about, contact, login, register): top navigation with the
  * logo, section links, theme picker, "Log in" and the "Report an issue" call to action; a drawer menu below
  * lg (where the section links would have to wrap next to the buttons); and a footer with real internal
- * links, closed by a night-band footer with the giant wordmark. Marketing pages use a generous 16px base size. "Report an issue" is the one filled primary (civic green).
+ * links, closed by a light footer (logo, link columns, photo credits). Marketing pages use a generous 16px base size. "Report an issue" is the one filled primary (civic green).
  *
  * Header contract (the landing hero depends on it):
  * - Height: `--public-header-h` (index.css, 4rem).
@@ -175,7 +168,7 @@ function SiteFooter() {
  * Motion: wheel scrolling is smoothed with Lenis (SmoothScroll: mouse/trackpad only, off with reduced motion);
  * the saffron underline slides between section links (it follows the link just clicked, even while
  * that page loads) and the labels draw a link-draw underline on hover / focus; the menu (below lg) is a full-height
- * night panel whose large numbered links rise one after another, with the calls to action and the language below. Page changes
+ * night panel whose large numbered links rise one after another, with the calls to action below. Page changes
  * cross-fade with the View Transitions API where available while the header stays put (routeViewTransition.js);
  * otherwise, or when the next page is not ready at once, RouteTransition gives the page a short entrance and a
  * lane-line loading bar. After each page change RouteAnnouncer moves focus to the new page's heading and
@@ -252,7 +245,6 @@ export function PublicLayout() {
             </nav>
           </LayoutGroup>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <LanguageSwitcher className="hidden md:inline-flex" />
             <ThemeToggle />
             {isAuthenticated ? (
               <Button variant="ghost" to={homePath} leftIcon={LayoutDashboard} className="hidden sm:inline-flex">
@@ -340,10 +332,6 @@ export function PublicLayout() {
                   </Button>
                 </>
               )}
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-5">
-                <p className="eyebrow">Language</p>
-                <LanguageSwitcher />
-              </div>
             </div>
           </Drawer>
         </Suspense>

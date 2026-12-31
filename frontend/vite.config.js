@@ -57,13 +57,11 @@ function serviceWorkerVersion() {
 /**
  * Vendor chunks by package. Only the listed packages go into each chunk; their shared dependencies (React's core,
  * react/jsx-runtime, commonjs helpers) stay where Rollup puts them. The object form of `manualChunks` pulled those
- * shared modules into whichever group listed them first - React ended up inside the `three` chunk, so every page
- * downloaded three.js at start-up. With this function the `three` chunk is reached only through the lazy 3D scenes.
+ * shared modules into whichever group listed them first, so a lazy vendor could end up in every page's start-up.
  *
- * `use-sync-external-store` is shared by @react-three/fiber (through zustand) and recharts (through react-redux).
- * Left unlisted, Rollup placed it in `charts`, so the `three` chunk imported `charts` and every 3D page (login, the
- * landing, the dashboard) downloaded recharts too. It gets a tiny group of its own: both lazy chunks import it, and
- * neither drags the other in (the eager `react` group would put it in every page's first download for nothing). *
+ * `use-sync-external-store` (recharts, through react-redux) gets a tiny group of its own, so the eager `react` group
+ * does not put it in every page's first download for nothing.
+ *
  * date-fns has no group either: a group is one eager chunk, so the report form's date parser would be part of every
  * page's start-up; left to Rollup, each function goes with the code that uses it.
  *
@@ -77,7 +75,8 @@ const VENDOR_CHUNKS = [
   ['vendor', ['axios/', 'clsx/', 'tailwind-merge/']],
   ['charts', ['recharts/']],
   ['maps', ['maplibre-gl/']],
-  ['three', ['three/', '@react-three/']],
+  // Only the 3D city view (components/maps/scene) imports it, on demand.
+  ['three', ['three/']],
 ]
 
 function manualChunks(id) {

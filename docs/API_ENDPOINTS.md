@@ -84,7 +84,7 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | GET | /api/officers/ | O/AD | OfficerOut list with live `active_workload`, `resolved_count`, `avg_resolution_hours`, `avg_rating`; filters `department`, `is_available`, `is_active`, `zone`, `search`; `ordering`. |
-| POST | /api/officers/ | AD | Create `User(role=officer)` + OfficerProfile in one transaction. |
+| POST | /api/officers/ | AD | Create `User(role=officer)` + OfficerProfile in one transaction. Optional `category` (id): the officer handles only this category of the department; `null` = every category. |
 | GET | /api/officers/{id}/ | O/AD | One officer (`id` = user id). |
 | PUT | /api/officers/{id}/ | AD | Update the officer account and profile (password optional). |
 | PATCH | /api/officers/{id}/ | AD | Partial update. |
@@ -168,6 +168,7 @@ citizen, `POST /api/complaints/` only), plus the global `anon` 120/min and `user
 | POST | /api/ai/duplicates/ | A | `{complaint_id}` → re-run detection, `[DuplicateLink]`; or multipart `{description, latitude, longitude, image?}` → similar complaints nearby. Throttle `ai`. |
 | POST | /api/ai/verify-resolution/ | O/AD | Multipart `{before_image, after_image, category?}` → verification engine output (nothing stored); or `{complaint_id}` → stored Verification. Throttle `ai`. |
 | POST | /api/ai/sentiment/ | AD | `{text, rating?}` → sentiment engine output (model playground). Throttle `ai`. |
+| POST | /api/ai/assistant/ | O/AD | `{question}` (3-500 characters) → `{answer, intent, evidence (enough / partial / none), citations [{id, reference, category, area, status, text, relevance, found_by}], figures [{label, count}], links, groups, steps, search_methods, complaints_searched, search_complete, processing_time_ms}`. Officers only get answers from their department's complaints. See [NLP_ADVANCED.md](NLP_ADVANCED.md). Throttle `ai`. |
 | GET | /api/ai/model-info/ | A | `get_model_info()` with the live AI configuration (models, component parameters, registry, mode, disclaimer) + `{config}`. |
 | POST | /api/ai/demo/ | P | Public landing-page demo: multipart `{image?, description?}` (at least one; description ≤ 1000 characters) → `{vision, text, fusion, category, severity_hint {level, score, reason}, is_demo, mode, disclaimer, processing_time_ms}`; no database writes, credentials ignored. Throttle `ai_public`. |
 | GET | /api/ai/config/ | O/AD | AIConfiguration (priority weights, thresholds, fusion, duplicate, hotspot, verification and automation settings) + `updated_by`, `updated_at`. |

@@ -7,6 +7,7 @@
 ``POST /ai/duplicates/``        A      re-run detection for a stored complaint, or "similar issues nearby"
 ``POST /ai/verify-resolution/`` O/AD   compare two uploaded photos, or verify a stored complaint
 ``POST /ai/sentiment/``         AD     sentiment analysis playground
+``POST /ai/assistant/``         O/AD   ask a question about the complaints the user may see (search + graph + agent)
 ``GET  /ai/model-info/``        A      model registry / status + the current AI configuration
 ``POST /ai/demo/``              P      public landing-page demo (vision + NLP + fusion + severity hint)
 ==============================  =====  ==========================================================
@@ -43,6 +44,7 @@ from .permissions import can_act_as_officer, scope_complaints
 from .serializers import (
     PRIORITY_WEIGHT_KEYS,
     AIConfigSnapshotSerializer,
+    AssistantRequestSerializer,
     AnalyzeRequestSerializer,
     CategoryMiniSerializer,
     ClassifyRequestSerializer,
@@ -59,6 +61,7 @@ from .serializers import (
     optimize_complaint_mini_queryset,
     serialize_engine_payload,
 )
+from .services import assistant as assistant_service
 from .services import duplicates as duplicate_service
 from .services import pipeline as pipeline_service
 from .services import priority as priority_service
@@ -440,6 +443,21 @@ class SentimentView(AIEndpoint):
             from ai.nlp import sentiment as sentiment_engine
 
             result = sentiment_engine.analyze_sentiment(data["text"], data.get("rating"))
+        return Response(serialize_engine_payload(result))
+
+
+class AssistantView(AIEndpoint):
+    """``POST /api/ai/assistant/`` - ``{question}`` -> answer with complaint numbers, figures and the agent's steps.
+
+    Officers only get answers from the complaints they can already open (their department), admins from all.
+    """
+
+    permission_classes = (IsOfficerOrAdmin,)
+
+    def post(self, request):
+        data = self.validated(AssistantRequestSerializer)
+        with unavailable_guard("Complaint assistant"):
+            result = assistant_service.ask(request.user, data["question"])
         return Response(serialize_engine_payload(result))
 
 

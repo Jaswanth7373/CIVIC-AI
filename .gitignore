@@ -30,6 +30,10 @@ backend/ml_models/**/*.bin
 backend/ml_models/nlp/checkpoints/
 backend/ml_models/nlp/text_transformer/
 backend/ml_models/hf_cache/
+# Search models: only the small trained layers are kept (complaint_vectors.npz is derived from citizens' complaints)
+backend/ml_models/rag/*
+!backend/ml_models/rag/adapters.npz
+!backend/ml_models/rag/corpus_vectors.npz
 backend/ml_models/yolo/runs/
 backend/ml_models/datasets/
 

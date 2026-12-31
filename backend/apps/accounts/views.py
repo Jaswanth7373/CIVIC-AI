@@ -266,7 +266,8 @@ class UserViewSet(AnnotatedWriteMixin, viewsets.ModelViewSet):
     lookup_value_regex = ID_PATTERN
 
     def get_queryset(self):
-        return annotate_user_counts(User.objects.select_related("citizen_profile", "officer_profile__department"))
+        return annotate_user_counts(User.objects.select_related("citizen_profile", "officer_profile__department",
+                                                                 "officer_profile__category"))
 
     def get_serializer_class(self):
         if self.action == "create":

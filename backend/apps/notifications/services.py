@@ -123,13 +123,18 @@ def notify_admins(**kwargs):
 
 
 def notify_department_officers(department, **kwargs):
-    """``notify()`` every active officer of ``department`` (instance or id). Returns the number created."""
+    """``notify()`` every active officer of ``department`` (instance or id). For a notice about a ``complaint``,
+    officers who handle only another category are left out. Returns the number created."""
     department_id = getattr(department, "pk", department)
     if not department_id:
         return 0
     officers = get_user_model().objects.filter(
         is_active=True, role="officer", officer_profile__department_id=department_id
     ).order_by("pk")
+    complaint = kwargs.get("complaint")
+    if complaint is not None:
+        officers = officers.filter(Q(officer_profile__category__isnull=True)
+                                   | Q(officer_profile__category_id=complaint.category_id))
     return notify_many(officers, **kwargs)
 
 

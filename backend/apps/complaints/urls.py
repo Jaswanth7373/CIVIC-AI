@@ -16,6 +16,7 @@ from apps.core.converters import IdConverter
 
 from .ai_views import (
     AnalyzeView,
+    AssistantView,
     ClassifyView,
     DuplicatesView,
     ModelInfoView,
@@ -40,6 +41,7 @@ urlpatterns = [
     path("ai/duplicates/", DuplicatesView.as_view(), name="ai-duplicates"),
     path("ai/verify-resolution/", VerifyResolutionView.as_view(), name="ai-verify-resolution"),
     path("ai/sentiment/", SentimentView.as_view(), name="ai-sentiment"),
+    path("ai/assistant/", AssistantView.as_view(), name="ai-assistant"),
     path("ai/model-info/", ModelInfoView.as_view(), name="ai-model-info"),
     path("ai/demo/", PublicDemoView.as_view(), name="ai-demo"),
     path("complaints/<id:pk>/support/", ComplaintSupportView.as_view(), name="complaint-support"),

@@ -339,6 +339,62 @@
     "width": 3000,
     "via": "Wikimedia Commons"
    }
+  },
+  {
+   "id": "chennai-aerial",
+   "use": "Administrator dashboard: the city picture",
+   "ratio": "16:9",
+   "focus": [
+    0.5,
+    0.55
+   ],
+   "widths": [
+    960,
+    1440,
+    1920
+   ],
+   "alt": "Chennai from the air: Island Grounds, the Cooum estuary and the Marina, with the city beyond",
+   "place": "Chennai, Tamil Nadu",
+   "source": {
+    "type": "commons",
+    "title": "Aerial SE Island Grounds Chennai Jul25 R16 07915.jpg",
+    "author": "Timothy A. Gonsalves",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Aerial_SE_Island_Grounds_Chennai_Jul25_R16_07915.jpg",
+    "accessed": "2026-12-23",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Aerial_SE_Island_Grounds_Chennai_Jul25_R16_07915.jpg",
+    "width": 3534,
+    "via": "Wikimedia Commons"
+   }
+  },
+  {
+   "id": "periamet-aerial",
+   "use": "Officer dashboard: the route card",
+   "ratio": "16:9",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "widths": [
+    760,
+    1280,
+    1920
+   ],
+   "alt": "Periamet, Chennai, from the air: dense streets of houses around Periamet Masjid",
+   "place": "Periamet, Chennai, Tamil Nadu",
+   "source": {
+    "type": "commons",
+    "title": "Periamet Masjid and Chennai city aerial view.jpg",
+    "author": "Saiphani02",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Periamet_Masjid_and_Chennai_city_aerial_view.jpg",
+    "accessed": "2026-12-23",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/4/46/Periamet_Masjid_and_Chennai_city_aerial_view.jpg",
+    "width": 4000,
+    "via": "Wikimedia Commons"
+   }
   }
  ],
  "samples": [

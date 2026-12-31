@@ -17,6 +17,7 @@ const PAGE_KEYWORDS = {
   feedback: 'rating review stars',
   notifications: 'alerts updates inbox messages',
   profile: 'account me password photo personal details',
+  ask: 'question answer assistant search similar statistics',
   duplicates: 'merge same repeated similar',
   hotspots: 'map heat clusters areas',
   users: 'citizens accounts people',

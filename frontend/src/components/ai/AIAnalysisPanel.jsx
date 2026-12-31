@@ -7,7 +7,8 @@
  *   severity_reason, severity_factors, detected_objects, bounding_boxes, keywords, impacts,
  *   probabilities: {image, text, fused}, modality_weights, location_risk, explanation, needs_review,
  *   model_mode, is_demo, model_version, processing_time_ms, created_at, analysis_report}` | null
- *   (analysis_report: review reasons, photo quality, other issues, safety, image checks; see
+ *   (analysis_report: review reasons, photo quality, other issues, safety, image checks, `grounding` = what Grounding
+ *   DINO found of the things the description names; see
  *   backend/apps/complaints/services/analysis_report.py)
  * - imageUrl: the complaint photo; with it the detections are drawn on the image (ImageWithBoxes)
  * - categories: optional CategoryMini list, to name the image / text classes by their category names
@@ -27,7 +28,7 @@
  * severity factors in a short cascade - each bar with a lit tip on its growing edge. Reduced motion: the
  * final values at once.
  */
-import { Brain, Camera, MapPinned, ScanSearch, ShieldAlert, Sparkles, TriangleAlert } from 'lucide-react'
+import { Brain, Camera, Check, MapPinned, Minus, ScanSearch, ScanText, ShieldAlert, Sparkles, TriangleAlert } from 'lucide-react'
 import { useRef } from 'react'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
 import { useInViewOnce } from '@/components/motion/hooks'
@@ -39,7 +40,7 @@ import { cn } from '@/utils/cn'
 import { getLevelMeta } from '@/utils/constants'
 import { formatDateTime, formatNumber, formatPercent } from '@/utils/format'
 import { AIModeBadge } from './AIModeBadge'
-import { categoryFromSlug, humanize, modalityAgreement, toRatio } from './aiUtils'
+import { categoryFromSlug, humanize, modalityAgreement, photoObjects, toRatio } from './aiUtils'
 import { ConfidenceBar } from './ConfidenceBar'
 import { ImageWithBoxes } from './ImageWithBoxes'
 import '@/styles/app.css'
@@ -305,6 +306,26 @@ function PhotoCheck({ photo, categories }) {
   )
 }
 
+/** Which things named in the description Grounding DINO found in the photo (`analysis_report.grounding`). */
+function DescribedInPhoto({ mentioned }) {
+  return (
+    <div>
+      <ul className="flex flex-wrap gap-1.5">
+        {mentioned.map((item) => (
+          <li key={item.phrase} className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-inset ring-line">
+            {item.found ? <Check aria-hidden className="size-3.5 text-guide-500" /> : <Minus aria-hidden className="size-3.5 text-ink-3" />}
+            {humanize(item.phrase)}
+            <span className="text-ink-3">{item.found ? 'found in the photo' : 'not confirmed in the photo'}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-ink-3">
+        A hint only: small or hidden things are missed, and this check does not change the category.
+      </p>
+    </div>
+  )
+}
+
 export function AIAnalysisPanel({ prediction, imageUrl, categories, compact = false, className }) {
   if (!prediction) {
     return (
@@ -327,6 +348,7 @@ export function AIAnalysisPanel({ prediction, imageUrl, categories, compact = fa
   const reviewReasons = Array.isArray(report.review_reasons) ? report.review_reasons : []
   const photo = report.photo ?? null
   const safety = photo?.safety
+  const mentioned = Array.isArray(report.grounding?.mentioned) ? report.grounding.mentioned : []
   const probabilities = prediction.probabilities ?? {}
   const keywords = (Array.isArray(prediction.keywords) ? prediction.keywords : [])
     .map((keyword) => (typeof keyword === 'string' ? keyword : (keyword?.keyword ?? keyword?.text ?? '')))
@@ -464,12 +486,18 @@ export function AIAnalysisPanel({ prediction, imageUrl, categories, compact = fa
             </Section>
           ) : null}
 
+          {mentioned.length ? (
+            <Section title="Named in the description" icon={ScanText}>
+              <DescribedInPhoto mentioned={mentioned} />
+            </Section>
+          ) : null}
+
           {imageUrl ? (
             <Section title="What the image model saw" icon={ScanSearch}>
               <ImageWithBoxes
                 src={imageUrl}
                 alt="Complaint photo with AI detections"
-                objects={prediction.detected_objects}
+                objects={photoObjects(prediction)}
                 boxes={prediction.bounding_boxes}
                 categories={categories}
               />

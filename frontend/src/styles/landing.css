@@ -1,162 +1,56 @@
 /* ==========================================================================
-   Landing page (pages/public/LandingPage.jsx, components/landing/*)
+   Landing page (pages/public/LandingPage.jsx, components/home/*, components/landing/HeroSection)
+   and the photo story panel the How it works page borrows (landing/StoryScene).
 
-   Plain CSS for what utility classes cannot express cleanly:
-   1. Hero scrims over the 3D city (theme-aware, AA contrast for the copy) and the copy's rise-in
-   2. Act grounds (LandingSection): the lane junction between sections of one act, the night band
-   3. Story HUD lane rail
-   4. Landscape phones (short landscape): hero and story layouts for a short window
-   5. Reduced motion and forced colours
-
-   Colours come from the design tokens (index.css) with literal fallbacks, so the
-   file does not depend on Tailwind emitting a given theme variable.
+   Plain CSS only for what utilities cannot express: keyframes, scroll-linked
+   transforms and layered gradients. Every animation is transform / opacity / clip
+   only, and none plays with reduced motion (section 6).
    ========================================================================== */
 
-/* --- 1. Hero scrims -------------------------------------------------------- */
+/* --- 1. Hero ---------------------------------------------------------------- */
 
-.landing-hero {
-  /* Header-high top offset is part of the hero (the header overlays it). */
-  --hero-band: calc(var(--public-header-h, 4rem) + min(44svh, 28rem));
-  /* Phones and tablets: the sign hangs across the band's lower edge. */
-  --hero-copy-top: calc(var(--hero-band) - 4.5rem);
+/* A soft colour glow behind the split: green top right, saffron bottom left. */
+.hero-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 32rem at 88% 18%, color-mix(in srgb, var(--c-primary) 10%, transparent), transparent 70%),
+    radial-gradient(36rem 26rem at 8% 92%, color-mix(in srgb, var(--c-accent) 9%, transparent), transparent 70%);
 }
 
-/* The copy's own scrim (large screens and landscape phones, where the text sits on the scene): a frosted pane shaped
-   to the text block under the sign - subtitle, calls to action, live figures - and nothing more, so the city stays
-   crisp and in full colour edge to edge around the copy (no haze over the left of the frame). It blurs the scene
-   behind the text (detail, not light, is what fights small type) and tints it a little toward the page: white
-   frost by day, asphalt shade by night. Full strength over the text and --pad beyond it, then a short smoothstep
-   feather (two 1-D ramps intersected: a rectangle with soft, rounded corners). It paints under the copy
-   (z-index -1 in the copy column's own stacking context). The subtitle sits in full ink over it. (Measured
-   on the live scene at 1024-1920 px: the 1st-percentile pixel behind the subtitle and the figures is >= 4.5:1 in
-   both themes; see the fix-public QA notes.) */
-
-.hero-copy-scrim {
-  display: none;
+.hero-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: hero-live 2s ease-out infinite;
 }
 
-@media (min-width: 64rem), (orientation: landscape) and (max-height: 32rem) {
-  .hero-copy-scrim {
-    --pad: 0.875rem;
-    --fl: 2.25rem;
-    --fr: 3rem;
-    --ft: 1.75rem;
-    --fb: 2.25rem;
-    --frost: color-mix(in srgb, var(--c-surface) 74%, transparent);
-    --ramp-x: linear-gradient(
-      90deg,
-      transparent 0,
-      rgb(0 0 0 / 0.16) calc(var(--fl) * 0.25),
-      rgb(0 0 0 / 0.5) calc(var(--fl) * 0.5),
-      rgb(0 0 0 / 0.84) calc(var(--fl) * 0.75),
-      #000 var(--fl),
-      #000 calc(100% - var(--fr)),
-      rgb(0 0 0 / 0.84) calc(100% - var(--fr) * 0.75),
-      rgb(0 0 0 / 0.5) calc(100% - var(--fr) * 0.5),
-      rgb(0 0 0 / 0.16) calc(100% - var(--fr) * 0.25),
-      transparent 100%
-    );
-    --ramp-y: linear-gradient(
-      180deg,
-      transparent 0,
-      rgb(0 0 0 / 0.16) calc(var(--ft) * 0.25),
-      rgb(0 0 0 / 0.5) calc(var(--ft) * 0.5),
-      rgb(0 0 0 / 0.84) calc(var(--ft) * 0.75),
-      #000 var(--ft),
-      #000 calc(100% - var(--fb)),
-      rgb(0 0 0 / 0.84) calc(100% - var(--fb) * 0.75),
-      rgb(0 0 0 / 0.5) calc(100% - var(--fb) * 0.5),
-      rgb(0 0 0 / 0.16) calc(100% - var(--fb) * 0.25),
-      transparent 100%
-    );
-    display: block;
-    position: absolute;
-    z-index: -1;
-    top: calc(-1 * (var(--pad) + var(--ft)));
-    right: calc(-1 * (var(--pad) + var(--fr)));
-    bottom: calc(-1 * (var(--pad) + var(--fb)));
-    left: calc(-1 * (var(--pad) + var(--fl)));
-    pointer-events: none;
-    background: var(--frost);
-    -webkit-backdrop-filter: blur(14px) saturate(1.15);
-    backdrop-filter: blur(14px) saturate(1.15);
-    -webkit-mask-image: var(--ramp-x), var(--ramp-y);
-    -webkit-mask-composite: source-in;
-    mask-image: var(--ramp-x), var(--ramp-y);
-    mask-composite: intersect;
-  }
-
-  .dark .hero-copy-scrim {
-    --frost: color-mix(in srgb, var(--c-bg) 80%, transparent);
+@keyframes hero-live {
+  to {
+    transform: scale(2.6);
+    opacity: 0;
   }
 }
 
-/* Top of the frame: keeps the glass header calm over bright arcs and beacons. Night only: by day the glass header
-   reads on its own, and a pale strip would sit over the sky like a veil. Under the header itself it is nearly
-   opaque, so an arc (or, on very short windows, a department sign) passing beneath reads as a faint glow, not a
-   blurred shape behind the navigation. */
-
-.hero-scrim-top {
-  background: none;
-}
-
-.dark .hero-scrim-top {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--c-bg) 84%, transparent) 0%,
-    color-mix(in srgb, var(--c-bg) 72%, transparent) var(--public-header-h, 4rem),
-    color-mix(in srgb, var(--c-bg) 0%, transparent) 100%
-  );
-}
-
-/* Bottom of the frame: the city dissolves into the next band of the page. */
-
-.hero-scrim-bottom {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--hero-next, var(--c-surface)) 0%, transparent) 0%,
-    color-mix(in srgb, var(--hero-next, var(--c-surface)) 72%, transparent) 62%,
-    var(--hero-next, var(--c-surface)) 100%
-  );
-}
-
-/* Phones: the scene is a band; its lower edge fades into the page colour under the sign. */
-
-.hero-scrim-band {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--c-bg) 0%, transparent) 0%,
-    color-mix(in srgb, var(--c-bg) 0%, transparent) 52%,
-    color-mix(in srgb, var(--c-bg) 78%, transparent) 84%,
-    var(--c-bg) 100%
-  );
-}
-
-/* The copy, the calls to action and the live figures rise into place. */
-
-/* Taking over from the pre-rendered first paint (src/shell/handoff.js): the copy already rose, React's must not. */
-html[data-shell-handoff] .hero-rise,
-html[data-shell-handoff] .hero-rise-text {
-  animation: none;
-}
-
+/* The copy, the calls to action and the sample card rise into place. */
 .hero-rise {
-  animation: landing-rise 0.75s var(--ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) var(--rise-delay, 0s) backwards;
+  animation: landing-rise 0.9s var(--ease-expo) var(--rise-delay, 0s) backwards;
 }
 
 @keyframes landing-rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(18px);
   }
 }
 
-/* The subtitle (the page's largest text, its LCP element) is never hidden: it is painted in the first frame and
-   only glides up into place - a transform, no fade - and it is not held for the cue. */
-
+/* The subtitle (the page's LCP element) is never hidden: it only glides into place - a transform, no fade. */
 .hero-rise-text {
   animation-name: landing-rise-text;
-  animation-duration: 0.9s;
 }
 
 @keyframes landing-rise-text {
@@ -165,233 +59,166 @@ html[data-shell-handoff] .hero-rise-text {
   }
 }
 
-/* --- 2. Act grounds ----------------------------------------------------------
-   The sections of one act share one ground; between them, instead of a hairline and a change of band, a dashed lane
-   marking (recessive, its first dash in road-marking yellow) - the road goes on. */
-
-.landing-junction {
-  height: 3px;
-  border-radius: 2px;
-  background:
-    linear-gradient(90deg, var(--color-marking-500, #f5b700) 0 28px, transparent 28px),
-    repeating-linear-gradient(90deg, var(--c-line-strong) 0 28px, transparent 28px 52px);
+/* Taking over from the pre-rendered first paint (src/shell/handoff.js): the copy already rose, React's must not. */
+html[data-shell-handoff] .hero-rise,
+html[data-shell-handoff] .hero-rise-text {
+  animation: none;
 }
 
-/* Everything below the story (act bands, feature sections, closing band) is rendered only when it nears the
-   window: the browser skips the layout, paint and raster of the bands far below, which keeps the GPU free for
-   the 3D while the page scrolls. `auto` remembers each band's real height once it has been drawn, so the
-   scrollbar and in-page links settle after the first pass. */
+/* --- 2. What you can report -------------------------------------------------- */
 
-.landing-defer {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1000px;
+/* Small tiles: the line of detail slides up on hover (always shown on touch screens). */
+@media (hover: hover) {
+  .issue-detail {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      max-height 0.5s var(--ease-expo),
+      opacity 0.4s var(--ease-expo),
+      transform 0.5s var(--ease-expo);
+  }
+  .group:hover .issue-detail,
+  .group:focus-within .issue-detail {
+    max-height: 4rem;
+    opacity: 1;
+    transform: none;
+  }
 }
 
-/* The night band (tone="night"): the act's full-bleed moment. Asphalt in both themes with a cool glow from the
-   upper right and a faint sodium wash from the lower left; a lane line runs along its top edge (the act band that
-   follows it carries one at its foot). Its contents use the dark tokens (the section carries the `dark` class). */
+/* --- 3. How it works: the joining line draws with the scroll (--draw 0..1) ---- */
 
-.landing-night {
-  isolation: isolate;
-  background:
-    radial-gradient(55% 70% at 92% 0%, rgb(30 52 54 / 0.65), transparent 72%),
-    radial-gradient(45% 60% at 0% 100%, rgb(255 186 104 / 0.09), transparent 72%),
-    linear-gradient(180deg, #0b1213 0%, #0f1819 100%);
+.steps-line {
+  transform: scaleY(var(--draw, 1));
 }
 
-.landing-night::before {
-  content: '';
+@media (min-width: 64rem) {
+  .steps-line {
+    transform: scaleX(var(--draw, 1));
+  }
+}
+
+/* --- 4. What the AI sees ------------------------------------------------------ */
+
+.ai-panel-glow {
   position: absolute;
+  inset: 0;
   z-index: -1;
-  left: 0;
-  right: 0;
-  height: 3px;
-  pointer-events: none;
-  background-image: repeating-linear-gradient(90deg, var(--color-marking-500, #f5b700) 0 30px, transparent 30px 56px);
-  opacity: 0.7;
-  top: 2.25rem;
+  background:
+    radial-gradient(60% 70% at 100% 0%, rgb(23 128 94 / 0.28), transparent 70%),
+    radial-gradient(50% 60% at 0% 100%, rgb(232 137 43 / 0.14), transparent 70%),
+    #0b1014;
 }
 
-/* --- 3. Story HUD lane rail --------------------------------------------------- */
-
-.story-rail-track {
-  background-image: repeating-linear-gradient(to right, rgb(255 255 255 / 0.28) 0 12px, transparent 12px 20px);
-}
-
-.story-rail-fill {
-  background-image: repeating-linear-gradient(to right, var(--color-marking-400, #fbc41a) 0 12px, transparent 12px 20px);
-  transform-origin: 0 50%;
-}
-
-/* --- 4. Landscape phones (short landscape) ---------------------------------------
-   Height is the scarce dimension (e.g. 844x390, 932x430, 740x360), so the portrait composition - a scene band,
-   then the sign, then the copy - would push the subtitle and the calls to action below the fold.
-   - Hero: the scene fills the first screen behind the copy; the sign, scaled to the window height, hangs on the
-     left and the subtitle and calls to action stand beside it (with their own scrim), all on the first screen.
-   - Story: the large-screen layout - the scene pinned beside the chapters at the window's height - instead of a
-     thin band over a short reading window (HowSection reads the same query for its reading line). */
-
-@media (orientation: landscape) and (max-height: 32rem) and (max-width: 63.98rem) {
-  .landing-hero {
-    --hero-band: 100svh;
-    --hero-copy-top: calc(var(--public-header-h, 4rem) + 0.75rem);
-  }
-
-  .hero-copy {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: clamp(1.25rem, 3.5vw, 2.25rem);
-    align-items: start;
-  }
-
-  .hero-ctas {
-    margin-top: 1rem;
-  }
-
-  .hero-copy-scrim {
-    --pad: 0.75rem;
-    --fl: 2.5rem;
-    --fr: 2rem;
-    --ft: 1.5rem;
-    --fb: 3rem;
-  }
-
-  /* The scene now fills the first screen: fade only its last strip into the page, where the work order follows,
-       so the city reads beside and under the sign. */
-
-  .hero-scrim-band {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--c-bg) 0%, transparent) 0%,
-      color-mix(in srgb, var(--c-bg) 0%, transparent) 80%,
-      color-mix(in srgb, var(--c-bg) 62%, transparent) 93%,
-      var(--c-bg) 100%
-    );
-  }
-
-  .story-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
-    column-gap: 1.25rem;
-    align-items: start;
-  }
-
-  .story-panel {
-    grid-column: 2;
-    grid-row: 1;
-    top: calc(var(--public-header-h, 4rem) + 0.75rem);
-    height: calc(100svh - var(--public-header-h, 4rem) - 1.5rem);
-    margin-inline: 0;
-    border-bottom-width: 0;
-    border-radius: 0.875rem;
-    overflow: hidden;
-    box-shadow: none;
-  }
-
-  /* Hold the pinned scene until the last chapter has been read (as on large screens). */
-
-  .story-chapters {
-    grid-column: 1;
-    grid-row: 1;
-    padding-bottom: 62svh;
-  }
-}
-
-/* --- 4b. Cinematic beats (landing redesign) ----------------------------------- */
-
-/* Hero: the scroll cue runs a short lane marking down, over and over. */
-.hero-cue-line::after {
-  content: '';
+/* A thin scan line sweeps down the photo, over and over. */
+.ai-scan {
   position: absolute;
   inset-inline: 0;
   top: 0;
-  height: 40%;
-  background: var(--color-marking-500);
-  animation: hero-cue 2.2s var(--ease-expo, cubic-bezier(0.16, 1, 0.3, 1)) infinite;
+  height: 30%;
+  background: linear-gradient(180deg, transparent, rgb(92 203 159 / 0.22) 85%, rgb(92 203 159 / 0.9) 99%, transparent);
+  animation: ai-scan 3.6s var(--ease-move) infinite;
+  pointer-events: none;
 }
 
-@keyframes hero-cue {
+@keyframes ai-scan {
   from {
     transform: translateY(-100%);
   }
   to {
-    transform: translateY(260%);
+    transform: translateY(340%);
   }
 }
 
-/* Story: full-bleed street; the shade keeps the cards (left) and the rail (right) readable over it. */
-.story-shade {
-  background:
-    linear-gradient(90deg, rgb(10 14 18 / 0.42) 0%, rgb(10 14 18 / 0.12) 38%, transparent 60%, rgb(10 14 18 / 0.28) 100%),
-    linear-gradient(180deg, transparent 70%, rgb(10 14 18 / 0.3) 100%);
+/* The box around the pothole draws itself once the frame is in view, then breathes. */
+.ai-box {
+  position: absolute;
+  left: 30%;
+  top: 46%;
+  width: 44%;
+  height: 34%;
+  border: 2px solid #5ccb9f;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.25),
+    0 0 24px rgb(92 203 159 / 0.35);
+  animation: ai-box-in 1s var(--ease-expo) 0.5s both, ai-box-breathe 2.8s ease-in-out 1.6s infinite;
 }
 
-.story-card {
-  will-change: opacity, transform;
-  /* Denser than the default glass: the card sits over busy 3D (trees, wires), and its body text must stay at AA. */
-  background-color: color-mix(in srgb, var(--c-surface) 90%, transparent);
+.ai-box-tag {
+  position: absolute;
+  left: -2px;
+  bottom: calc(100% + 8px);
+  border-radius: 999px;
+  background: #5ccb9f;
+  padding: 0.25rem 0.7rem;
+  font-size: 12px;
+  font-weight: 700;
+  color: #05261b;
 }
 
-/* AI lens: a soft band of scanning light with a bright leading edge. */
-.lens-scan-line {
-  background: linear-gradient(180deg, transparent 0%, rgb(242 179 61 / 0.18) 70%, rgb(255 226 166 / 0.95) 98%, transparent 100%);
-  mix-blend-mode: screen;
+@keyframes ai-box-in {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
 }
 
-.lens-box {
-  filter: drop-shadow(0 0 6px rgb(242 179 61 / 0.75));
+@keyframes ai-box-breathe {
+  50% {
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.25),
+      0 0 36px rgb(92 203 159 / 0.55);
+  }
 }
 
-/* Desks: the panels' pictures sit on a faint grid, like a drawing board. */
-.desk-panel {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--c-ink) 5%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--c-ink) 5%, transparent) 1px, transparent 1px);
-  background-size: 2rem 2rem;
+.ai-label {
+  animation: landing-rise 0.8s var(--ease-expo) calc(1s + var(--i, 0) * 0.15s) backwards;
 }
 
-/* The desks run sideways only while the track is pinned (HorizontalTrack); otherwise they stack. */
-[data-pinned='true'] .desks-track {
-  flex-direction: row;
-  align-items: center;
-  gap: 2rem;
-  padding-bottom: 0;
+/* Held until the frame scrolls into view (Reveal sets data-in), so the reader sees the box draw. */
+.ai-frame:not([data-in]) .ai-box,
+.ai-frame:not([data-in]) .ai-label {
+  animation-play-state: paused;
 }
 
-/* Finale: the street at night under a dusk shade that deepens towards the words. */
-.finale-shade {
-  background:
-    linear-gradient(180deg, var(--c-bg) 0%, color-mix(in srgb, var(--c-bg) 35%, transparent) 30%, color-mix(in srgb, var(--c-bg) 55%, transparent) 60%, var(--c-bg) 100%),
-    linear-gradient(90deg, color-mix(in srgb, var(--c-bg) 70%, transparent) 0%, transparent 70%);
+/* --- 5. Departments: the rows fade out at the window edges -------------------- */
+
+.dept-fade {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
 
-/* The manifesto band picks up where the hero's street fades out. */
-.landing-manifesto {
-  margin-top: -1px;
+/* --- 5b. The How it works page's photo story panel (landing/StoryScene) ------- */
+
+.story-rail-track {
+  background: rgb(255 255 255 / 0.25);
 }
 
-/* The street film behind the manifesto (StreetVideo): melts into the band at the top and bottom, and is washed
-   dark enough everywhere for the statement to keep AA contrast over the brightest frame (the sky). */
-.street-video-shade {
-  background:
-    linear-gradient(180deg, var(--c-bg) 0%, color-mix(in srgb, var(--c-bg) 72%, transparent) 22%, color-mix(in srgb, var(--c-bg) 66%, transparent) 55%, color-mix(in srgb, var(--c-bg) 80%, transparent) 82%, var(--c-bg) 100%),
-    linear-gradient(90deg, color-mix(in srgb, var(--c-bg) 45%, transparent) 0%, transparent 75%);
+.story-rail-fill {
+  background: var(--color-marking-400, #ed9a45);
+  transform-origin: 0 50%;
 }
 
-/* --- 5. Reduced motion and forced colours -------------------------------------- */
+/* --- 6. Reduced motion and forced colours ------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   .hero-rise,
-  .hero-cue-line::after {
+  .hero-rise-text,
+  .hero-live-dot::after,
+  .ai-scan,
+  .ai-box,
+  .ai-label {
     animation: none;
+  }
+  .ai-scan {
+    display: none;
   }
 }
 
 @media (forced-colors: active) {
-  .hero-copy-scrim,
-  .landing-night::before,
-  .story-shade,
-  .finale-shade {
+  .hero-glow,
+  .ai-panel-glow {
     display: none;
   }
 }

@@ -1186,6 +1186,12 @@ class VerifyResolutionRequestSerializer(serializers.Serializer):
     category = CategoryReferenceField(default=None, allow_null=True, active_only=False)
 
 
+class AssistantRequestSerializer(serializers.Serializer):
+    """``POST /api/ai/assistant/`` - one question about the complaints."""
+
+    question = serializers.CharField(min_length=3, max_length=500, trim_whitespace=True)
+
+
 class SentimentRequestSerializer(serializers.Serializer):
     """``POST /api/ai/sentiment/`` - feedback text and/or a 1-5 rating."""
 

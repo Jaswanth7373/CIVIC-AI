@@ -17,6 +17,7 @@
   for 60 s. After that, one trial job decides whether the breaker closes again.
 - **Job kinds:**
   - `complaint.analyze`: AI analysis of a complaint (only when `ANALYSIS_MODE=async`).
+  - `complaint.ground`: Grounding DINO on the complaint's photo after its analysis (docs/VISION_GROUNDING.md).
   - `notify.deliver`: outbound e-mail or SMS for emergency and escalation notifications.
 
 ## Asynchronous analysis (`ANALYSIS_MODE=async`)

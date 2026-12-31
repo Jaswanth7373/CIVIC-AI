@@ -47,8 +47,26 @@ API, [API_ENDPOINTS.md](API_ENDPOINTS.md); for installing and hosting, [DEPLOYME
 | Citizen | `citizen@civicai.local` | `Citizen@12345` | Rahul Verma, the main demo citizen |
 | Other citizens | `citizen1@civicai.local` ... `citizen15@civicai.local` | `Citizen@12345` | 15 more citizens |
 
-On the development server (`npm run dev`) the login page shows a **Demo accounts** panel whose **Fill in** buttons
-copy an account into the form. A production build (`npm run build`) never contains these passwords, so the panel is
+`manage.py seed_category_officers` adds one officer for every complaint category (password `Officer@12345`). They use
+the same dashboard as every officer, but see and receive only complaints of their own category:
+
+| Category | E-mail | Officer |
+|---|---|---|
+| Roads / Potholes | `pothole.officer@civicai.local` | Arvind Reddy |
+| Garbage / Waste | `garbage.officer@civicai.local` | Shabana Sultana |
+| Drainage / Waterlogging | `drainage.officer@civicai.local` | Mahesh Babu |
+| Streetlight / Electricity | `streetlight.officer@civicai.local` | Farhan Ali |
+| Water Supply / Water Leakage | `waterleak.officer@civicai.local` | Bhavana Krishnan |
+| Open Manhole | `manhole.officer@civicai.local` | Suresh Naidu |
+| Road Cracks / Road Damage | `roadcrack.officer@civicai.local` | Nandini Joshi |
+| Fallen Tree / Obstruction | `tree.officer@civicai.local` | Gopal Krishna |
+| Other | `other.officer@civicai.local` | Zainab Fatima |
+
+It also adds two citizens, `citizen16@civicai.local` (Nikhil Sharma) and `citizen17@civicai.local` (Harika Chowdary),
+password `Citizen@12345`.
+
+On the development server (`npm run dev`) the login page shows a **Try a demo account** panel: pressing an
+account copies it into the form. A production build (`npm run build`) never contains these passwords, so the panel is
 not shown on a deployed site.
 
 ### What "Demo AI Mode" means
@@ -64,8 +82,13 @@ models instead (CLIP, Sentence-Transformers, a RoBERTa sentiment model) and the 
 
 - **Light and dark theme**: the sun / moon button in the top bar. The choice is remembered in the browser.
 - **Notifications**: the bell in the top bar shows the unread count, refreshed every 30 seconds.
-- **Filters live in the address bar**: a filtered list, a report or a map view can be bookmarked or shared, and the
-  browser's back button restores it.
+- **3D map**: on the city map, job map and citizen map, press **3D**. From afar, each area is a tower: the taller, the
+  more open complaints; the colour is the highest priority. Zoom in or click a tower to see a small model of every
+  problem on its street, with a red beam on emergencies. Drag the sun slider for the light and shadows at another time
+  of day, or press **Tour** to fly over the most urgent complaints. **2D** brings the pins back.
+- **Filters live in the address bar**: a filtered list, a report or a filtered map can be bookmarked or shared, and the
+  browser's back button restores it. Maps always open on the whole of India; to send someone a spot, long-press it and
+  use **Share**.
 - **Charts have a Chart / Table switch**, so every number behind a chart can be read exactly.
 - **Search**: officers and administrators can search complaints by number, title or area from the top bar.
 - **Buttons follow the rules of the server**: a button only appears when the server allows that action for your role
@@ -378,7 +401,7 @@ Ameerpet Metro Station.
 
 **Assigned complaints** (`/officer/complaints`) is the full queue:
 
-- tabs **Assigned to me** and **My department**;
+- tabs **Assigned to me** and **My department** (**My category** for an officer who handles a single category);
 - search, status, category, severity, priority and time filters, a sort order (**Highest priority** by default), and
   the switches **Overdue only**, **Has possible duplicates**, **Needs manual review** and **No officer assigned**;
 - **List** or **Map**: the map shows the same complaints as clustered pins;

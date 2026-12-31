@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { CommandPaletteProvider } from '@/components/command/CommandPaletteProvider'
 import { RouteTransition } from '@/components/motion/RouteTransition'
@@ -15,6 +15,7 @@ import { useRouteViewTransitions } from './routeViewTransition'
 import { Sidebar } from './Sidebar'
 import { SkipLink } from './SkipLink'
 import { Topbar } from './Topbar'
+import '@/styles/portal.css'
 
 /**
  * Shell for the citizen, officer and admin areas (dense 14px base type).
@@ -35,6 +36,9 @@ import { Topbar } from './Topbar'
  * Pages render in <Outlet /> inside a Suspense boundary, so the shell stays in place while a lazy page loads.
  * After each page change RouteAnnouncer moves focus to the new page's heading and announces its title.
  * Notched phones in landscape: the page gutters grow to the safe-area insets (`safe-px`, index.css).
+ * Look (Linen role portals): while the shell is mounted <html> carries `portal-warm`, which turns the light theme's
+ * paper warm (styles/portal.css) - dialogs and toasts rendered outside the shell get the same paper. The sidebar
+ * dresses itself per role.
  */
 export function DashboardLayout() {
   const { role } = useAuth()
@@ -53,6 +57,12 @@ export function DashboardLayout() {
     setCollapsed(next)
   }
   const closeDrawer = () => setDrawerKey(null)
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('portal-warm')
+    return () => root.classList.remove('portal-warm')
+  }, [])
 
   return (
     <CommandPaletteProvider>

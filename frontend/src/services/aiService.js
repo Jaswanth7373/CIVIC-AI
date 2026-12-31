@@ -70,6 +70,12 @@ export const aiService = {
     return body
   },
 
+  /** A question about the complaints the user may see -> `{answer, evidence, citations, figures, links, steps, ...}`. */
+  async ask(question) {
+    const { data } = await api.post('/ai/assistant/', { question }, AI)
+    return data
+  },
+
   /** Model descriptions, registry statuses and the current AI configuration. */
   async modelInfo() {
     const { data } = await api.get('/ai/model-info/')

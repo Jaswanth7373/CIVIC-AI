@@ -1,7 +1,7 @@
 /**
  * Hover marks shared by the chart wrappers (Recharts `cursor` and `activeDot` elements).
  *
- * - ScanCrosshair: the vertical cursor of line and area charts, drawn as the AI scan head of the 3D city - a
+ * - ScanCrosshair: the vertical cursor of line and area charts, drawn as an AI scan head - a
  *   thin road-marking line with a soft band of light around it - snapping from date to date with the tooltip.
  * - HoverBand: the band behind the hovered column or row of a bar chart, with rounded corners.
  * - HaloDot: the hovered point of a line, ringed by a soft halo in its series colour, with a surface-coloured

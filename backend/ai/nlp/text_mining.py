@@ -53,7 +53,11 @@ NMF_SEED = 0
 
 def mining_tokens(text: str) -> list[str]:
     """Normalised content lemmas of a complaint, without generic complaint words and short tokens."""
-    prep = preprocess(text or "")
+    return prep_tokens(preprocess(text or ""))
+
+
+def prep_tokens(prep: dict) -> list[str]:
+    """:func:`mining_tokens` of an already preprocessed text."""
     return [t for t in prep["normalized"].split()
             if len(t) >= 3 and not t.isdigit() and t not in KEYWORD_EXCLUDE]
 
@@ -169,6 +173,54 @@ def mine_complaints(documents, *, n_topics=None, split_at=None, top_terms=TOP_TE
         "reconstruction_error": round(error, 4) if math.isfinite(error := float(nmf.reconstruction_err_)) else 0.0,
         "processing_time_ms": int(round((time.perf_counter() - started) * 1000)),
     }
+
+
+class TopicTermClassifier:
+    """Text mining as a classification vote: which mined topics and which category's own terms a text contains.
+
+    From the labelled complaints it learns (1) ``n_topics`` NMF topics and (2) for every category the terms that
+    are much more frequent inside it than outside (the "distinctive terms" of :func:`mine_complaints`, with their
+    weights). A new text becomes "how much of each topic" + "how close to each category's terms", and a logistic
+    regression turns these few readable numbers into probabilities.
+    """
+
+    TERM_WEIGHT = 3.0   # the category-term scores matter more than the unlabelled topics
+
+    def __init__(self, n_topics=40, seed=NMF_SEED):
+        self.n_topics, self.seed = n_topics, seed
+
+    def fit(self, preps, labels):
+        from sklearn.decomposition import NMF
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.linear_model import LogisticRegression
+
+        labels = np.asarray([str(label) for label in labels])
+        self.vectorizer = TfidfVectorizer(analyzer=_identity, sublinear_tf=True, min_df=2 if len(preps) >= 20 else 1)
+        matrix = self.vectorizer.fit_transform([_with_bigrams(prep_tokens(p)) for p in preps])
+        topics = max(2, min(self.n_topics, min(matrix.shape) - 1))
+        self.nmf = NMF(n_components=topics, init="nndsvda", random_state=self.seed, max_iter=300)
+        self.classes_ = np.unique(labels)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            self.nmf.fit(matrix)
+        profile = [np.asarray(matrix[labels == c].mean(axis=0)).ravel()
+                   - np.asarray(matrix[labels != c].mean(axis=0)).ravel() for c in self.classes_]
+        self.class_terms = _unit_rows(np.maximum(np.array(profile), 0.0))
+        self.model = LogisticRegression(C=10.0, class_weight="balanced", max_iter=3000)
+        self.model.fit(self._features(matrix), labels)
+        return self
+
+    def _features(self, matrix):
+        return np.hstack([_unit_rows(self.nmf.transform(matrix)), self.TERM_WEIGHT * (matrix @ self.class_terms.T)])
+
+    def predict_proba(self, preps):
+        matrix = self.vectorizer.transform([_with_bigrams(prep_tokens(p)) for p in preps])
+        return self.model.predict_proba(self._features(matrix))
+
+
+def _unit_rows(matrix):
+    norm = np.linalg.norm(matrix, axis=1, keepdims=True)
+    return matrix / np.where(norm == 0, 1.0, norm)
 
 
 def _with_bigrams(tokens: list[str]) -> list[str]:

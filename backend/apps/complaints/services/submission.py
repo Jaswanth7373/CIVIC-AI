@@ -22,6 +22,7 @@ from rest_framework.exceptions import ValidationError
 from apps.core.validators import validate_image_upload
 
 from ..models import Complaint, ComplaintImage, Location, StatusHistory
+from .grounding import queue_grounding
 from .helpers import (
     SUBMISSION_POINTS,
     StepRecorder,
@@ -182,6 +183,7 @@ def finish_submission(complaint, citizen, cleaned, analysis, linked_slugs, *, re
         },
         request=request,
     )
+    run_side_effect("Queue the image-text detection", queue_grounding, complaint)
     return analysis
 
 

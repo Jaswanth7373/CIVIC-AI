@@ -60,6 +60,7 @@ import {
   STEP_INDEX,
   acceptFromExtensions,
   buildComplaintFormData,
+  firstErrorElementId,
   hasUserInput,
   initialReport,
   stepForErrors,
@@ -113,6 +114,7 @@ export default function SubmitComplaint() {
   const cardRef = useRef(null)
   const headingRef = useRef(null)
   const moveFocusRef = useRef(false)
+  const showErrorRef = useRef(false)
   // Which way the wizard last moved (1 forward, -1 back): the next step slides in from that side.
   const [direction, setDirection] = useState(1)
 
@@ -135,13 +137,28 @@ export default function SubmitComplaint() {
     cancelLabel: submitting ? 'Stay here' : 'Keep editing',
   })
 
-  // After a step change, bring the wizard into view and move focus to the new step's heading.
+  // After a failed check, go to the first field that needs attention: the button is at the end of a long step, so
+  // the message next to the field can be off screen. After a step change, bring the wizard into view and move
+  // focus to the new step's heading.
   useEffect(() => {
+    if (!showErrorRef.current && !moveFocusRef.current) return
+    const behavior = reducedMotion ? 'auto' : 'smooth'
+    const field = showErrorRef.current ? document.getElementById(firstErrorElementId(errors) ?? '') : null
+    showErrorRef.current = false
+    if (field) {
+      moveFocusRef.current = false
+      field.scrollIntoView({ block: 'center', behavior })
+      const control = field.matches('input, textarea, select, button')
+        ? field
+        : field.querySelector('input:checked') ?? field.querySelector('input, button')
+      control?.focus({ preventScroll: true })
+      return
+    }
     if (!moveFocusRef.current) return
     moveFocusRef.current = false
-    cardRef.current?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' })
+    cardRef.current?.scrollIntoView({ block: 'start', behavior })
     headingRef.current?.focus({ preventScroll: true })
-  }, [step, reducedMotion])
+  }, [step, errors, reducedMotion])
 
   const stepRef = useRef(step)
   useEffect(() => {
@@ -153,6 +170,12 @@ export default function SubmitComplaint() {
     setDirection(index >= stepRef.current ? 1 : -1)
     setStep(index)
     setFurthest((current) => Math.max(current, index))
+  }, [])
+
+  /** Show field errors and go to the first one (every time, also when the same field is still missing). */
+  const showErrors = useCallback((found) => {
+    showErrorRef.current = true
+    setErrors({ ...found })
   }, [])
 
   const clearErrors = useCallback((...keys) => {
@@ -263,7 +286,7 @@ export default function SubmitComplaint() {
     if (target > step) {
       const check = validateUntil(target, form)
       if (check.step !== -1) {
-        setErrors(check.errors)
+        showErrors(check.errors)
         if (check.step !== step) showStep(check.step)
         return
       }
@@ -274,7 +297,7 @@ export default function SubmitComplaint() {
   const submit = async () => {
     const check = validateUntil(STEP_INDEX.review, form)
     if (check.step !== -1) {
-      setErrors(check.errors)
+      showErrors(check.errors)
       showStep(check.step)
       toast.error('Some details are missing', 'Fix the highlighted fields, then submit again.')
       return
@@ -329,7 +352,7 @@ export default function SubmitComplaint() {
       }
       const fieldErrors = getFieldErrors(error)
       if (Object.keys(fieldErrors).length) {
-        setErrors(fieldErrors)
+        showErrors(fieldErrors)
         const target = stepForErrors(fieldErrors)
         if (target !== step) showStep(target)
       } else {

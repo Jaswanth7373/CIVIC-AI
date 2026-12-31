@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AIAnalysisPanel } from '@/components/ai/AIAnalysisPanel'
 import { ImageWithBoxes } from '@/components/ai/ImageWithBoxes'
+import { photoObjects } from '@/components/ai/aiUtils'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
 import { ComplaintHero } from '@/components/complaints/ComplaintHero'
 import { ComplaintTimeline } from '@/components/complaints/ComplaintTimeline'
@@ -292,7 +293,7 @@ export default function ComplaintDetails() {
                   <ImageWithBoxes
                     src={photo}
                     alt={`Photo of ${complaint.complaint_number}`}
-                    objects={prediction?.detected_objects}
+                    objects={photoObjects(prediction)}
                     boxes={prediction?.bounding_boxes}
                     categories={categories}
                   />

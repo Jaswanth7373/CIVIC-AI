@@ -74,9 +74,16 @@ def audience_filter(user):
     if role == "admin":
         q |= Q(role="admin")
     if role == "officer":
-        department_id = getattr(getattr(user, "officer_profile", None), "department_id", None)
+        from apps.complaints.models import Complaint
+        from apps.complaints.permissions import officer_category_id, officer_department_id
+
+        department_id, category_id = officer_department_id(user), officer_category_id(user)
         if department_id:
-            q |= Q(department_id=department_id)
+            queue = Q(department_id=department_id)
+            if category_id:  # an officer of one category does not follow the department's other complaints
+                same = Complaint.objects.filter(category_id=category_id).values("pk")
+                queue &= Q(complaint_id__isnull=True) | Q(complaint_id__in=same)
+            q |= queue
     return q
 
 

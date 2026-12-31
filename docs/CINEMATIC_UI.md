@@ -116,7 +116,7 @@ hero link, which a test finds by name. Use "Start a report" or similar.
 |---|---|
 | Foundation | `src/styles/tokens.css`, `src/index.css`, `src/components/motion/**`, `src/components/ui/**`, `src/context/ToastContext.jsx` (look only), `docs/DESIGN_SYSTEM.md` |
 | Landing and 3D | `src/pages/public/LandingPage.jsx`, `src/pages/public/components/landing/**`, `src/styles/landing.css`, `src/components/three/**`, `public/images/scene/**`, `src/data/sceneImages.generated.js`, `index.html` (preloads only), `e2e/fixtures/public-api.json`, `docs/3D_GUIDE.md` |
-| Public pages | the other `src/pages/public/*.jsx`, `src/pages/public/components/*` (not `landing/`), `src/styles/public.css`, `src/components/layout/{PublicLayout,publicNav,SkipLink,LanguageSwitcher}*` |
+| Public pages | the other `src/pages/public/*.jsx`, `src/pages/public/components/*` (not `landing/`), `src/styles/public.css`, `src/components/layout/{PublicLayout,publicNav,SkipLink}*` |
 | Dashboards | `src/components/layout/*` (not those above), `src/styles/app.css`, `src/styles/admin.css`, `src/pages/{citizen,officer,admin,shared}/**`, `src/components/{complaints,ai,charts,command}/**` |
 | Nobody (leave alone) | `src/components/maps/**`, `src/services/**`, `src/context/**` (apart from the toast look), `src/App.jsx` routes, `src/hooks/**`, backend |
 

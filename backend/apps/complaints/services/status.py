@@ -20,7 +20,6 @@ sends the notifications of the matrix (section 3.3).
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -30,6 +29,7 @@ from apps.core.exceptions import ServiceError, TransitionNotAllowed
 from apps.core.permissions import user_role
 
 from ..models import Complaint, DuplicateComplaint, ResolutionEvidence, StatusHistory
+from ..permissions import in_officer_queue
 from . import notify as notifications
 from .helpers import (
     VERIFIED_RESOLUTION_POINTS,
@@ -202,13 +202,6 @@ def has_current_after_image(complaint):
     if since is not None:
         queryset = queryset.filter(uploaded_at__gt=since)
     return queryset.exists()
-
-
-def _officer_department_id(user):
-    try:
-        return user.officer_profile.department_id
-    except ObjectDoesNotExist:
-        return None
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -467,8 +460,7 @@ def get_allowed_actions(complaint, user):
             actions.add("review_duplicates")
 
     elif role == OFFICER:
-        department_id = _officer_department_id(user)
-        if department_id is not None and department_id == complaint.department_id:
+        if in_officer_queue(user, complaint):
             actions.add("add_remark")
             if has_pending_duplicates(complaint):
                 actions.add("review_duplicates")
@@ -558,10 +550,7 @@ def add_remark(complaint, *, actor, remarks, is_public=True):
     if not remarks:
         raise ServiceError("Remarks cannot be empty.")
     role = actor_role(complaint, actor)
-    department_id = _officer_department_id(actor) if role == OFFICER else None
-    allowed = role in (ADMIN, ASSIGNED_OFFICER) or (
-        department_id is not None and department_id == complaint.department_id
-    )
+    allowed = role in (ADMIN, ASSIGNED_OFFICER) or (role == OFFICER and in_officer_queue(actor, complaint))
     if not allowed:
         raise PermissionDenied("Only the assigned officer, its department or an administrator can add remarks.")
     return add_event(complaint, Event.REMARK, actor=actor, remarks=remarks, is_public=is_public)

@@ -97,10 +97,11 @@ def warm_up_models():
 
 
 def is_production_mode():
-    """True when the AI engine runs with real models (``MODEL_MODE=production``)."""
-    from ai.config import get_model_mode
+    """True when real models are in use: ``MODEL_MODE=production``, ``VISION_MODE=production`` (photos only) or
+    ``TEXT_MODE=advanced`` (descriptions only)."""
+    from ai.config import get_model_mode, get_text_mode, get_vision_mode
 
-    return get_model_mode() == "production"
+    return "production" in (get_model_mode(), get_vision_mode()) or get_text_mode() == "advanced"
 
 
 def warm_up_in_background(*, name="civicai-ai-warmup"):

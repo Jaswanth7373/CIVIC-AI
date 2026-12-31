@@ -12,11 +12,13 @@
 import { Check, Layers, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { usePrefersReducedMotion } from '@/components/motion/hooks'
 import { Switch } from '@/components/ui/Switch'
 import { cn } from '@/utils/cn'
 import { BASE_OVERLAYS } from '../baseLayers'
 import { MapControl } from '../MapControl'
 import { useMapContext } from '../mapContext'
+import { cameraFor } from './camera'
 
 const SWATCH = {
   roadmap: 'linear-gradient(135deg,#f2efe6 0 45%,#f6c66a 45% 52%,#e9e4d6 52%)',
@@ -47,7 +49,8 @@ function Thumb({ id, theme, className }) {
 }
 
 export function LayersControl({ dataLayers = [], position = 'topright', title = 'Map layers' }) {
-  const { map, base, bases, prefs, setPrefs, provider, theme } = useMapContext()
+  const { map, base, bases, prefs, setPrefs, provider, theme, cityScene } = useMapContext()
+  const reduced = usePrefersReducedMotion()
   const [open, setOpen] = useState(false)
   const [narrow, setNarrow] = useState(false)
   const panelId = useId()
@@ -147,12 +150,12 @@ export function LayersControl({ dataLayers = [], position = 'topright', title = 
           onCheckedChange={(checked) => setPrefs({ matchTheme: checked })}
         />
         <Switch
-          label="3D buildings"
+          label={cityScene ? '3D city' : '3D buildings'}
           description="Tilt with two fingers, or right-drag with a mouse"
           checked={prefs.threeD}
           onCheckedChange={(checked) => {
             setPrefs({ threeD: checked })
-            map.easeTo({ pitch: checked ? 55 : 0, zoom: checked ? Math.max(map.getZoom(), 15.5) : map.getZoom(), duration: 600 })
+            map.easeTo({ ...cameraFor(checked, { cityScene, map }), duration: reduced ? 0 : 900 })
           }}
         />
         {overlays.map((overlay) => (

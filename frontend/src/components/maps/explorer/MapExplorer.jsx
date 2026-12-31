@@ -9,8 +9,11 @@
  *   complaints new to the area wait behind a "3 new in this area" chip instead of popping in under the finger;
  * - search (places, wards, landmarks, complaint numbers), My location, long press / right click for a place card
  *   (address, nearby complaints, Report here, Directions, Share, Copy, street photos), directions with the turn list
- *   and Google / Apple Maps hand-off, measuring distance and area, map versions and 3D, a share link that keeps the
- *   view (#map=zoom/lat/lng/bearing/pitch in the URL) and filters in the query string;
+ *   and Google / Apple Maps hand-off, measuring distance and area, map versions and 3D, a share link
+ *   for a place (#map=zoom/lat/lng&pin=1) and filters in the query string;
+ * - it opens on the whole of India every time, except from a share link or on the way back from a complaint;
+ * - 3D: open complaints as towers per area, and as models of each problem on its street when zoomed in, with real
+ *   sunlight and a tour of the urgent ones (scene/City3D.jsx, three.js, downloaded on first use);
  * - a "List" of the complaints in view (keyboard and screen-reader alternative to the pins).
  * Per role (`features` can switch any of these on or off):
  * - citizen: "Report here" from the map;
@@ -20,8 +23,8 @@
  *   duplicates, time slider, the list synced to the viewport, PNG and CSV export.
  */
 import { CalendarClock, Download, Image as ImageIcon, List, Ruler, SlidersHorizontal, Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useApi } from '@/hooks/useApi'
 import { mapService } from '@/services/mapService'
 import { systemService } from '@/services/systemService'
@@ -29,10 +32,12 @@ import { cn } from '@/utils/cn'
 import { BaseMap } from '../BaseMap'
 import { ClusterLayer } from '../ClusterLayer'
 import { MapButton, MapButtonGroup } from '../controls/MapButton'
+import { INDIA_BOUNDS } from '../engine'
 import { MapControl } from '../MapControl'
 import { useMapContext } from '../mapContext'
 import { Popup } from '../Popup'
-import { decodeView, encodeView } from '../urlState'
+import { City3D } from '../scene/City3D'
+import { decodeView } from '../urlState'
 import { duplicateGroups, pointsInView, toCsv } from './analysis'
 import { ComplaintPreview } from './ComplaintPreview'
 import { DataLayers } from './ExplorerLayers'
@@ -53,6 +58,21 @@ const ROLE_FEATURES = {
 }
 
 const DEFAULT_LAYERS = { pins: true, heatmap: false, wards: false, riskZones: false, officers: false, duplicates: false }
+// Height in pixels an open complaint's card needs above its place (card, pin and a margin).
+const CARD_ROOM = 420
+const INDIA_FIT = Object.freeze({ padding: [24, 24] })
+
+/**
+ * The last view of each visit (router location key), so "Back" from a complaint returns to the same place. Only in
+ * memory and never in the address: opening or reloading a map page always starts on the whole of India.
+ */
+const visits = new Map()
+
+/** The place of a shared link ("Share" in a place's card adds `&pin=1`). Any other position in the URL is ignored. */
+function sharedView() {
+  const { hash } = window.location
+  return new URLSearchParams(hash.slice(1)).get('pin') ? decodeView(hash) : null
+}
 
 /** Hands the MapLibre instance to the component that owns the map (hooks outside the map need it). */
 function MapBridge({ onMap }) {
@@ -64,13 +84,20 @@ function MapBridge({ onMap }) {
   return null
 }
 
+/** The complaints of the explorer: three.js towers and models while the map is in 3D, clustered pins otherwise. */
+function Complaints({ pickable, ...props }) {
+  const { prefs } = useMapContext()
+  const pins = <ClusterLayer {...props} />
+  return prefs.threeD ? <City3D {...props} pickable={pickable} fallback={pins} /> : pins
+}
+
 /** Moves the camera to a search result (bbox for areas, a point otherwise). */
 function flyToResult(map, result) {
   if (result.bbox?.every((value) => value != null)) {
     const [west, south, east, north] = result.bbox
     map.fitBounds([[west, south], [east, north]], { padding: 60, maxZoom: 16, duration: 800 })
   } else if (Number.isFinite(Number(result.lat))) {
-    map.flyTo({ center: [Number(result.lng), Number(result.lat)], zoom: Math.max(map.getZoom(), result.kind === 'complaint' ? 17 : 15.5), duration: 800 })
+    map.flyTo({ center: [Number(result.lng), Number(result.lat)], zoom: Math.max(map.getZoom(), 15.5), duration: map.getZoom() < 10 ? 1800 : 800 })
   }
 }
 
@@ -89,15 +116,13 @@ export function MapExplorer({ role = 'citizen', screen, basePath, features: feat
   const [map, setMap] = useState(null)
   const [filters, setFilters] = useUrlFilters()
   const data = useViewportComplaints(map, { filters })
-  const [initialView] = useState(() => decodeView(window.location.hash))
-  const [layers, setLayers] = useState(() => {
-    const fromUrl = initialView?.layers
-    if (!fromUrl) return DEFAULT_LAYERS
-    return Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((key) => [key, fromUrl.includes(key)]))
-  })
+  const { key: visit } = useLocation()
+  const [shared] = useState(sharedView)
+  const [initialView] = useState(() => visits.get(visit)?.view ?? shared)
+  const [layers, setLayers] = useState(() => visits.get(visit)?.layers ?? DEFAULT_LAYERS)
   const [bounds, setBounds] = useState(null)
   const [selected, setSelected] = useState(null)
-  const [place, setPlace] = useState(() => (initialView && new URLSearchParams(window.location.hash.slice(1)).get('pin') ? { lat: initialView.lat, lng: initialView.lng } : null))
+  const [place, setPlace] = useState(() => (shared ? { lat: shared.lat, lng: shared.lng } : null))
   const [directions, setDirections] = useState(null)
   const [tool, setTool] = useState(null) // 'measure' | 'filters' | null
   const [listOpen, setListOpen] = useState(false)
@@ -124,17 +149,18 @@ export function MapExplorer({ role = 'citizen', screen, basePath, features: feat
   const freshHere = useMemo(() => pointsInView(data.fresh, bounds), [data.fresh, bounds])
   const groups = useMemo(() => (features.duplicates && layers.duplicates ? duplicateGroups(points) : []), [features.duplicates, layers.duplicates, points])
 
-  // The view in the URL hash (replaceState: no history entry per pan).
+  // Remembers the view for "Back". A filter change gives the visit a new key: the view goes along.
+  const view = useRef(initialView)
+  useEffect(() => {
+    if (view.current) visits.set(visit, { view: view.current, layers })
+  }, [visit, layers])
   const onViewChange = useCallback(
-    (view) => {
-      setBounds(view.bounds)
-      const on = Object.entries(layers)
-        .filter(([, value]) => value)
-        .map(([key]) => key)
-      const hash = encodeView({ ...view, layers: on })
-      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${hash}`)
+    (next) => {
+      view.current = next
+      setBounds(next.bounds)
+      visits.set(visit, { view: next, layers })
     },
-    [layers],
+    [visit, layers],
   )
 
   const handleMe = useCallback(
@@ -145,21 +171,31 @@ export function MapExplorer({ role = 'citizen', screen, basePath, features: feat
     [onPosition],
   )
 
-  const pickSearch = (result) => {
-    if (!map) return
-    flyToResult(map, result)
-    if (result.kind === 'complaint') setSelected({ id: result.id, lat: result.lat, lng: result.lng })
-    else if (result.kind !== 'area' && Number.isFinite(Number(result.lat))) setPlace({ lat: Number(result.lat), lng: Number(result.lng), label: result.label })
-  }
-
   const openComplaint = useCallback(
     (point) => {
       setSelected(point)
       setListOpen(false)
-      if (map) map.easeTo({ center: [Number(point.lng ?? point.longitude), Number(point.lat ?? point.latitude)], zoom: Math.max(map.getZoom(), 16), duration: 600 })
+      if (!map) return
+      // The complaint goes below the middle of the map, so its card fits above it, clear of the bar at the bottom.
+      const half = map.getContainer().clientHeight / 2
+      const down = Math.max(0, Math.min(CARD_ROOM - half, half - 90))
+      const camera = { center: [Number(point.lng ?? point.longitude), Number(point.lat ?? point.latitude)], zoom: Math.max(map.getZoom(), 16), offset: [0, down] }
+      // From the whole of India down to a street is a long way: a longer flight keeps it readable.
+      if (map.getZoom() < 10) map.flyTo({ ...camera, duration: 1800 })
+      else map.easeTo({ ...camera, duration: 600 })
     },
     [map],
   )
+
+  const pickSearch = (result) => {
+    if (!map) return
+    if (result.kind === 'complaint') {
+      openComplaint({ id: result.id, lat: result.lat, lng: result.lng })
+      return
+    }
+    flyToResult(map, result)
+    if (result.kind !== 'area' && Number.isFinite(Number(result.lat))) setPlace({ lat: Number(result.lat), lng: Number(result.lng), label: result.label })
+  }
 
   const exportPng = () => {
     if (!map) return
@@ -223,7 +259,10 @@ export function MapExplorer({ role = 'citizen', screen, basePath, features: feat
         defaultBase={role === 'admin' ? 'minimal' : 'roadmap'}
         controls={['zoom', 'compass', 'threeD', 'fullscreen', 'layers', 'scale']}
         label="City map"
+        cityScene
         initialView={initialView ?? undefined}
+        bounds={INDIA_BOUNDS}
+        boundsOptions={INDIA_FIT}
         onViewChange={onViewChange}
         onLongPress={(at) => {
           setPlace(at)
@@ -242,7 +281,7 @@ export function MapExplorer({ role = 'citizen', screen, basePath, features: feat
           groups={groups}
           onSelectGroup={(group) => openComplaint(group.points[0])}
         />
-        {layers.pins ? <ClusterLayer points={points} categories={data.categories} onSelect={openComplaint} selectedId={selected?.id ?? null} /> : null}
+        {layers.pins ? <Complaints points={points} categories={data.categories} onSelect={openComplaint} selectedId={selected?.id ?? null} pickable={tool !== 'measure'} /> : null}
 
         <MapControl position="topleft">
           <div className="flex flex-col items-start gap-2">

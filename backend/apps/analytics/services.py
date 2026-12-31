@@ -1294,12 +1294,10 @@ def _normalise_labels(labels):
 
 
 def _officer_scope(user):
-    """Complaints an officer may analyse: their department's plus the ones assigned to them."""
-    profile = getattr(user, "officer_profile", None)
-    scope = Q(assigned_officer=user)
-    if profile is not None and profile.department_id:
-        scope |= Q(department_id=profile.department_id)
-    return scope
+    """Complaints an officer may analyse: the ones they may read (assigned, or in their queue)."""
+    from apps.complaints.permissions import officer_queue_q
+
+    return officer_queue_q(user)
 
 
 def hotspot_map(filters, *, user, request=None, eps_m=None, min_samples=None, days=90):

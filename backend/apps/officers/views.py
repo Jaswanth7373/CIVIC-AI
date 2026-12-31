@@ -36,7 +36,7 @@ from .models import OfficerProfile
 from .serializers import ComplaintListItemSerializer, OfficerSerializer, OfficerWriteSerializer
 
 OFFICER_USER_AUDIT_FIELDS = ["email", "first_name", "last_name", "phone", "is_active"]
-OFFICER_PROFILE_AUDIT_FIELDS = ["department", "employee_id", "designation", "zone", "base_latitude",
+OFFICER_PROFILE_AUDIT_FIELDS = ["department", "category", "employee_id", "designation", "zone", "base_latitude",
                                 "base_longitude", "max_active_complaints", "is_available", "skills", "joined_on"]
 
 
@@ -55,7 +55,7 @@ def officer_queryset():
                .values("complaint__assigned_officer_id").annotate(mean=Avg("rating")).values("mean"))
     return (
         OfficerProfile.objects.filter(user__role=User.Role.OFFICER)
-        .select_related("user", "department")
+        .select_related("user", "department", "category")
         .annotate(
             stat_active_workload=subquery_count(
                 Complaint.objects.filter(assigned_officer_id=OuterRef("user_id"),

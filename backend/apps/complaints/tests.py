@@ -1360,7 +1360,7 @@ VISION_RESULT = {
     "explanation": "Dark elliptical region on textured grey ground.", "processing_time_ms": 12,
 }
 TEXT_RESULT = {"category": "pothole", "confidence": 0.9, "probabilities": {"pothole": 0.9}, "keywords": ["pothole"],
-               "is_demo": True, "mode": "demo", "model_version": "demo-tfidf-nn-1.2"}
+               "is_demo": True, "mode": "demo", "model_version": "demo-tfidf-nn-1.3"}
 FUSION_RESULT = {"category": "pothole", "confidence": 0.93, "probabilities": {"pothole": 0.93},
                  "agreement": "agree", "needs_review": False, "explanation": "Both modalities agree."}
 
@@ -1697,6 +1697,45 @@ class AIEndpointTests(ComplaintAPITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, output)
         self.assertEqual(engine.call_args.args, ("Resolved quickly", 5))
+
+    # --- assistant ---------------------------------------------------------------------------------
+    def ask(self, user, question):
+        return self.as_user(user).post(reverse("ai-assistant"), {"question": question}, format="json")
+
+    def test_assistant_answers_from_the_complaints_of_the_user(self):
+        from .services import assistant
+
+        assistant.reset()
+        self.addCleanup(assistant.reset)
+        response = self.ask(self.admin, "Which area has the most garbage?")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["answer"], "Ameerpet is first with 2 of 2 Garbage / Waste complaints.")
+        self.assertEqual({c["id"] for c in response.data["citations"]}, {self.c_in_progress.pk, self.c_waste_dup.pk})
+        self.assertEqual(response.data["complaints_searched"], Complaint.objects.count())
+        # An officer of another department must not learn that these complaints exist.
+        response = self.ask(self.officer, "How many garbage complaints are there in Ameerpet?")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual((response.data["citations"], response.data["figures"]), ([], []))
+        self.assertEqual(response.data["evidence"], "none")
+        response = self.ask(self.officer, f"similar to {self.c_in_progress.complaint_number}")
+        self.assertIn("could not find", response.data["answer"])
+        response = self.ask(self.officer, "How many potholes are there?")
+        self.assertEqual(sum(f["count"] for f in response.data["figures"]), 3)
+
+    def test_assistant_sees_a_new_complaint_at_once(self):
+        from .services import assistant
+
+        assistant.reset()
+        self.addCleanup(assistant.reset)
+        self.assertIn("are 2 Garbage", self.ask(self.admin, "How many garbage complaints?").data["answer"])
+        self.make_complaint(citizen=self.citizen, category=self.garbage, department=self.waste, area="Kukatpally",
+                            description="Garbage near the bus stop")
+        self.assertIn("are 3 Garbage", self.ask(self.admin, "How many garbage complaints?").data["answer"])
+
+    def test_assistant_permissions_and_validation(self):
+        self.assertEqual(self.ask(self.citizen, "How many garbage complaints?").status_code, 403)
+        self.assertEqual(self.ask(self.admin, "  ").status_code, 400)
+        self.assertEqual(self.ask(self.admin, "x" * 501).status_code, 400)
 
     def test_model_info_includes_configuration(self):
         response = self.as_user(self.citizen).get(reverse("ai-model-info"))

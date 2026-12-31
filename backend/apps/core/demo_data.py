@@ -371,6 +371,58 @@ CITIZENS = [
      "language": "hi", "home": "secunderabad"},
 ]
 
+#: One officer per complaint category (``manage.py seed_category_officers``): each works in the category's department
+#: and handles only that category. Kept apart from OFFICERS / CITIZENS so ``seed_demo`` rebuilds the same history.
+CATEGORY_OFFICERS = {
+    "pothole": {
+        "email": "pothole.officer", "employee_id": "RD-1101", "first_name": "Arvind", "last_name": "Reddy",
+        "phone": "9876541101", "designation": "Pothole Repair Engineer", "base": (17.4400, 78.4480),
+        "skills": ["pothole repair", "asphalt patching"], "joined_on": "2018-04-02"},
+    "garbage": {
+        "email": "garbage.officer", "employee_id": "WM-2101", "first_name": "Shabana", "last_name": "Sultana",
+        "phone": "9876541102", "designation": "Sanitation Officer", "base": (17.3700, 78.5200),
+        "skills": ["garbage clearance", "bin management"], "joined_on": "2019-08-19"},
+    "drainage": {
+        "email": "drainage.officer", "employee_id": "DR-3101", "first_name": "Mahesh", "last_name": "Babu",
+        "phone": "9876541103", "designation": "Drainage Engineer", "base": (17.4850, 78.4140),
+        "skills": ["desilting", "sewer jetting"], "joined_on": "2017-01-09"},
+    "streetlight": {
+        "email": "streetlight.officer", "employee_id": "EL-4101", "first_name": "Farhan", "last_name": "Ali",
+        "phone": "9876541104", "designation": "Street Lighting Engineer", "base": (17.4380, 78.4470),
+        "skills": ["streetlight repair", "cable faults"], "joined_on": "2020-02-24"},
+    "water_leak": {
+        "email": "waterleak.officer", "employee_id": "WS-5101", "first_name": "Bhavana", "last_name": "Krishnan",
+        "phone": "9876541105", "designation": "Water Supply Engineer", "base": (17.4160, 78.4350),
+        "skills": ["leak detection", "pipeline repair"], "joined_on": "2016-10-03"},
+    "open_manhole": {
+        "email": "manhole.officer", "employee_id": "RD-1102", "first_name": "Suresh", "last_name": "Naidu",
+        "phone": "9876541106", "designation": "Manhole Safety Engineer", "base": (17.4390, 78.4970),
+        "skills": ["manhole safety", "cover replacement"], "joined_on": "2015-06-15"},
+    "road_crack": {
+        "email": "roadcrack.officer", "employee_id": "RD-1103", "first_name": "Nandini", "last_name": "Joshi",
+        "phone": "9876541107", "designation": "Road Surface Engineer", "base": (17.4400, 78.3500),
+        "skills": ["crack sealing", "road resurfacing"], "joined_on": "2021-07-05"},
+    "fallen_tree": {
+        "email": "tree.officer", "employee_id": "PK-6101", "first_name": "Gopal", "last_name": "Krishna",
+        "phone": "9876541108", "designation": "Tree Safety Officer", "base": (17.4150, 78.4340),
+        "skills": ["tree removal", "obstruction clearance"], "joined_on": "2014-12-01"},
+    "other": {
+        "email": "other.officer", "employee_id": "GN-7101", "first_name": "Zainab", "last_name": "Fatima",
+        "phone": "9876541109", "designation": "Civic Help Officer", "base": (17.4100, 78.4600),
+        "skills": ["triage", "public grievances"], "joined_on": "2022-03-21"},
+}
+CATEGORY_OFFICER_CAPACITY = 15
+
+#: Two more citizens; each reports one problem of every category (``citizen16`` and ``citizen17``).
+CATEGORY_CITIZENS = [
+    {"email": "citizen16", "first_name": "Nikhil", "last_name": "Sharma", "phone": "9876543226", "area": "Ameerpet",
+     "pincode": "500016", "address": "Flat 203, Sai Residency, Leelanagar", "gender": "male",
+     "date_of_birth": "1995-02-18", "language": "en", "home": "ameerpet"},
+    {"email": "citizen17", "first_name": "Harika", "last_name": "Chowdary", "phone": "9876543227",
+     "area": "Gachibowli", "pincode": "500032", "address": "Plot 41, Telecom Nagar", "gender": "female",
+     "date_of_birth": "1998-09-06", "language": "en", "home": "gachibowli"},
+]
+
 # ---------------------------------------------------------------------------------------------------------------
 # Complaint mix
 # ---------------------------------------------------------------------------------------------------------------

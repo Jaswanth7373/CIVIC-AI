@@ -21,7 +21,9 @@ Steps for one photo:
    weights (the full image and the lower-centre tiles count most: civic defects are on the ground in front of
    the camera). "other" receives the remaining (no-defect) mass.
 6. **Detections**: every crop where a defect label reaches ``REGION_MIN_CONFIDENCE`` becomes a region (box =
-   that crop, refined to its most salient part); per-category NMS. Crops dominated by a context object become
+   that crop, refined to its most salient part); per-category NMS. With the trained check
+   (:mod:`ai.vision.region_check`) the crop must also look like photos of that damage and not like the same thing in
+   good order, which is what keeps clean asphalt and closed covers unmarked. Crops dominated by a context object become
    ``scene_objects``. These are what makes the result multi-label (pothole AND transformer in one photo).
 
 Measured on the 134 real photos (deterministic even/odd split; design choices made on the even half only):
@@ -35,6 +37,7 @@ import threading
 import numpy as np
 
 from . import adapter as adapter_mod
+from . import region_check as check_mod
 from . import config as vcfg
 from . import postprocessing as post
 from .defects import CONTEXT_NAMES, CONTEXT_OBJECTS, DEFECT_COUNTERPARTS, DEFECTS
@@ -80,6 +83,24 @@ def _softmax(x: np.ndarray) -> np.ndarray:
     x = x - x.max(axis=-1, keepdims=True)
     e = np.exp(x)
     return e / e.sum(axis=-1, keepdims=True)
+
+
+def gated_scores(crops, text, labels, is_context):
+    """``(gated, probs)``, both crops x labels: the text comparison with and without the contrast gate."""
+    sims = LOGIT_SCALE * (crops @ text.T)
+    probs = _softmax(sims)
+    index = {label: i for i, label in enumerate(labels)}
+    gated = np.zeros((len(crops), len(labels)), dtype=np.float64)
+    for i, ctx in enumerate(is_context):
+        if ctx:
+            continue
+        gate = 1.0
+        counterpart = DEFECT_COUNTERPARTS.get(labels[i])
+        if counterpart in index:   # a context object or another defect (major flooding vs waterlogging)
+            diff = np.clip(sims[:, i] - sims[:, index[counterpart]], -60.0, 60.0)
+            gate = (1.0 / (1.0 + np.exp(-diff))) ** CONTRAST_GAMMA
+        gated[:, i] = probs[:, i] * gate
+    return gated, probs
 
 
 class RegionAnalyzer:
@@ -145,22 +166,14 @@ class RegionAnalyzer:
         return boxes, vectors
 
     # -- analysis ----------------------------------------------------------------------------------------
-    def analyze(self, img: np.ndarray, *, categories=None, custom_prompts=None, tta: bool = False) -> dict:
+    def analyze(self, img: np.ndarray, *, categories=None, custom_prompts=None, tta: bool = False,
+                embedded=None) -> dict:
+        """``embedded``: the ``embed_crops`` result of this photo when the caller already has it (training)."""
         labels, label_cats, is_context, prompts = self.label_table(categories, custom_prompts)
         text = self.text_matrix(prompts)
-        boxes, crops = self.embed_crops(img, tta=tta)
-        sims = LOGIT_SCALE * (crops @ text.T)                    # crops x labels
-        probs = _softmax(sims)
-        index = {label: i for i, label in enumerate(labels)}
+        boxes, crops = embedded if embedded is not None else self.embed_crops(img, tta=tta)
+        gated, probs = gated_scores(crops, text, labels, is_context)
         defect_idx = [i for i, ctx in enumerate(is_context) if not ctx]
-        gated = np.zeros((len(boxes), len(labels)), dtype=np.float64)
-        for i in defect_idx:
-            gate = 1.0
-            counterpart = DEFECT_COUNTERPARTS.get(labels[i])
-            if counterpart in index:   # a context object or another defect (major flooding vs waterlogging)
-                diff = np.clip(sims[:, i] - sims[:, index[counterpart]], -60.0, 60.0)
-                gate = (1.0 / (1.0 + np.exp(-diff))) ** CONTRAST_GAMMA
-            gated[:, i] = probs[:, i] * gate
 
         category_order = list(dict.fromkeys(c for c in label_cats if c))
         if vcfg.FALLBACK_CLASS not in category_order:
@@ -184,16 +197,22 @@ class RegionAnalyzer:
                 logger.warning("Vision adapter skipped: %s", exc)
 
         h, w = img.shape[:2]
+        confidence, check = self.region_confidence(gated, crops, defect_idx, label_cats, label_probs,
+                                                   check_mod.load())
         regions = []
         for crop_i, (name, box) in enumerate(boxes):
             for i in defect_idx:
-                conf = float(gated[crop_i, i])
+                conf = float(confidence[crop_i, i])
                 if conf < REGION_MIN_CONFIDENCE:
                     continue
                 regions.append({"label": label_cats[i], "defect": labels[i], "confidence": conf,
+                                "label_confidence": float(gated[crop_i, i]),
                                 "box": _refine(img, box) if name != "full" else _refine(img, box, whole=True),
                                 "crop": name, "centrality": CROP_CENTRALITY[crop_i]})
-        regions = _nms_by_label(regions)
+        exact = {}   # how clearly the text comparison sees exactly this defect anywhere (decides about emergencies)
+        for r in regions:
+            exact[r["defect"]] = max(exact.get(r["defect"], 0.0), r["label_confidence"])
+        regions = [{**r, "label_confidence": exact[r["defect"]]} for r in _nms_by_label(regions)]
         scene_objects = []
         for crop_i, (name, box) in enumerate(boxes):
             row = probs[crop_i]
@@ -204,7 +223,7 @@ class RegionAnalyzer:
                                       "crop": name})
         scene_objects = _nms_by_label(scene_objects, iou=0.3)
 
-        label_scores = {labels[i]: round(float(gated[:, i].max()), 4) for i in defect_idx}
+        label_scores = {labels[i]: round(float(confidence[:, i].max()), 4) for i in defect_idx}
         context_scores = {labels[i]: round(float(probs[:, i].max()), 4) for i, ctx in enumerate(is_context) if ctx}
         evidence = {}
         for category in category_order:
@@ -215,7 +234,7 @@ class RegionAnalyzer:
                 what = defect.name if defect else category.replace("_", " ")
                 evidence[category] = (f"CLIP found {what} in the {TILE_NAMES.get(best['crop'], 'photo')} "
                                       f"region ({best['confidence']:.0%}) after comparing every region with "
-                                      "intact-object prompts")
+                                      + ("photos of damaged and undamaged places" if check else "intact-object prompts"))
         evidence["*"] = ("no region looked more like a defect than like intact street objects "
                          "(pole, road, vehicles, trees, buildings)")
         learned_info = None
@@ -228,7 +247,41 @@ class RegionAnalyzer:
                             "zero_shot_probs": {k: round(v, 4) for k, v in zero_shot.items()}}
         return {"label_probs": label_probs, "adapter": learned_info, "regions": regions, "scene_objects": scene_objects,
                 "label_scores": label_scores, "context_scores": context_scores, "evidence": evidence,
-                "crops": len(boxes), "tta": bool(tta), "size": (w, h)}
+                "crops": len(boxes), "tta": bool(tta), "size": (w, h),
+                "region_check": check_mod.CHECK_VERSION if check else None}
+
+    @staticmethod
+    def region_confidence(gated, crops, defect_idx, label_cats, photo_probs, check):
+        """``(confidence per crop and label, check used or None)``: the text comparison, corrected by the trained check.
+
+        Of a checked category only its best label per crop is kept, from ``MIN_CONFIDENCE`` on. When the whole photo was
+        judged to show this category, the text comparison alone is enough for a mark, and the best crop is always kept (from
+        ``REGION_MIN_CONFIDENCE`` on): the check must not hide the place of a recognised, possibly dangerous problem.
+        """
+        if check is None:
+            return gated, None
+        try:
+            learned = check.predict(crops)
+        except ValueError as exc:
+            logger.warning("Region check skipped: %s", exc)
+            return gated, None
+        top = max(photo_probs, key=photo_probs.get)
+        confidence = gated.copy()
+        for category in dict.fromkeys(label_cats[i] for i in defect_idx):
+            if not check.knows(category):
+                continue
+            columns = [i for i in defect_idx if label_cats[i] == category]
+            text = gated[:, columns]
+            conf = check.confidence(category, learned, text.max(axis=1), photo_probs)
+            if category == top:
+                conf = np.maximum(conf, text.max(axis=1))
+            shown = conf >= check_mod.MIN_CONFIDENCE
+            if category == top and not shown.any():
+                shown[int(conf.argmax())] = True
+            confidence[:, columns] = 0.0
+            for crop_i in np.flatnonzero(shown):
+                confidence[crop_i, columns[int(text[crop_i].argmax())]] = conf[crop_i]
+        return confidence, check
 
 
 def _refine(img: np.ndarray, box, whole: bool = False):

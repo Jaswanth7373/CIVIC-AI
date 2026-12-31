@@ -72,6 +72,7 @@ SPEC_LEVELS = {
     ("POST", "/api/ai/duplicates/"): "A",
     ("POST", "/api/ai/verify-resolution/"): "O/AD",
     ("POST", "/api/ai/sentiment/"): "AD",
+    ("POST", "/api/ai/assistant/"): "O/AD",
     ("GET", "/api/ai/model-info/"): "A",
     ("POST", "/api/ai/demo/"): "P",
     ("GET", "/api/system/config/"): "P",

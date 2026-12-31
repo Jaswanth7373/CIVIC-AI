@@ -614,7 +614,47 @@
 }
 
 /* --- Keyframes ------------------------------------------------------------- */
-/* ---- Category objects (components/three/CategoryObject): tactile renders of the 3D models ---------------- */
+/* ---- Street photographs (components/media/StreetPhoto): real photos as backgrounds ------------------------ */
+/* Dark theme: the same photo graded down to dusk, cool and quieter, so light copy and glass stay readable. */
+.street-photo-dark img,
+.dark .street-photo:not(.street-photo-light) img {
+  filter: brightness(0.58) saturate(0.8) contrast(1.06);
+}
+.street-photo-dark::after,
+.dark .street-photo:not(.street-photo-light)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(14 22 38 / 0.35), rgb(10 14 22 / 0.2) 60%, rgb(10 14 22 / 0.4));
+  pointer-events: none;
+}
+/* A slow cinematic push-in that settles, then breathes; compositor only. */
+@media (prefers-reduced-motion: no-preference) {
+  .street-photo-drift {
+    animation:
+      street-photo-in 2.4s cubic-bezier(0.16, 1, 0.3, 1) both,
+      street-photo-breathe 28s ease-in-out 2.4s infinite alternate;
+    will-change: transform;
+  }
+}
+@keyframes street-photo-in {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+@keyframes street-photo-breathe {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+
+/* ---- Category objects (components/media/CategoryObject): real photographs in tactile tiles ------------- */
 .category-object {
   perspective: 640px;
 }

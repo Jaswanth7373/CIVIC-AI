@@ -14,6 +14,11 @@ class OfficerProfile(models.Model):
     department = models.ForeignKey(
         "departments.Department", on_delete=models.SET_NULL, null=True, blank=True, related_name="officers"
     )
+    category = models.ForeignKey(
+        "departments.CivicCategory", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="specialist_officers",
+        help_text="Handles only this category of the department (empty: every category)",
+    )
     employee_id = models.CharField(max_length=30, unique=True)
     designation = models.CharField(max_length=100, default="Field Officer")
     zone = models.CharField(max_length=120, blank=True, help_text="Ward / service area")

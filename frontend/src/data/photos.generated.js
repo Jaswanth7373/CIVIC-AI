@@ -132,6 +132,28 @@ export const PHOTOS = Object.freeze({
     "fallback": "/images/streetlight-night-800.webp",
     "placeholder": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAYABIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDh8UoQ4zjitWDSRcyeTbSrJNwcDpitAaLfW1q8LWrssmCcrnBH0pJodjmcUV0H9gy/88f5/wCFFLmQWZlQSGNt0Z2n1HFaketX0abVuZMf71FFMBp1m+z/AMfUn/fVFFFKyC5//9k=",
     "credit": "\"Night view 3.jpg\" by Harpreet 712, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons"
+  },
+  "chennai-aerial": {
+    "alt": "Chennai from the air: Island Grounds, the Cooum estuary and the Marina, with the city beyond",
+    "ratio": "16:9",
+    "width": 1920,
+    "height": 1080,
+    "avif": "/images/chennai-aerial-960.avif 960w, /images/chennai-aerial-1440.avif 1440w, /images/chennai-aerial-1920.avif 1920w",
+    "webp": "/images/chennai-aerial-960.webp 960w, /images/chennai-aerial-1440.webp 1440w, /images/chennai-aerial-1920.webp 1920w",
+    "fallback": "/images/chennai-aerial-1920.webp",
+    "placeholder": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAOABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC2blQSwLYHuMUG+yMbOnckc1MxsQ2fKkx7nNRyS2TJtW2brkEt0rFSKlp1InuxnlHb2Df4UUF4wOIlPfmiquRc/9k=",
+    "credit": "\"Aerial SE Island Grounds Chennai Jul25 R16 07915.jpg\" by Timothy A. Gonsalves, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons"
+  },
+  "periamet-aerial": {
+    "alt": "Periamet, Chennai, from the air: dense streets of houses around Periamet Masjid",
+    "ratio": "16:9",
+    "width": 1920,
+    "height": 1080,
+    "avif": "/images/periamet-aerial-760.avif 760w, /images/periamet-aerial-1280.avif 1280w, /images/periamet-aerial-1920.avif 1920w",
+    "webp": "/images/periamet-aerial-760.webp 760w, /images/periamet-aerial-1280.webp 1280w, /images/periamet-aerial-1920.webp 1920w",
+    "fallback": "/images/periamet-aerial-1920.webp",
+    "placeholder": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAOABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCJIwXASMFuOCoH41aliX7ikOw7AcD6/wCe1Yn9rHb0b5yTnPQmrMGsR28Ih+z7ieWk3fMaTYF37HCSEGdvUndnP0orPg1vyYQpi37TjLc5opXY9D//2Q==",
+    "credit": "\"Periamet Masjid and Chennai city aerial view.jpg\" by Saiphani02, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons"
   }
 })
 
@@ -267,6 +289,28 @@ export const PHOTO_CREDITS = Object.freeze([
     "source_url": "https://commons.wikimedia.org/wiki/File:Night_view_3.jpg",
     "via": "Wikimedia Commons",
     "place": "Sonari, Assam"
+  },
+  {
+    "id": "chennai-aerial",
+    "use": "Administrator dashboard: the city picture",
+    "title": "Aerial SE Island Grounds Chennai Jul25 R16 07915.jpg",
+    "author": "Timothy A. Gonsalves",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Aerial_SE_Island_Grounds_Chennai_Jul25_R16_07915.jpg",
+    "via": "Wikimedia Commons",
+    "place": "Chennai, Tamil Nadu"
+  },
+  {
+    "id": "periamet-aerial",
+    "use": "Officer dashboard: the route card",
+    "title": "Periamet Masjid and Chennai city aerial view.jpg",
+    "author": "Saiphani02",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Periamet_Masjid_and_Chennai_city_aerial_view.jpg",
+    "via": "Wikimedia Commons",
+    "place": "Periamet, Chennai, Tamil Nadu"
   },
   {
     "id": "sample:pothole.jpg",

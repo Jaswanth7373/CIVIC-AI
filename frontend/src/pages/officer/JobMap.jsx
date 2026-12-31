@@ -190,7 +190,7 @@ export default function JobMap() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col lg:h-[calc(100dvh-7rem)]">
+    <div className="flex min-w-0 flex-col lg:h-[calc(100dvh-7rem)] lg:min-h-[46rem]">
       <PageHeader eyebrow="Jobs" className="mb-4 shrink-0" title="Job map" description="Your open jobs, nearest and most urgent first. Plan the day's route or start navigation from any job." />
       {arrival ? (
         <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-primary bg-primary-soft px-4 py-3 text-sm">

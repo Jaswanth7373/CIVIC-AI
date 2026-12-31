@@ -11,9 +11,8 @@
  * Chrome) at phone size: signed out, English, default theme (system, rendered light). API requests are left unanswered, so a snapshot shows
  * the page's loading state for live data (never numbers that would go stale). The page is rendered the way the
  * app renders it when it takes over from a snapshot (data-shell-handoff: final states, no entrances), and:
- * - each 3D still (StreetPoster's <picture>) becomes an empty slot that the first-paint script fills for the
- *   device (theme, wide or tall);
- * - the "Play 3D" button is left out (the app adds it where it applies; it floats, so nothing moves).
+ * - street photographs (StreetPhoto) stay as they are: the same <picture> in both themes (the dark grade is CSS),
+ *   so the app later reuses the download.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -35,16 +34,6 @@ async function snapshot(context, baseURL, path) {
     await page.waitForTimeout(1500)
     return await page.evaluate(() => {
       const root = document.getElementById('root').cloneNode(true)
-      root.querySelectorAll('[data-scene-play]').forEach((node) => node.remove())
-      root.querySelectorAll('img[data-poster]').forEach((img) => {
-        const picture = img.closest('picture')
-        const source = picture.querySelector('source')
-        const slot = document.createElement('picture')
-        slot.setAttribute('data-shell-poster', img.dataset.poster.split('-')[0])
-        if (source?.sizes) slot.setAttribute('data-sizes', source.sizes)
-        if (img.getAttribute('fetchpriority') === 'high') slot.setAttribute('data-priority', '')
-        picture.replaceWith(slot)
-      })
       return root.innerHTML
     })
   } finally {
@@ -71,13 +60,23 @@ export async function captureShells({ baseURL, browser: given } = {}) {
     })
     await context.addInitScript(() => {
       window.__civicaiNoShell = true
-      document.documentElement.setAttribute('data-shell-handoff', window.location.pathname.replace(/\/+$/, '') || '/')
       localStorage.removeItem('civicai.theme')
-      localStorage.setItem('civicai:language', 'en')
       localStorage.removeItem('civicai.access')
       localStorage.removeItem('civicai.refresh')
       const battery = { charging: true, level: 1, addEventListener() {}, removeEventListener() {} }
       Object.defineProperty(navigator, 'getBattery', { value: () => Promise.resolve(battery) })
+      // Init scripts run before the parser has made <html>: mark it as soon as it exists (before the app's
+      // module script runs), the way the paint script does on a phone.
+      const path = window.location.pathname.replace(/\/+$/, '') || '/'
+      const mark = () => document.documentElement?.setAttribute('data-shell-handoff', path)
+      if (document.documentElement) mark()
+      else {
+        new MutationObserver((_, observer) => {
+          if (!document.documentElement) return
+          mark()
+          observer.disconnect()
+        }).observe(document, { childList: true })
+      }
     })
     // Live data stays in its loading state: API requests are never answered.
     await context.route(/\/api\//, () => {})

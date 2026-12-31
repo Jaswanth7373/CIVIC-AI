@@ -96,7 +96,7 @@ theme at 1440 px, unless the caption says otherwise.
 
 - Dashboard with the critical complaints first, KPI cards, the priority queue, workload against capacity, recent
   activity and duplicate reports to review.
-- Assigned complaints ("Assigned to me" or "My department"): search, filters, sort by priority, list or map view.
+- Assigned complaints ("Assigned to me" or "My department"; "My category" for an officer who handles one): search, filters, sort by priority, list or map view.
 - Work order: the photo with the AI's detection boxes, the AI analysis, the priority breakdown, the location with
   OpenStreetMap and Google Maps directions, the citizen's contact details and the timeline.
 - Accept, reject with a reason, start work, add public or internal remarks.
@@ -122,7 +122,8 @@ theme at 1440 px, unless the caption says otherwise.
 | Capability | Code | Demo mode (default) | Production mode |
 |---|---|---|---|
 | Image analysis: 9 classes with boxes | `backend/ai/vision/` | OpenCV colour, texture and shape heuristics; confidence capped at 0.75 | YOLO26 when trained weights exist, otherwise CLIP ViT-B/32 zero-shot with an approximate region |
-| Text analysis: category, keywords, impacts, severity cues; Hinglish and Telugu words normalised | `backend/ai/nlp/` | TF-IDF + logistic regression / neural network ensemble | all-MiniLM-L6-v2 sentence embeddings + logistic regression |
+| Text analysis: category, keywords, impacts, severity cues; Hinglish and Telugu words normalised | `backend/ai/nlp/` | TF-IDF + logistic regression / neural network / text mining ensemble. With `TEXT_MODE=advanced` also BGE-M3, SPLADE and ColBERTv2 ([details](docs/NLP_ADVANCED.md)) | Fine-tuned multilingual DistilBERT when trained, otherwise all-MiniLM-L6-v2 sentence embeddings + logistic regression |
+| Ask about complaints (officers, administrators) | `backend/ai/rag/` | TF-IDF search, knowledge graph and a rule-based agent; `TEXT_MODE=advanced` adds the four neural models with rank fusion and a cross-encoder | Same |
 | Multimodal fusion | `backend/ai/multimodal/` | Confidence-weighted late fusion (image 0.55, text 0.45, plus weak priors); disagreement is flagged for review | Same |
 | Severity 0-100 with a written reason | `backend/ai/severity/` | Seven weighted factors: visual 25 %, issue type 20 %, public safety 20 %, location 10 %, impact 10 %, nearby complaints 8 %, frequency 7 % | Same |
 | Priority 0-100 with an explanation | `backend/ai/priority/` | Severity 40 + public impact 25 + location risk 15 + frequency 10 + duplicates 10 (weights editable); low up to 25, medium 26-50, high 51-75, critical 76+ | Same |
@@ -148,7 +149,7 @@ settings. [docs/AI_ENGINE.md](docs/AI_ENGINE.md) explains each component in dept
 | AI and data | NumPy 2.4.3, pandas 3.0.1, SciPy 1.17.1, scikit-learn 1.8.0, OpenCV (opencv-python-headless 5.0.0.93), ImageHash 4.3.2, Pillow 12.1.1 |
 | Production AI (`requirements-ml.txt`) | PyTorch 2.14.0, Transformers 5.17.0, Sentence-Transformers 6.1.0; Ultralytics (YOLO26) is listed but not installed on the development machine |
 | Reports and jobs | ReportLab 5.0.1 (PDF), Celery 5.6.3 + redis 8.1.0 (optional; a built-in scheduler is the default) |
-| Frontend | React 19.3.1, React Router 7.18.4, Vite 7.3.7, Tailwind CSS 4.3.3, Axios 1.20.0, Framer Motion 12.43.0, Recharts 3.10.1, MapLibre GL JS 6.23.0, maplibre-contour 0.2.0, Lucide React 1.59.0, date-fns 4.4.0, ESLint 9.39.5 |
+| Frontend | React 19.3.1, React Router 7.18.4, Vite 7.3.7, Tailwind CSS 4.3.3, Axios 1.20.0, Framer Motion 12.43.0, Recharts 3.10.1, MapLibre GL JS 6.23.0, maplibre-contour 0.2.0, three.js 0.186.1, Lucide React 1.59.0, date-fns 4.4.0, ESLint 9.39.5 |
 | Maps | OpenStreetMap tiles; Nominatim geocoding through the backend |
 | Tests | Django test runner (unittest); pytest 9.1.1 and Playwright 1.64.0 for the end-to-end suite |
 
@@ -258,6 +259,7 @@ copy .env.example .env
 venv\Scripts\python.exe manage.py migrate
 venv\Scripts\python.exe manage.py init_civicai --keep-existing
 venv\Scripts\python.exe manage.py seed_demo --reset       # optional: the demo data (see below)
+venv\Scripts\python.exe manage.py seed_category_officers  # optional: one officer per category, two more citizens
 venv\Scripts\python.exe manage.py runserver 8000
 ```
 
@@ -269,6 +271,9 @@ venv\Scripts\python.exe manage.py runserver 8000
   `--reset` first deletes every `@civicai.local` account and everything it owns, so running it again rebuilds the
   dataset with new complaint numbers and dates relative to that moment (`--seed` and `--anchor` reproduce one
   exactly). Do not run it on the database you are going to present.
+- `seed_category_officers` only adds: nine officers (one per category), two citizens and 63 complaints in every stage,
+  through the same real services. It took under 3 minutes with the full photo and text models. Running it again
+  changes nothing.
 
 Frontend, in a second terminal:
 
@@ -338,7 +343,26 @@ use.
 | Citizen | `citizen@civicai.local` | `Citizen@12345` | Rahul Verma, 10 complaints with a full history |
 | Citizen | `citizen1@civicai.local` to `citizen15@civicai.local` | `Citizen@12345` | |
 
-The development server's login page has a "Demo accounts" panel that fills these in. A production build
+`manage.py seed_category_officers` adds one officer for every complaint category (password `Officer@12345`). They use
+the same dashboard as every officer, but see and receive only complaints of their own category:
+
+| Category | E-mail | Officer |
+|---|---|---|
+| Roads / Potholes | `pothole.officer@civicai.local` | Arvind Reddy |
+| Garbage / Waste | `garbage.officer@civicai.local` | Shabana Sultana |
+| Drainage / Waterlogging | `drainage.officer@civicai.local` | Mahesh Babu |
+| Streetlight / Electricity | `streetlight.officer@civicai.local` | Farhan Ali |
+| Water Supply / Water Leakage | `waterleak.officer@civicai.local` | Bhavana Krishnan |
+| Open Manhole | `manhole.officer@civicai.local` | Suresh Naidu |
+| Road Cracks / Road Damage | `roadcrack.officer@civicai.local` | Nandini Joshi |
+| Fallen Tree / Obstruction | `tree.officer@civicai.local` | Gopal Krishna |
+| Other | `other.officer@civicai.local` | Zainab Fatima |
+
+It also adds two citizens, `citizen16@civicai.local` (Nikhil Sharma) and `citizen17@civicai.local` (Harika Chowdary),
+password `Citizen@12345`.
+
+The development server's login page has a "Try a demo account" panel that fills in the administrator, three citizens
+and the nine category officers. A production build
 (`npm run build`) leaves the passwords out of the bundle, so a deployed site does not show the panel.
 
 ## AI modes
@@ -346,15 +370,24 @@ The development server's login page has a "Demo accounts" panel that fills these
 | | Demo mode (`MODEL_MODE=demo`, default) | Production mode (`MODEL_MODE=production`) |
 |---|---|---|
 | Needs | `requirements.txt` only | also `requirements-ml.txt` and about 1.6 GB of downloaded models |
-| Photos | OpenCV heuristics | YOLO26 if `ml_models/yolo/civicai_yolo26.pt` exists, otherwise CLIP ViT-B/32 zero-shot |
-| Text | TF-IDF + logistic regression / neural network ensemble | all-MiniLM-L6-v2 embeddings + logistic regression |
+| Photos | OpenCV heuristics | YOLO26 if `ml_models/yolo/civicai_yolo26.pt` exists, otherwise CLIP ViT-B/32 + an adapter trained on 748 real photos |
+| Text | TF-IDF + logistic regression / neural network / text mining ensemble | Fine-tuned DistilBERT when trained, otherwise all-MiniLM-L6-v2 embeddings + logistic regression |
 | Scene context (both modes) | YOLO26n (COCO) people / vehicles / animals → public-safety exposure, when `ultralytics` + `ml_models/yolo/yolo26n.pt` exist (`YOLO_SCENE=auto`) | same |
+| Image-text detection (both modes) | Grounding DINO draws the exact box of the reported issue and checks the things the description names, in a background job, when its weights are installed (`GROUNDING_DINO=auto`, [docs/VISION_GROUNDING.md](docs/VISION_GROUNDING.md)) | same |
 | Text mining (both modes) | TF-IDF + NMF topics, distinctive and emerging terms (`GET /api/analytics/text-mining/`) | same |
 | Sentiment | Lexicon | cardiffnlp/twitter-roberta-base-sentiment-latest |
 | Duplicates, verification | Hashes, histograms, OpenCV metrics | adds sentence and CLIP embeddings |
 | Labelling | `is_demo: true`, demo model versions, "Demo AI Mode" badge | real model versions; any fallback to a demo technique is reported as `fallback_reason` |
 
-To switch to production mode:
+**Trained photo model only:** set `VISION_MODE=production` in `backend/.env`. Photos then use the trained model (81 %
+right on 233 varied test photos, [details](docs/VISION_REAL_WORLD.md)) while text and sentiment stay in demo mode.
+
+**Advanced text model:** set `TEXT_MODE=advanced`. Descriptions are then read by TF-IDF, text mining, BGE-M3, SPLADE
+and ColBERTv2 together, and officers and administrators get hybrid search on the Ask page. On the challenge complaints
+it is right 97.8 % of the time in English / romanised text and 99.1 % in Indian scripts (light model: 92.2 % and
+76.9 %). It needs a 1.4 GB download and about 1 GB more memory: [docs/NLP_ADVANCED.md](docs/NLP_ADVANCED.md).
+
+To switch everything to production mode:
 
 ```powershell
 cd backend
@@ -368,10 +401,10 @@ about 0.8 GB of memory, against about 0.2 GB in demo mode ([docs/DEPLOYMENT.md](
 has the measurement).
 
 **Training the text classifier.** `scripts/train_text_classifier.py --mode demo` (or `--mode production`) trains
-on `ai/nlp/data/complaint_corpus.csv` (864 synthetic, template-generated complaints), saves the model cache used at
+on the labelled complaints in `ai/nlp/data/` (1,944 generated from templates, 338 naturally worded), saves the model cache used at
 run time and writes `ml_models/nlp/report_<mode>.json`. The honest figure is the accuracy on 90 hand-written
-challenge complaints that were never used for training: **92.2 %** in demo mode (the logistic regression alone
-scores 91.1 %, the TF-IDF neural network alone 92.2 %) and **92.2 %** in production mode.
+challenge complaints that were never used for training: **92.2 %** in demo mode. The advanced
+model is trained with `scripts/train_rag_models.py`.
 The 100 % / 98.8 % on the template hold-out only shows that the model learned the templates.
 
 **Training YOLO.** No YOLO weights are shipped, so production mode currently classifies photos with CLIP zero-shot
@@ -444,6 +477,7 @@ step-by-step guide.
 | [docs/API_ENDPOINTS.md](docs/API_ENDPOINTS.md) | All 117 REST endpoints with methods and permission levels |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, data model and main flows |
 | [docs/AI_ENGINE.md](docs/AI_ENGINE.md) | The AI engine component by component |
+| [docs/NLP_ADVANCED.md](docs/NLP_ADVANCED.md) | Advanced text model and complaint search: parts, training, measurements, limits |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | How citizens, officers and administrators use the platform |
 | [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) | Each requirement mapped to its implementation and evidence |
 | [docs/TESTING.md](docs/TESTING.md) | Test layers, latest results and evaluation numbers |
@@ -494,7 +528,9 @@ public demo (12 per minute) and new complaints (6 per minute and 40 per day per 
   Sentinel-2 cloudless imagery (CC BY 4.0) and AWS Terrain Tiles; addresses come from OpenStreetMap's Nominatim
   service under its usage policy, and directions from OSRM. See [docs/MAPS.md](docs/MAPS.md).
 - The production mode uses pretrained models published on Hugging Face: sentence-transformers/all-MiniLM-L6-v2,
-  cardiffnlp/twitter-roberta-base-sentiment-latest and CLIP ViT-B/32 (sentence-transformers/clip-ViT-B-32).
+  cardiffnlp/twitter-roberta-base-sentiment-latest and CLIP ViT-B/32 (sentence-transformers/clip-ViT-B-32). The advanced
+  text model uses BGE-M3, SPLADE++, ColBERTv2 and a multilingual cross-encoder (MIT / Apache-2.0,
+  [list](docs/NLP_ADVANCED.md#models-and-licences)).
 - The optional Vision Intelligence Engine V2 (officer / admin "Vision AI" workspace) uses Ultralytics YOLOE-26
   (**AGPL-3.0**) on the server's CPU; its evaluation sets are CC BY 4.0 Roboflow Universe exports. Measured accuracy,
   licences and limits: [docs/VISION_V2.md](docs/VISION_V2.md).

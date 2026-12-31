@@ -15,5 +15,6 @@ export {
   humanize,
   modalityAgreement,
   normaliseBox,
+  photoObjects,
   toRatio,
 } from './aiUtils'

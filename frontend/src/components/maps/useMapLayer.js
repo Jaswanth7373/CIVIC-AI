@@ -30,7 +30,8 @@ function resolveBefore(map, beforeId) {
   if (!beforeId) return undefined
   if (beforeId.endsWith('*')) {
     const prefix = beforeId.slice(0, -1)
-    return map.getStyle()?.layers?.find((layer) => layer.id.startsWith(prefix))?.id
+    // Custom (three.js) layers are not part of the style JSON, so the 3D complaints are looked up by their id.
+    return map.getStyle()?.layers?.find((layer) => layer.id.startsWith(prefix))?.id ?? (map.getLayer(`${prefix}-3d`) ? `${prefix}-3d` : undefined)
   }
   return map.getLayer(beforeId) ? beforeId : undefined
 }

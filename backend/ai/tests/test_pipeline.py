@@ -71,7 +71,7 @@ def text_result(category="pothole", confidence=0.91, **overrides):
                     {"type": "traffic", "label": "Traffic", "score": 0.7, "evidence": ["traffic"]}],
         "primary_impact": "Public Safety", "safety_score": 0.8, "urgency_score": 0.6, "severity_hint": "high",
         "severity_hint_score": 0.72, "location_mentions": ["school entrance"], "clean_text": TEXT.lower(),
-        "language": "en", "model_version": "demo-tfidf-nn-1.2", "mode": "demo", "is_demo": True,
+        "language": "en", "model_version": "demo-tfidf-nn-1.3", "mode": "demo", "is_demo": True,
         "explanation": "Demo TF-IDF.", "processing_time_ms": 12,
     }
     result.update(overrides)
@@ -126,7 +126,7 @@ class ContractTests(PipelineTestCase):
         self.assertEqual(result["mode"], "demo")
         self.assertTrue(result["is_demo"])
         self.assertEqual(result["model_versions"]["vision"], "demo-opencv-heuristic-1.0")
-        self.assertEqual(result["model_versions"]["text"], "demo-tfidf-nn-1.2")
+        self.assertEqual(result["model_versions"]["text"], "demo-tfidf-nn-1.3")
         self.assertIsInstance(result["processing_time_ms"], int)
         self.assertEqual(result["fusion"]["category"], "pothole")
         self.assertEqual(result["fusion"]["agreement"], "agree")

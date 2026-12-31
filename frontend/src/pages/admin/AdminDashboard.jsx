@@ -71,6 +71,7 @@ import { cn } from '@/utils/cn'
 import { LEVEL_META, STATUS_META } from '@/utils/constants'
 import { getErrorMessage } from '@/utils/errors'
 import { formatDate, formatHours, formatNumber, formatTime } from '@/utils/format'
+import { CityModel } from './insights/CityModel'
 import { CityPulseCard } from './insights/CityPulseCard'
 import { HotspotAlertList } from './insights/HotspotAlertList'
 import { InsightFilterBar } from './insights/InsightFilterBar'
@@ -221,7 +222,8 @@ export default function AdminDashboard() {
   const { departments: departmentList, categories: categoryList } = useReferenceData()
   const [period, setPeriod] = useState('week')
   const [running, setRunning] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
+  // Open by default, as in the role-portal design: the whole picture on one scroll.
+  const [moreOpen, setMoreOpen] = useState(true)
   const periodMeta = PERIODS.find((item) => item.value === period) ?? PERIODS[1]
 
   // Stale-while-revalidate: a return visit paints the last responses at once and refreshes them silently.
@@ -741,14 +743,16 @@ export default function AdminDashboard() {
   return (
     <>
       <PageHeader
-        title="Dashboard"
+        eyebrow="Administration"
+        title={<span className="portal-title text-[clamp(2rem,1.4rem+1.8vw,3.1rem)] font-bold leading-[1.05]">City planning room</span>}
+        documentTitle="Dashboard"
         description="Live picture of complaints, response times and citizen satisfaction across every department."
         actions={
           <>
-            <Button variant="outline" leftIcon={ScanSearch} loading={running} onClick={runChecks}>
+            <Button variant="outline" size="lg" leftIcon={ScanSearch} loading={running} onClick={runChecks} className="border-[#0c3f2f] dark:border-line-strong">
               Run checks now
             </Button>
-            <Button variant="secondary" leftIcon={FileText} to={withFilters('/admin/reports', params)}>
+            <Button size="lg" leftIcon={FileText} to={withFilters('/admin/reports', params)} className="bg-[#0d4434] hover:bg-[#0a382a] dark:bg-primary dark:hover:bg-primary/90">
               Build a report
             </Button>
           </>
@@ -778,6 +782,8 @@ export default function AdminDashboard() {
         }
       />
 
+      <CityModel scanning={running} />
+
       {invalidFilters ? (
         <InvalidFiltersAlert error={invalidFilters} onReset={reset} />
       ) : (
@@ -801,9 +807,8 @@ export default function AdminDashboard() {
             {blackout ? null : (
               <>
                 {quiet(overview) ? null : (
+                  // The light "board" figures of the role-portal design (the night command band was retired).
                   <KpiStrip
-                    variant="command"
-                    heading="Needs action now"
                     items={kpis}
                     loading={(overview.loading && !data) || (criticalOverdue.loading && !criticalOverdue.data)}
                     error={data ? null : overview.error}

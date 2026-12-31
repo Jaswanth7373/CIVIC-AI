@@ -19,7 +19,7 @@ import logging
 import time
 
 from ai import config as ai_config
-from ai.config import get_model_mode
+from ai.config import get_vision_mode
 
 from . import config as vcfg
 from .damage_mask import estimate_damage_mask
@@ -155,7 +155,7 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         "damage_mask": damage_mask,
         "quality": quality,
         "model_version": model.version,
-        "mode": get_model_mode(),
+        "mode": get_vision_mode(),
         "is_demo": bool(model.is_demo),
         "fallback_reason": fallback_reason,
         "explanation": explanation,
@@ -181,6 +181,7 @@ def analyze_image(image, *, filename_hint=None, categories=None):
         "enhanced": bool(enhanced),
         "tta": bool(raw.get("tta", False)),
         "adapter": learned or None,
+        "region_check": raw.get("region_check"),
         "shadow": _shadow_report(shadow, category, confidence),
     }
 

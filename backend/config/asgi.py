@@ -17,6 +17,12 @@ from django.conf import settings  # noqa: E402
 
 from apps.realtime.routing import websocket_urlpatterns  # noqa: E402
 
+if not settings.TESTING:   # real AI models load in the background, so the first photo does not wait for them
+    from apps.core.warmup import is_production_mode, warm_up_in_background
+
+    if is_production_mode():
+        warm_up_in_background()
+
 _origins = list(getattr(settings, "CORS_ALLOWED_ORIGINS", []) or []) + list(getattr(settings, "ALLOWED_HOSTS", []))
 application = ProtocolTypeRouter({
     "http": django_asgi_app,

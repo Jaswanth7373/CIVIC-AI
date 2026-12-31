@@ -1,63 +1,57 @@
 /**
- * The cinematic side of the login and registration screens: the Indian street diorama in its "calm" state (every
- * issue fixed, an auto-rickshaw driving through, a slow orbit) seen through a window, with a small frosted caption
- * (logo and one line of copy) at its foot.
+ * The side of the login and registration screens, in the landing page's look (Linen design): the same animated
+ * street diorama (pin, light paths to the department cards, tags, the repair) on a warm sunrise panel, with the
+ * landing's eyebrow, one line of copy and its three short features.
  *
- * - Large screens: a tall window beside the form, sticky while the form scrolls. The camera frames the city low,
- *   so the sign and the line of copy sit on the calm sky above it (a scrim keeps them readable in both themes).
- * - Phones and tablets: a short band under the site header, the sign only; the form sheet overlaps its edge.
- *   Landscape phones (short windows): a slim strip with a compact sign, so the form starts on the first screen.
- *   The window's sizes live in styles/public.css (section 3), where the short-window mode can override them.
- * - The 3D scene comes from components/three: its pre-rendered still is painted first and stays on devices
- *   without hardware WebGL, on the low tier, in low-power mode and with reduced motion; three.js loads lazily, so
- *   the form is usable before any of it arrives. Night in the dark theme, day in the light theme.
- * - Decorative, so the whole panel is hidden from assistive technology: the canvas is an illustration, the sign
- *   repeats the logo and the line of copy is a tagline - screen readers go straight to the page heading and form.
+ * - Large screens: a tall rounded panel beside the form, inset from the page edges, sticky while the form scrolls;
+ *   the diorama shrinks with the window's height so the copy under it always fits.
+ * - Phones and tablets: a short band under the site header with the diorama only; the form sheet overlaps its
+ *   lower edge. Landscape phones get a slim band (styles/public.css, section 3).
+ * - Reduced motion: the diorama is still, every overlay in its final state (styles/civic.css).
+ * - Decorative, so the whole panel is hidden from assistive technology: screen readers go straight to the page
+ *   heading and the form.
  *
  * Props: tagline (one line of copy, large screens), className.
  */
-import { useRef, useState } from 'react'
-import { SceneCanvas, ScenePlayButton, StreetPoster, StreetScene, usePlay3D } from '@/components/three'
-import { useTheme } from '@/hooks/useTheme'
+import { CircleCheck, Settings2, Users } from 'lucide-react'
 import { cn } from '@/utils/cn'
-import { Logo } from '@/components/ui/Logo'
-import { useReleaseScenes } from './landing/useReleaseScenes'
+import { Diorama } from './civic/CivicHero'
+import { useStill } from './civic/hooks'
+
+const FEATURES = [
+  { icon: Users, label: 'People report' },
+  { icon: Settings2, label: 'AI routes to departments' },
+  { icon: CircleCheck, label: 'Issues get resolved' },
+]
 
 export function AuthScene({ tagline, className }) {
-  const { resolvedTheme } = useTheme()
-  const frameRef = useRef(null)
-  // Leaving the page: the 3D layer is cut out of the removed page, so a lingering renderer cannot hold it.
-  useReleaseScenes(frameRef)
-  // Phones: the still, with a "Play 3D" button (usePlay3D).
-  const play3D = usePlay3D()
-  const [sceneState, setSceneState] = useState('still')
-
+  const still = useStill()
   return (
-    <div className={cn('pub-auth-window', className)}>
-      <div ref={frameRef} className="grain relative isolate h-full overflow-hidden bg-sunken">
-        <SceneCanvas
-          className="absolute inset-0"
-          stillOnReducedMotion
-          hold={play3D.hold}
-          onStateChange={setSceneState}
-          fallback={<StreetPoster shot="calm" theme={resolvedTheme} sizes="(min-width: 1024px) 50vw, 100vw" priority />}
-        >
-          <StreetScene stage="calm" theme={resolvedTheme} framing="auto" interactive />
-        </SceneCanvas>
-        <div aria-hidden className="pub-auth-scrim" />
-        <div aria-hidden className="pub-auth-edge" />
-        {play3D.offer && (play3D.hold || sceneState === 'loading') ? (
-          <ScenePlayButton state={play3D.hold ? 'idle' : 'loading'} onPlay={play3D.play} className="absolute right-3 top-3 z-10" />
-        ) : null}
-        <div aria-hidden className="absolute inset-x-3 bottom-9 sm:inset-x-5 sm:bottom-12 lg:inset-x-12 lg:bottom-12 [@media(max-height:32rem)]:bottom-6">
-          <div className="glass inline-flex max-w-[32rem] flex-col gap-3 rounded-2xl px-5 py-4 ring-1 ring-white/30 lg:px-7 lg:py-6 dark:ring-white/10">
-            <Logo size="sm" />
-            {tagline ? (
-              <p className="hidden font-display text-[clamp(1.375rem,0.9rem+1vw,2rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink lg:block">
-                {tagline}
-              </p>
-            ) : null}
+    <div aria-hidden className={cn('pub-auth-window', still && 'civic-still', className)}>
+      <div className="civic-auth-sky relative isolate flex h-full flex-col overflow-hidden lg:rounded-[28px] lg:ring-1 lg:ring-line">
+        <div className="hidden flex-col gap-3 px-10 pt-10 lg:flex xl:px-12 xl:pt-12">
+          <span className="civic-eyebrow">Cleaner cities. Brighter tomorrows.</span>
+          <span className="civic-eyebrow-rule" />
+        </div>
+
+        <div className="flex min-h-0 flex-1 items-end justify-center px-4 pb-8 pt-3 sm:pb-10 lg:items-center lg:px-8 lg:pb-0 lg:pt-2">
+          <div className="flex aspect-[4/3] h-full max-w-full items-center">
+            <Diorama still={still} className="max-w-none" sizes="(min-width: 1024px) 40vw, 60vw" />
           </div>
+        </div>
+
+        <div className="hidden px-10 pb-10 lg:block xl:px-12 xl:pb-12">
+          {tagline ? (
+            <p className="civic-display max-w-[30rem] text-[clamp(1.5rem,0.9rem+1vw,2.125rem)] leading-[1.08]">{tagline}</p>
+          ) : null}
+          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
+            {FEATURES.map(({ icon: Icon, label }) => (
+              <li key={label} className="flex items-center gap-2 text-[15px] font-medium text-ink-2">
+                <Icon className="size-5 text-primary" strokeWidth={1.8} />
+                {label}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>

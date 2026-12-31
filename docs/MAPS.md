@@ -21,11 +21,13 @@ Every full map has these features:
 - search for places, complaints, wards and landmarks, with recent searches;
 - My Location: blue dot, accuracy circle, heading cone on phones with a compass, and follow mode;
 - zoom, compass, 3D, fullscreen and scale controls, each a 44 px target;
+- the [3D city](#3d-city): complaints as towers and models, real sunlight, and a tour of the urgent ones;
 - long-press or right-click a place for its card: address, coordinates, Report here, Directions, Share, Copy,
   street photos (a link to Mapillary), and complaints within 300 m;
 - directions for driving, walking and cycling, with a list of turns;
 - a measure tool for distance and area;
-- a shareable view: the URL hash `#zoom/lat/lng` plus filters in the query string.
+- the whole of India as the opening view, on every visit and reload. **Back** from a complaint returns to the place you
+  left, and a link made with **Share** in a place's card opens at that place. Filters stay in the query string.
 
 ## Providers and keys
 
@@ -64,7 +66,7 @@ Keys used in the browser are public by nature. Restrict each one to your domains
 | Minimal | OpenFreeMap "positron" | The default for analysis screens (hotspots). |
 | Transit | Thunderforest Transport | Needs a key. |
 | Traffic (overlay) | TomTom flow tiles | Needs a key. |
-| 3D (switch) | OpenMapTiles buildings | Extruded buildings, tilted view; real relief on Terrain. |
+| 3D (switch) | OpenMapTiles buildings | Extruded buildings, tilted view; real relief on Terrain. On the three explorer maps also the [3D city](#3d-city). |
 
 Choices are remembered per screen in localStorage under `civicai.map.<screen>`. A screen passes its own default
 (`defaultBase`).
@@ -83,6 +85,37 @@ Complaint data keeps showing at every step.
 3. Add thumbnails `frontend/public/maps/thumbs/<id>-light.webp` and `<id>-dark.webp` (about 96 × 64).
 4. Put the attribution in the source. MapLibre shows it in the corner.
 5. Add a case to `src/components/maps/maps.test.js`.
+
+## 3D city
+
+The **3D** button of the city map, job map and citizen map draws the complaints with [three.js](https://threejs.org/)
+(MIT) inside the OpenStreetMap map. Code: `frontend/src/components/maps/scene/`.
+
+| Zoom | What shows | What it means |
+|---|---|---|
+| Below 14.4 | One hexagonal tower per area | Height: open complaints. Colour: the highest priority among them. Number: how many are open. A low green tile: everything there is resolved. With more than 90 busy areas, towers get shorter and only the busiest are numbered. |
+| From 14.4 | One small 3D model per complaint, on its street | Model and disc colour: category. Rim: priority. Grey: resolved. Red beam and ring: emergency. |
+| From 15 | Building shadows | The real direction and length for the time on the **sunlight** slider (sunrise to sunset today). |
+
+- **Click** a tower to fly into its area, or a model to open the complaint. Hovering names it.
+- **Tour** flies over up to six urgent open complaints of the loaded area: emergencies, then priority, then past the
+  deadline, at least 250 m apart. Dragging the map pauses it.
+- **Whole country** (below zoom 8). Smaller towers, one on each city; a click flies into that city.
+- **How it is drawn.** Two MapLibre custom layers share the map's WebGL context and camera, so nothing has to be kept
+  in sync. Complaints are drawn over the buildings on purpose: one is never hidden behind a house. Shadows come from the
+  building outlines and heights in the vector tiles (at most 5,000 buildings, the nearest ones), moved by the graphics
+  card, so the slider needs no rebuild.
+- **Limits.** Many buildings in OpenStreetMap have no recorded height; the tiles then use a default, so their shadows
+  are approximate. Shadows fall on the ground, not on other buildings, and are off on Terrain with relief. At most
+  1,200 models show at once (the most urgent in view).
+- **Cost.** three.js is a separate download, fetched the first time 3D is switched on. The flat map does not load it.
+- **When it cannot run** (no WebGL 2, a failed download, a driver error) the normal pins show instead.
+- **Accessibility.** The List button gives the same complaints to keyboard and screen readers. With reduced motion
+  nothing rises, pulses or flies, and the tour moves only when asked.
+
+Measured on the development laptop (Radeon integrated graphics, 6 CPU threads, 1366 × 820, Edge) while dragging, with
+10,000 made-up complaints put into the browser: 60 fps over the city and 58 fps at street zoom (95th percentile 17 ms per
+frame). Not measured on a real phone.
 
 ## Data on the map
 
@@ -142,6 +175,7 @@ usually forbid it.
 | Test | What it covers |
 |---|---|
 | `frontend/src/components/maps/maps.test.js` (26) | Providers and fallback, versions, `buildStyle`, URL state, prefs, `/geo/` row decoding, features, geometry, ward stats, duplicates, job sorting, CSV escaping, helpers. |
+| `frontend/src/components/maps/scene/scene.test.jsx` (17) | 3D city: sun position and daylight, towers, tour order, models, shadow geometry, camera move, pins as fallback. The drawing itself needs a graphics card and was checked by hand. |
 | `frontend/src/components/maps/controls.test.jsx` (5) | Layers panel (versions, 3D, data layers, Escape returns focus), search box (viewport bias, keyboard, recent searches). |
 | `backend/apps/core/test_maps.py` (18) | Geo rows, bbox and ids filters, role scoping; suggest per role; OSRM parsing, caching, outage back-off, ORS without key; route and trip endpoints (routing mocked); ward create/edit/delete and bad geometry; officer location share, list and stop; the two seed commands. |
 | `backend/apps/core/test_api_contract.py` | Every new endpoint is documented. |

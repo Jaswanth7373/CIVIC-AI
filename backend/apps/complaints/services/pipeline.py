@@ -41,6 +41,7 @@ from .context import (
 )
 from .analysis_report import build_analysis_report
 from .duplicates import DuplicateScan, preview_duplicates, save_duplicate_links, score_duplicates
+from .grounding import queue_grounding
 from .helpers import (
     DONE,
     FAILED,
@@ -127,7 +128,9 @@ def reanalyze_complaint(complaint, *, actor=None, request=None):
     auto-assigned only while nobody is assigned yet. A complaint whose first analysis failed ("submitted")
     continues through the normal flow.
     """
-    return _analyze_and_persist(complaint, actor=actor, prior_steps=None, request=request, reanalysis=True)
+    analysis = _analyze_and_persist(complaint, actor=actor, prior_steps=None, request=request, reanalysis=True)
+    run_side_effect("Queue the image-text detection", queue_grounding, complaint)   # the new prediction has new boxes
+    return analysis
 
 
 def analyze_preview(*, image_file=None, text="", latitude=None, longitude=None, address="", reported_category=None,

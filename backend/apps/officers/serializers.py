@@ -30,10 +30,15 @@ from apps.accounts.serializers import (
     validate_phone_number,
 )
 from apps.complaints.models import Complaint
-from apps.complaints.serializers import ComplaintListSerializer, DepartmentMiniSerializer, OfficerMiniSerializer
+from apps.complaints.serializers import (
+    CategoryMiniSerializer,
+    ComplaintListSerializer,
+    DepartmentMiniSerializer,
+    OfficerMiniSerializer,
+)
 from apps.core.serializers import to_coordinate_decimal
 from apps.core.utils import absolute_media_url
-from apps.departments.models import Department
+from apps.departments.models import CivicCategory, Department
 from apps.departments.serializers import clean_term_list
 
 from .models import OfficerProfile
@@ -115,6 +120,7 @@ class OfficerSerializer(serializers.ModelSerializer):
     user = OfficerUserSerializer(read_only=True)
     department = DepartmentMiniSerializer(read_only=True)
     department_id = serializers.IntegerField(read_only=True, allow_null=True)
+    category = CategoryMiniSerializer(read_only=True)
     base_latitude = serializers.FloatField(read_only=True, allow_null=True)
     base_longitude = serializers.FloatField(read_only=True, allow_null=True)
     active_workload = serializers.SerializerMethodField()
@@ -125,7 +131,7 @@ class OfficerSerializer(serializers.ModelSerializer):
     class Meta:
         model = OfficerProfile
         fields = [
-            "id", "user", "department", "department_id", "employee_id", "designation", "zone", "base_latitude",
+            "id", "user", "department", "department_id", "category", "employee_id", "designation", "zone", "base_latitude",
             "base_longitude", "max_active_complaints", "is_available", "skills", "joined_on", "active_workload",
             "resolved_count", "avg_resolution_hours", "avg_rating", "created_at",
         ]
@@ -156,19 +162,21 @@ class OfficerSerializer(serializers.ModelSerializer):
 class OfficerWriteSerializer(serializers.Serializer):
     """Create / update an officer from one flat payload::
 
-        {email, password, first_name, last_name, phone, is_active, department, employee_id, designation, zone,
-         base_latitude, base_longitude, max_active_complaints, is_available, skills, joined_on}
+        {email, password, first_name, last_name, phone, is_active, department, category, employee_id,
+         designation, zone, base_latitude, base_longitude, max_active_complaints, is_available, skills, joined_on}
 
     * create: ``password`` is required and checked by Django's password validators; the account always
       gets ``role=officer``; a blank ``employee_id`` becomes ``EMP-<user id>``.
     * update: ``password`` is optional (blank = keep the current one).
+    * ``category`` limits the officer to one category of the department (null = every category); it is cleared
+      when the officer moves to a department that does not handle it.
     * deactivating the account (``is_active=false``) also marks the officer unavailable, so the
       recommendation engine stops assigning work to them.
     The instance handled by ``update`` / returned by ``create`` is the ``OfficerProfile``.
     """
 
     USER_FIELDS = ("email", "first_name", "last_name", "phone", "is_active")
-    PROFILE_FIELDS = ("department", "employee_id", "designation", "zone", "base_latitude", "base_longitude",
+    PROFILE_FIELDS = ("department", "category", "employee_id", "designation", "zone", "base_latitude", "base_longitude",
                       "max_active_complaints", "is_available", "skills", "joined_on")
 
     email = serializers.EmailField(max_length=254)
@@ -180,6 +188,8 @@ class OfficerWriteSerializer(serializers.Serializer):
     is_active = serializers.BooleanField(required=False)
     department = serializers.PrimaryKeyRelatedField(queryset=Department.objects.all(), allow_null=True,
                                                     required=False)
+    category = serializers.PrimaryKeyRelatedField(queryset=CivicCategory.objects.all(), allow_null=True,
+                                                  required=False)
     employee_id = serializers.CharField(max_length=30, required=False, allow_blank=True)
     designation = serializers.CharField(max_length=100, required=False, allow_blank=True)
     zone = serializers.CharField(max_length=120, required=False, allow_blank=True)
@@ -242,6 +252,16 @@ class OfficerWriteSerializer(serializers.Serializer):
         password = attrs.get("password") or ""
         if self.instance is None and not password:
             errors["password"] = ["A password is required for a new officer account."]
+
+        department = attrs.get("department", getattr(self.instance, "department", None))
+        category = attrs.get("category", getattr(self.instance, "category", None))
+        if category is not None and (department is None or department.pk not in (
+                category.department_id, category.secondary_department_id)):
+            if attrs.get("category") is not None:
+                errors["category"] = [f"{category.name} is not handled by "
+                                      f"{department.name if department else 'an officer without a department'}."]
+            else:
+                attrs["category"] = None
 
         latitude = attrs.get("base_latitude", getattr(self.instance, "base_latitude", None))
         longitude = attrs.get("base_longitude", getattr(self.instance, "base_longitude", None))

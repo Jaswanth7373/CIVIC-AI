@@ -37,9 +37,11 @@ from ai.exceptions import ModelUnavailableError
 
 from . import config as vcfg
 from . import postprocessing as post
+from .grounding import describe as grounding_describe
 from .heuristics import extract_features
 from .preprocessing import bgr_to_pil, letterbox
 from . import adapter as adapter_mod
+from . import region_check as check_mod
 from .regions import REGION_MODEL_VERSION, RegionAnalyzer
 from .scene import describe as scene_describe
 
@@ -200,6 +202,8 @@ class CLIPZeroShotModel:
         if self.regional:
             learned = (", plus a few-shot adapter learned from labelled photos"
                        if adapter_mod.load() is not None else "")
+            if check_mod.load() is not None:
+                learned += " and a trained check of every marked area"
             return (f"CLIP region analysis ({ai_config.CLIP_MODEL}, full photo + 9 tiles, defect vs intact prompts"
                     f"{learned})")
         return f"CLIP zero-shot classification ({ai_config.CLIP_MODEL})"
@@ -263,7 +267,8 @@ class CLIPZeroShotModel:
         result = self._regions.analyze(img, categories=categories, custom_prompts=custom,
                                        tta=vcfg.tta_enabled())
         detections = [{"label": r["label"], "confidence": r["confidence"], "box": r["box"], "defect": r["defect"],
-                       "centrality": r["centrality"], "crop": r["crop"]} for r in result["regions"]]
+                       "label_confidence": r["label_confidence"], "centrality": r["centrality"], "crop": r["crop"]}
+                      for r in result["regions"]]
         return {
             "label_probs": result["label_probs"],
             "detections": detections,
@@ -274,6 +279,7 @@ class CLIPZeroShotModel:
             "crops": result["crops"],
             "tta": result["tta"],
             "adapter": result.get("adapter"),
+            "region_check": result.get("region_check"),
         }
 
     def predict_whole(self, img: np.ndarray, *, categories=None) -> dict:
@@ -442,16 +448,16 @@ def _report(model, status: str, detail: str) -> None:
 
 
 def get_vision_model(mode: str | None = None):
-    """Return ``(model, fallback_reason)`` for ``mode`` (default: the current ``MODEL_MODE``).
+    """Return ``(model, fallback_reason)`` for ``mode`` (default: ``VISION_MODE``, else ``MODEL_MODE``).
 
     demo        -> the OpenCV heuristics, ``fallback_reason=None``.
     production  -> YOLO26 if ``ultralytics`` and the weights exist, else CLIP zero-shot, else the demo
                    heuristics with ``fallback_reason`` explaining what was missing.
     """
-    mode = mode or ai_config.get_model_mode()
+    mode = mode or ai_config.get_vision_mode()
     demo = get_demo_model()
     if mode != "production":
-        _report(demo, "active", "MODEL_MODE=demo: transparent OpenCV heuristics, confidences capped at 75%.")
+        _report(demo, "active", "Demo mode: transparent OpenCV heuristics, confidences capped at 75%.")
         return demo, None
     reasons = []
     for loader in (load_yolo_model, load_clip_model):
@@ -486,7 +492,7 @@ def describe_models() -> list[dict]:
     ``available`` (usable, not loaded yet or not used in this mode) / ``active`` (loaded and in use) /
     ``fallback`` (production requested but the demo technique is being used).
     """
-    mode = ai_config.get_model_mode()
+    mode = ai_config.get_vision_mode()
     registry = {s["name"]: s for s in get_statuses()}
 
     def loaded(name):
@@ -511,7 +517,7 @@ def describe_models() -> list[dict]:
     else:
         yolo_status = "available"
         yolo_detail = "Weights found; loaded on the first production request." if mode == "production" else \
-            "Ready; used when MODEL_MODE=production."
+            "Ready; used when VISION_MODE or MODEL_MODE is production."
     yolo_usable = yolo_status in ("available", "active")
 
     clip_state, clip_detail = clip_status()
@@ -523,7 +529,7 @@ def describe_models() -> list[dict]:
     if clip_state == "available" and mode == "production":
         clip_detail += " Standby behind YOLO." if yolo_usable else " Used for classification in production mode."
     elif clip_state == "available":
-        clip_detail += " Used when MODEL_MODE=production."
+        clip_detail += " Used when VISION_MODE or MODEL_MODE is production."
     clip_usable = clip_state in ("available", "active")
 
     if mode != "production":
@@ -545,4 +551,5 @@ def describe_models() -> list[dict]:
         {"name": "Demo OpenCV heuristics", "task": TASK, "framework": f"OpenCV {cv2.__version__}",
          "version": vcfg.DEMO_MODEL_VERSION, "status": demo_status, "is_demo": True, "detail": demo_detail},
         {**scene_describe(), "name": "YOLO26 scene detector"},
+        grounding_describe(),
     ]

@@ -4,7 +4,8 @@
  *
  * - PhotoStep: FileDropzone (drag & drop, preview, replace / remove, "Take photo" with the rear camera on
  *   phones) + the live AI suggestion once a photo is chosen
- * - DetailsStep: description (10-2000 characters with a counter), the AI suggestion next to the optional
+ * - DetailsStep: description (10-2000 characters with a counter; "Describe from photo" drafts it from the photo
+ *   analysis, "Speak" dictates it in English or ten Indian languages), the AI suggestion next to the optional
  *   category select, incident date and time (defaults to now, never in the future), optional title
  * - LocationStep: LocationPicker (search, GPS, click or drag) + the address fields it fills in, all editable
  * - ReviewStep: everything at a glance with an edit button per section, and the nearby-duplicates check
@@ -36,6 +37,7 @@ import {
 } from './reportForm'
 import { SimilarReports } from './SimilarReports'
 import { VoiceInput } from './VoiceInput'
+import { DescribeFromPhoto } from './DescribeFromPhoto'
 import { useI18n } from '@/hooks/useI18n'
 import { useObjectUrl } from './useObjectUrl'
 
@@ -136,10 +138,17 @@ export function DetailsStep({ form, errors, onField, suggestion, categories, onA
           placeholder="For example: deep pothole in the left lane outside the Ameerpet metro exit. Two-wheelers swerve into traffic to avoid it."
         />
       </FormField>
-      <VoiceInput
-        className="-mt-3 flex items-center"
-        onText={(text) => onField('description', `${form.description.trim()} ${text}`.trim().slice(0, DESCRIPTION_MAX))}
-      />
+      <div className="-mt-2 space-y-3 rounded-xl border border-line bg-surface-2/60 p-3">
+        <DescribeFromPhoto
+          image={form.image}
+          suggestion={suggestion}
+          categories={categories}
+          description={form.description}
+          maxLength={DESCRIPTION_MAX}
+          onDescription={(text) => onField('description', text)}
+        />
+        <VoiceInput onText={(text) => onField('description', `${form.description.trim()} ${text}`.trim().slice(0, DESCRIPTION_MAX))} />
+      </div>
 
       <AISuggestion
         suggestion={suggestion}
@@ -201,13 +210,16 @@ export function LocationStep({ form, errors, onPosition, onAddress, onAddressFie
   const fieldError = (key) => errors[key]
   return (
     <div className="space-y-5">
-      <LocationPicker
-        value={form.position}
-        onChange={onPosition}
-        onAddress={onAddress}
-        height={wide ? 360 : 300}
-        error={errors.latitude || errors.longitude}
-      />
+      <div id="report-location">
+        <LocationPicker
+          value={form.position}
+          onChange={onPosition}
+          onAddress={onAddress}
+          height={wide ? 360 : 300}
+          error={errors.latitude || errors.longitude}
+          wholeCountry
+        />
+      </div>
       <fieldset className="min-w-0 space-y-4">
         <legend className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-ink">
           Address

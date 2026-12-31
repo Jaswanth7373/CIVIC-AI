@@ -37,6 +37,24 @@ def get_model_mode() -> str:
     return mode if mode in ("demo", "production") else "demo"
 
 
+def get_vision_mode() -> str:
+    """Mode of the photo classifier: ``VISION_MODE`` when set, else ``MODEL_MODE`` (read on every call).
+
+    ``VISION_MODE=production`` with ``MODEL_MODE=demo`` uses the trained photo model while text, sentiment and
+    duplicates keep their light techniques. The demo photo heuristics are weak on real photos (docs/VISION_REAL_WORLD.md),
+    and the photo model alone needs far less memory than the complete production mode."""
+    mode = str(_env("VISION_MODE", "")).strip().lower()
+    return mode if mode in ("demo", "production") else get_model_mode()
+
+
+def get_text_mode() -> str:
+    """Which technique reads the description: ``TEXT_MODE=advanced`` or "" (follow ``MODEL_MODE``).
+
+    ``advanced`` keeps TF-IDF and adds text mining, BGE-M3, SPLADE, ColBERTv2, rank fusion and a cross-encoder
+    (``ai/rag``, docs/NLP_ADVANCED.md). It needs ``scripts/setup_rag_models.py`` once and about 1.2 GB of memory."""
+    return "advanced" if str(_env("TEXT_MODE", "")).strip().lower() == "advanced" else ""
+
+
 def is_demo_mode() -> bool:
     return get_model_mode() == "demo"
 

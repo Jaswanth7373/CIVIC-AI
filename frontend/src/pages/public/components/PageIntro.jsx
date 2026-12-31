@@ -1,67 +1,58 @@
 /**
- * Opening scene of the inner public pages (How it works, About, Contact): an editorial header. An eyebrow index
- * ("01 / How it works"), the page title (the page's one h1) set very large with its words rising out of a mask, a
- * lead paragraph, optional extra content (a call to action) and optional decorative art on the right: the street's
- * own category objects (pre-rendered stills, no WebGL) drifting on parallax layers over a giant outlined index
- * numeral and a lane line drawn in code. It also sets the browser tab title ("About CivicAI | CivicAI"), like
+ * Opening of the inner public pages (How it works, About, Contact), in the landing hero's language: a pill eyebrow,
+ * the page title (the page's one h1, its words rising in), a lead paragraph, optional extra content (a call to
+ * action) and optional art on the right: a real photograph of an Indian street (StreetPhoto) in a large rounded
+ * frame that drifts gently as the page scrolls. It also sets the browser tab title ("About CivicAI | CivicAI"), like
  * PageHeader does for the dashboard screens.
  *
  * Reduced motion and the pre-rendered first paint: the plain heading, the art in place.
  *
- * Props: title (string), documentTitle, index ('01'), eyebrow (label after the index), lead, objects (category kinds
- * for the art, up to three), aside (content in the art's place), className, children (rendered under the lead).
+ * Props: title (string), documentTitle, index (kept for old call sites; not shown), eyebrow, lead, shot (the photo:
+ * a StreetPhoto shot such as 'calm' or 'analyze'), aside (content in the art's place), className, children
+ * (rendered under the lead).
  */
 import { Parallax, RevealText } from '@/components/motion'
-import { CategoryObject } from '@/components/three/CategoryObject'
+import { StreetPhoto } from '@/components/media/StreetPhoto'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn } from '@/utils/cn'
+import { MUTED_TEXT_AA } from './contrast'
 import { Container } from './Section'
 
-/** Where each object of the art sits, how big it is and how far it drifts (far layers lag more). */
-const ART_SLOTS = [
-  { className: 'left-[8%] top-[18%]', size: 208, speed: 0.12 },
-  { className: 'right-[4%] top-[4%]', size: 132, speed: 0.24 },
-  { className: 'bottom-[2%] right-[18%]', size: 112, speed: -0.08 },
-]
+const TITLE = 'text-balance font-display text-[clamp(2.75rem,1.6rem+4.2vw,5.25rem)] font-bold leading-[0.98] tracking-[-0.045em] text-ink'
 
-function IntroArt({ index, objects }) {
+function IntroArt({ shot }) {
   return (
-    <div aria-hidden="true" className="pub-intro-art relative hidden h-[22rem] lg:block xl:h-[24rem]">
-      <span className="pub-intro-numeral absolute -right-2 -top-10 select-none">{index}</span>
-      <svg className="absolute inset-x-0 bottom-10 h-24 w-full text-marking-500" viewBox="0 0 400 96" fill="none" preserveAspectRatio="none">
-        <path d="M0 80 C 120 80, 160 20, 400 16" stroke="currentColor" strokeWidth="3" strokeDasharray="18 14" strokeLinecap="round" opacity="0.7" />
-        <path d="M0 92 C 130 92, 180 34, 400 30" stroke="var(--c-line-strong)" strokeWidth="1" />
-      </svg>
-      {objects.slice(0, ART_SLOTS.length).map((kind, slot) => (
-        <Parallax key={kind} speed={ART_SLOTS[slot].speed} className={cn('absolute', ART_SLOTS[slot].className)}>
-          <CategoryObject kind={kind} size={ART_SLOTS[slot].size} bob={slot === 0} />
-        </Parallax>
-      ))}
+    <div aria-hidden="true" className="relative hidden h-[24rem] lg:block xl:h-[26rem]">
+      <Parallax speed={0.1} className="absolute inset-0" innerClassName="size-full">
+        <div className="relative size-full overflow-hidden rounded-[28px] shadow-[var(--elev-floating)] ring-1 ring-line">
+          <StreetPhoto shot={shot} sizes="(min-width: 1280px) 30rem, 26rem" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+        </div>
+      </Parallax>
     </div>
   )
 }
 
-export function PageIntro({ title, documentTitle, index, eyebrow, lead, objects, aside, className, children }) {
+export function PageIntro({ title, documentTitle, eyebrow, lead, shot, aside, className, children }) {
   useDocumentTitle(documentTitle ?? (typeof title === 'string' ? title : undefined))
-  const side = aside ?? (objects?.length ? <IntroArt index={index} objects={objects} /> : null)
+  const side = aside ?? (shot ? <IntroArt shot={shot} /> : null)
 
   return (
-    <header className={cn('pub-intro relative overflow-clip border-b border-line bg-bg', className)}>
-      <Container className="relative grid gap-10 pb-14 pt-14 sm:pb-20 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-end lg:gap-12 lg:pb-24 lg:pt-24 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+    <header className={cn('pub-intro relative isolate overflow-clip border-b border-line bg-bg', className)}>
+      <Container className="relative grid gap-10 pb-16 pt-12 sm:pb-20 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-16 lg:pb-24 lg:pt-20 xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
         <div className="min-w-0">
           {eyebrow ? (
-            <p className="eyebrow flex items-center gap-3">
-              {index ? <span className="text-ink">{index}</span> : null}
-              {index ? <span aria-hidden className="h-px w-10 bg-line-strong" /> : null}
-              <span>{eyebrow}</span>
+            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-2">
+              <span aria-hidden className="block size-1.5 rounded-full bg-primary" />
+              {eyebrow}
             </p>
           ) : null}
           {typeof title === 'string' ? (
-            <RevealText as="h1" text={title} stagger={0.06} className="pub-intro-title mt-6 text-ink" wordClassName="pb-[0.08em]" />
+            <RevealText as="h1" text={title} stagger={0.05} className={cn(TITLE, 'mt-6')} wordClassName="pb-[0.08em]" />
           ) : (
-            <h1 className="pub-intro-title mt-6 text-ink">{title}</h1>
+            <h1 className={cn(TITLE, 'mt-6')}>{title}</h1>
           )}
-          {lead ? <p className="lead-fluid mt-8 max-w-[42rem] text-ink-2">{lead}</p> : null}
+          {lead ? <p className="mt-6 max-w-[40rem] text-pretty text-[17px] leading-relaxed text-ink-2 sm:text-lg">{lead}</p> : null}
           {children}
         </div>
         {side ? <div className="min-w-0">{side}</div> : null}

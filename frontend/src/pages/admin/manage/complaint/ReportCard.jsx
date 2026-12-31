@@ -7,7 +7,7 @@
  * - categories: CategoryMini list (names the detection labels)
  */
 import { CalendarClock, ImageOff, Mail, MapPin, Phone, Tag, UserRound } from 'lucide-react'
-import { ImageWithBoxes } from '@/components/ai'
+import { ImageWithBoxes, photoObjects } from '@/components/ai'
 import { CategoryBadge } from '@/components/complaints'
 import { MiniMap } from '@/components/maps'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
@@ -36,7 +36,7 @@ export function ReportCard({ complaint, categories }) {
               <ImageWithBoxes
                 src={image.url}
                 alt={`Photo reported with ${complaint.complaint_number}`}
-                objects={prediction?.detected_objects}
+                objects={photoObjects(prediction)}
                 boxes={prediction?.bounding_boxes}
                 categories={categories}
                 maxHeight="22rem"

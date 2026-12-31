@@ -1,8 +1,7 @@
 /**
  * Visual regression of the public pages (see playwright.config.js for how to run it).
  *
- * Stable by construction: prefers-reduced-motion is on, so the 3D areas show their pre-rendered stills (live WebGL
- * frames differ by GPU and are not compared); the API is answered from a fixture; the clock is fixed; the battery
+ * Stable by construction: prefers-reduced-motion is on, so no entrance or photo drift is mid-flight; the API is answered from a fixture; the clock is fixed; the battery
  * reads as charging, so the low-battery rule cannot change what is shown.
  */
 import { readFileSync } from 'node:fs'
@@ -24,7 +23,6 @@ async function prepare(page, theme) {
   await page.clock.setFixedTime(new Date('2026-12-01T10:30:00+05:30'))
   await page.addInitScript((value) => {
     window.localStorage.setItem('civicai.theme', value)
-    window.localStorage.setItem('civicai:language', 'en')
     const battery = { charging: true, level: 1, addEventListener() {}, removeEventListener() {} }
     Object.defineProperty(navigator, 'getBattery', { value: () => Promise.resolve(battery) })
   }, theme)
@@ -46,6 +44,11 @@ async function prepare(page, theme) {
 /** Scrolls through the page so lazy images and in-view reveals have run, then waits for every image. */
 async function settle(page) {
   await page.evaluate(async () => {
+    // Lazy images far from the viewport may never be requested after the scroll returns to the top, and would
+    // then load during the full-page capture (a different picture on every run): ask for all of them now.
+    for (const img of document.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager'
+    // The full-page capture resizes the page; decoded in step with the paint, a picture cannot be missing from it.
+    for (const img of document.images) img.decoding = 'sync'
     const step = Math.max(200, window.innerHeight * 0.8)
     for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
       window.scrollTo(0, y)
@@ -56,9 +59,11 @@ async function settle(page) {
   await page.waitForLoadState('networkidle')
   await page.evaluate(async () => {
     await document.fonts.ready
-    // Only images that are laid out (a lazy image inside a hidden branch never loads), and at most 5 s.
+    // Only images that are not hidden (a lazy image inside a display:none branch never loads), and at most 5 s.
+    // checkVisibility, not getClientRects: an image in a band the browser has not laid out yet (content-visibility:
+    // auto) has no boxes but is still about to paint in the full-page capture.
     const pending = [...document.images]
-      .filter((img) => !img.complete && img.getClientRects().length > 0)
+      .filter((img) => !img.complete && (img.checkVisibility ? img.checkVisibility() : img.getClientRects().length > 0))
       .map((img) => new Promise((resolve) => {
         img.addEventListener('load', resolve, { once: true })
         img.addEventListener('error', resolve, { once: true })
@@ -75,15 +80,15 @@ for (const entry of PAGES) {
       await page.goto(entry.path)
       await expect(page.getByRole('heading', { level: 1, name: entry.heading }).first()).toBeVisible()
       await settle(page)
-      // The first screen, 3D stills included.
+      // The first screen, photos included.
       await expect(page).toHaveScreenshot(`${entry.name}-${theme}.png`)
       if (entry.full) {
         // The whole page. Taking it resizes the page, and a still that re-measures its box can repaint mid-capture,
-        // so the stills are masked here (they are compared in the first-screen shot and by their own file names).
+        // so the photos are masked here (they are compared in the first-screen shot).
         await expect(page).toHaveScreenshot(`${entry.name}-${theme}-full.png`, {
           fullPage: true,
           timeout: 20000,
-          mask: [page.locator('img[data-poster]')],
+          mask: [page.locator('img[data-photo]')],
         })
       }
     })

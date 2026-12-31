@@ -8,11 +8,11 @@ const CHUNK_ERROR = /Failed to fetch dynamically imported module|error loading d
 
 /**
  * Router `errorElement`: shown instead of a screen that threw while rendering or loading. Each case has its own
- * road-sign scene, so the screen says at a glance what kind of stop this is:
- * - 404 responses: "Page not found" - a dead-end sign behind a barrier.
+ * street photograph, so the screen says at a glance what kind of stop this is:
+ * - 404 responses: "Page not found" - an unfinished drain by the road.
  * - A lazy page chunk that failed to load (usually a new deployment replaced the files, or the network
- *   dropped): a detour sign; offers a reload, which fetches the current version.
- * - Anything else: road works; a plain explanation, a reload button and a way home. Technical details are only
+ *   dropped): a street of parked autos and a reload icon; offers a reload, which fetches the current version.
+ * - Anything else: a road of potholes; a plain explanation, a reload button and a way home. Technical details are only
  *   shown in development builds.
  */
 export function RouteErrorBoundary() {

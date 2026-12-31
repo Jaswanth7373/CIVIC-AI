@@ -17,11 +17,18 @@ Demo technique (``MODEL_MODE=demo``): **TF-IDF + logistic regression / neural ne
     analysis (``TruncatedSVD``, ``NEURAL_LSA_COMPONENTS`` dimensions, L2-normalised) compresses the
     sparse TF-IDF space into dense "topic" coordinates, and a feed-forward neural network
     (``MLPClassifier``: two hidden ReLU layers ``NEURAL_HIDDEN_LAYERS``, Adam, L2 penalty
-    ``NEURAL_ALPHA``) learns non-linear combinations of them. The final probabilities are the soft
-    vote ``(1 - NEURAL_WEIGHT) * p_logreg + NEURAL_WEIGHT * p_neural``; both votes are reported in
-    ``component_probabilities``. On the 90 hand-written challenge complaints the network averaged
-    91.8 % over five seeds (worst seed 91.1 %, the logistic regression's own score) and trains in a
-    few seconds on CPU, without PyTorch.
+    ``NEURAL_ALPHA``) learns non-linear combinations of them.
+
+    The third voter is **text mining** (``text_mining.TopicTermClassifier``): the topics mined from the
+    labelled complaints and the terms that set each category apart.
+
+    The final probabilities are the soft vote with ``VOTE_WEIGHTS``; every vote is reported in
+    ``component_probabilities``. All three train in seconds on a CPU, without PyTorch.
+
+Advanced technique (``TEXT_MODE=advanced``, any ``MODEL_MODE``): the three voters above **plus** BGE-M3 and a
+    vote of the most similar labelled complaints found by TF-IDF, BGE-M3, SPLADE and ColBERTv2 together
+    (``ai/rag/text_model.py``, docs/NLP_ADVANCED.md). When its models are missing, the next technique is used and
+    ``fallback_reason`` says so.
 
 Production technique (``MODEL_MODE=production``), first available of:
 
@@ -78,18 +85,18 @@ from ..common import get_or_load, get_statuses, set_status
 from pathlib import Path
 
 from ..config import (BACKEND_ROOT, CIVIC_CLASSES, CLASS_LABELS, MODEL_PATH, TEXT_EMBEDDING_MODEL, TEXT_TRANSFORMER_BASE_MODEL,
-                      TEXT_TRANSFORMER_DIR, get_model_mode, get_text_classifier_backend)
+                      TEXT_TRANSFORMER_DIR, get_model_mode, get_text_classifier_backend, get_text_mode)
 from . import backends
 from . import transformer_classifier as _transformer
-from .corpus import (COMPLAINT_CORPUS, MULTILINGUAL_CORPUS, preprocessing_fingerprint, training_complaints,
+from .corpus import (COMPLAINT_CORPUS, MULTILINGUAL_CORPUS, NATURAL_CORPUS, preprocessing_fingerprint, training_complaints,
                      training_fingerprint)
 from .text_preprocessor import normalize_phrase, normalize_text, tokenize
 
 logger = logging.getLogger("ai.nlp")
 
-CLASSIFIER_VERSION = "1.2"   # 1.2: also trained on the native-script multilingual corpus
-MODEL_VERSION_DEMO = "demo-tfidf-nn-1.2"
-DEMO_TECHNIQUE = "TF-IDF + logistic regression / neural network ensemble"
+CLASSIFIER_VERSION = "1.3"   # 1.3: also trained on the natural corpus; text mining is the third voter
+MODEL_VERSION_DEMO = "demo-tfidf-nn-1.3"
+DEMO_TECHNIQUE = "TF-IDF + logistic regression / neural network / text mining ensemble"
 PRODUCTION_TECHNIQUE = "Sentence-Transformer embeddings + logistic regression"
 TRANSFORMER_TECHNIQUE = "Fine-tuned multilingual DistilBERT"
 TRANSFORMER_REPORT = "report_transformer.json"
@@ -104,8 +111,9 @@ NEURAL_LSA_COMPONENTS = 200      # TruncatedSVD dimensions of the TF-IDF space (
 NEURAL_HIDDEN_LAYERS = (256, 128)
 NEURAL_ALPHA = 1e-3              # L2 penalty of the network weights
 NEURAL_MAX_ITER = 300
-NEURAL_WEIGHT = 0.5              # share of the neural network in the soft vote
 NEURAL_SEED = 0
+VOTERS = ("logistic_regression", "neural_network", "text_mining")
+VOTE_WEIGHTS = (0.4, 0.4, 0.2)   # share of each voter in the demo soft vote, same order
 KEYWORD_BOOST = 0.5   # weight of a full-strength keyword match relative to model probability
 WORD_WEIGHT = 1.0
 PHRASE_WEIGHT = 1.5
@@ -187,19 +195,20 @@ def build_neural_network(n_features):
 
 
 class TfidfNeuralEnsemble:
-    """Soft vote of the TF-IDF logistic regression and the TF-IDF neural network.
+    """Soft vote of the TF-IDF logistic regression, the TF-IDF neural network and text mining.
 
     Exposes the small sklearn surface the rest of the code uses (``classes_``, ``named_steps`` of the
     logistic-regression pipeline for ``evidence_terms``, ``predict_proba(feature dicts)``). The TF-IDF
-    features are computed once and shared by both voters.
+    features are computed once and shared by the first two voters.
     """
 
-    def __init__(self, logreg, neural, weight=NEURAL_WEIGHT):
-        if list(neural.classes_) != list(logreg.classes_):
-            raise ValueError("the two voters must share the class order")
+    def __init__(self, logreg, neural, mining, weights=VOTE_WEIGHTS):
+        if not list(neural.classes_) == list(logreg.classes_) == list(mining.classes_):
+            raise ValueError("the voters must share the class order")
         self.logreg = logreg
         self.neural = neural
-        self.weight = float(weight)
+        self.mining = mining
+        self.weights = tuple(float(w) for w in weights)
         self.classes_ = logreg.classes_
 
     @property
@@ -207,20 +216,22 @@ class TfidfNeuralEnsemble:
         return self.logreg.named_steps
 
     def component_proba(self, docs):
-        """``(p_logreg, p_neural)`` for feature dicts, columns ordered like ``classes_``."""
+        """``(p_logreg, p_neural, p_mining)`` for feature dicts, columns ordered like ``classes_``."""
         matrix = self.logreg.named_steps["features"].transform(docs)
-        return self.logreg.named_steps["clf"].predict_proba(matrix), self.neural.predict_proba(matrix)
+        return (self.logreg.named_steps["clf"].predict_proba(matrix), self.neural.predict_proba(matrix),
+                self.mining.predict_proba(docs))
 
     def predict_proba(self, docs):
-        p_logreg, p_neural = self.component_proba(docs)
-        return (1.0 - self.weight) * p_logreg + self.weight * p_neural
+        return sum(w * p for w, p in zip(self.weights, self.component_proba(docs)))
 
 
 def train_demo(preps, labels):
-    """Fit the demo TF-IDF pipeline and the TF-IDF neural network on preprocessed documents."""
+    """Fit the three demo voters (TF-IDF pipeline, neural network, text mining) on preprocessed documents."""
     import warnings
 
     from sklearn.exceptions import ConvergenceWarning
+
+    from .text_mining import TopicTermClassifier
 
     docs, labels = [features(p) for p in preps], list(labels)
     pipeline = build_demo_pipeline()
@@ -230,7 +241,7 @@ def train_demo(preps, labels):
     with warnings.catch_warnings():   # tiny corpora may stop at max_iter; the vote is still well defined
         warnings.simplefilter("ignore", ConvergenceWarning)
         neural.fit(matrix, labels)
-    return TfidfNeuralEnsemble(pipeline, neural)
+    return TfidfNeuralEnsemble(pipeline, neural, TopicTermClassifier().fit(docs, labels))
 
 
 def encode_canonical(encoder, preps):
@@ -269,27 +280,34 @@ class TextClassifier:
         """Class probabilities, shape (n_docs, n_classes), columns ordered like ``self.classes``."""
         if self.is_demo:
             return self.model.predict_proba([features(p) for p in preps])
-        if self.kind == "transformer":
+        if self.kind in ("transformer", "advanced"):
             return self.model.predict_proba(preps)
         return self.model.predict_proba(encode_canonical(self.encoder, preps))
 
     def component_probabilities(self, prep):
-        """Each voter's top classes ``{"logistic_regression": {...}, "neural_network": {...}}`` (demo only)."""
-        if not self.is_demo or not hasattr(self.model, "component_proba"):
+        """Each voter's top classes ``{"logistic_regression": {...}, ...}`` (demo and advanced models)."""
+        if self.kind == "advanced":
+            votes = self.model.votes(prep).items()
+        elif self.is_demo and hasattr(self.model, "component_proba"):
+            votes = [(name, p[0]) for name, p in zip(VOTERS, self.model.component_proba([features(prep)]))]
+        else:
             return {}
-        p_logreg, p_neural = self.model.component_proba([features(prep)])
         out = {}
-        for name, row in (("logistic_regression", p_logreg[0]), ("neural_network", p_neural[0])):
+        for name, row in votes:
             ranked = sorted(zip(self.classes, map(float, row)), key=lambda kv: -kv[1])[:3]
             out[name] = {c: round(p, 4) for c, p in ranked}
         return out
+
+    def similar_examples(self, prep):
+        """The labelled complaints nearest to this text (advanced model only)."""
+        return self.model.neighbours(prep) if self.kind == "advanced" else []
 
     def evidence_terms(self, prep, label, k=3):
         """Word n-grams that pushed the demo model towards ``label`` the most (coef x tf-idf); for the
         fine-tuned transformer, the words whose occlusion lowers ``p(label)`` the most."""
         if self.kind == "transformer" and label in self.classes:
             return self.model.evidence_terms(prep, label, k)
-        if not self.is_demo or label not in self.classes:
+        if self.kind not in ("tfidf", "advanced") or label not in self.classes:
             return []
         word_vectorizer = self.model.named_steps["features"].transformer_list[0][1].named_steps["tfidf"]
         if self._word_vocab is None:
@@ -310,7 +328,7 @@ def _fingerprint(mode):
              sklearn.__version__, f"C={DEMO_C if mode == 'demo' else PRODUCTION_C}"]
     if mode == "demo":
         parts.append(f"nn={NEURAL_LSA_COMPONENTS}/{NEURAL_HIDDEN_LAYERS}/{NEURAL_ALPHA}/{NEURAL_MAX_ITER}/"
-                     f"{NEURAL_WEIGHT}/{NEURAL_SEED}")
+                     f"{VOTE_WEIGHTS}/{NEURAL_SEED}/mining")
     if mode == "production":
         parts.append(TEXT_EMBEDDING_MODEL)
     return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
@@ -436,14 +454,39 @@ def _load_production():
                           technique=technique, info=info, encoder=backend.model)
 
 
+def _load_advanced():
+    from ..rag import text_model
+
+    missing = text_model.missing()
+    if missing:
+        return _Unavailable("missing " + ", ".join(missing) + "; run scripts/setup_rag_models.py")
+    try:
+        demo = get_or_load("nlp.text_classifier.demo", _load_demo)
+        started = time.perf_counter()
+        model = text_model.AdvancedTextModel(demo.model)
+    except Exception as exc:
+        logger.warning("Advanced text model could not be loaded: %s", exc)
+        return _Unavailable(f"{type(exc).__name__}: {exc}"[:240])
+    info = {"rows": demo.info.get("rows"), "source": "trained layers on pretrained models",
+            "load_seconds": round(time.perf_counter() - started, 2)}
+    return TextClassifier(mode="advanced", model=model, version=text_model.VERSION, technique=text_model.TECHNIQUE,
+                          info=info, kind="advanced")
+
+
 def get_classifier():
-    """``(TextClassifier, fallback_reason)`` for the current ``MODEL_MODE`` (models cached per process)."""
+    """``(TextClassifier, fallback_reason)`` for the current ``TEXT_MODE`` / ``MODEL_MODE`` (cached per process)."""
     fallback_reason = None
+    if get_text_mode() == "advanced":
+        advanced = get_or_load("nlp.text_classifier.advanced", _load_advanced)
+        if isinstance(advanced, TextClassifier):
+            _report_status(advanced, None)
+            return advanced, None
+        fallback_reason = f"Advanced text model unavailable ({advanced.error})"
     if get_model_mode() == "production":
         production = get_or_load("nlp.text_classifier.production", _load_production)
         if isinstance(production, TextClassifier):
-            _report_status(production, None)
-            return production, None
+            _report_status(production, fallback_reason)
+            return production, fallback_reason
         fallback_reason = f"Production text model unavailable ({production.error})"
     demo = get_or_load("nlp.text_classifier.demo", _load_demo)
     _report_status(demo, fallback_reason)
@@ -458,26 +501,27 @@ def _report_status(classifier, fallback_reason):
                   "complaints in 8 language varieties (English, Hinglish, romanised Telugu, Hindi, Marathi, Telugu, "
                   f"Tamil, Kannada); trained {classifier.info.get('trained_at')}.")
     else:
-        detail = (f"Trained on {classifier.info.get('rows')} synthetic, template-generated complaints "
+        detail = (f"Trained on {classifier.info.get('rows')} synthetic complaints: templates plus 338 naturally worded "
                   "(English, Hinglish, romanised Telugu + native-script Hindi, Marathi, Telugu, Tamil, Kannada; "
                   f"{classifier.info.get('source')}).")
     note = classifier.info.get("note")
     if note:
         detail += f" {note[:1].upper()}{note[1:].rstrip('.')}."
     if fallback_reason:
-        detail = f"{fallback_reason}; using {DEMO_TECHNIQUE}. " + detail
+        detail = f"{fallback_reason}; using {classifier.technique}. " + detail
     set_status(STATUS_NAME, task=STATUS_TASK, status="fallback" if fallback_reason else "active",
                version=classifier.version, framework=_framework(classifier.kind),
                is_demo=classifier.is_demo, detail=detail)
 
 
 _FRAMEWORKS = {
-    "tfidf": "scikit-learn (TF-IDF, LSA, MLP neural network)",
+    "tfidf": "scikit-learn (TF-IDF, LSA, MLP neural network, NMF text mining)",
+    "advanced": "ONNX Runtime (BGE-M3, SPLADE, ColBERTv2) + scikit-learn",
     "sentence-transformer": "sentence-transformers + scikit-learn",
     "transformer": "Hugging Face transformers + PyTorch (fine-tuned DistilBERT)",
 }
 _REPORTS = {"tfidf": "report_demo.json", "sentence-transformer": "report_production.json",
-            "transformer": TRANSFORMER_REPORT}
+            "transformer": TRANSFORMER_REPORT, "advanced": "report_advanced.json"}
 
 
 def _framework(kind):
@@ -487,6 +531,8 @@ def _framework(kind):
 def _kind_of_status(status):
     if status["is_demo"]:
         return "tfidf"
+    if str(status.get("version", "")).startswith("advanced-"):
+        return "advanced"
     return "transformer" if str(status.get("version", "")).startswith("ft-") else "sentence-transformer"
 
 
@@ -637,6 +683,7 @@ def classify(prep, *, categories=None):
         "keyword_decided": category != model_top,
         "evidence_terms": classifier.evidence_terms(prep, category) if category in classifier.classes else [],
         "component_probabilities": classifier.component_probabilities(prep) if has_text else {},
+        "similar_examples": classifier.similar_examples(prep) if has_text else [],
         "model_version": classifier.version,
         "technique": classifier.technique,
         "mode": get_model_mode(),
@@ -649,6 +696,11 @@ def _registry_status(name, mode):
     """The registry status for ``name`` if it was recorded under the current mode, else None."""
     for status in get_statuses():
         if status["name"] != name:
+            continue
+        if str(status["version"]).startswith("advanced-") or get_text_mode() == "advanced":
+            if get_text_mode() == "advanced" and (status["status"] == "fallback"
+                                                  or str(status["version"]).startswith("advanced-")):
+                return status
             continue
         if mode == "demo" and status["status"] == "active" and status["is_demo"]:
             return status
@@ -690,7 +742,7 @@ def _report_metrics(kind):
         return ""
 
 
-_CORPORA = f"{COMPLAINT_CORPUS.name} + {MULTILINGUAL_CORPUS.name}"
+_CORPORA = f"{COMPLAINT_CORPUS.name} + {MULTILINGUAL_CORPUS.name} + {NATURAL_CORPUS.name}"
 
 
 def describe():
@@ -701,6 +753,14 @@ def describe():
         return {"name": STATUS_NAME, "task": STATUS_TASK, "framework": status["framework"],
                 "version": status["version"], "status": status["status"], "is_demo": status["is_demo"],
                 "detail": status["detail"] + _report_metrics(_kind_of_status(status))}
+    if get_text_mode() == "advanced":
+        from ..rag import text_model
+
+        if not text_model.missing():
+            return {"name": STATUS_NAME, "task": STATUS_TASK, "framework": _framework("advanced"),
+                    "version": text_model.VERSION, "status": "available", "is_demo": False,
+                    "detail": f"{text_model.TECHNIQUE}; trained on {_CORPORA}; loads on first use."
+                              + _report_metrics("advanced")}
     if mode == "production":
         choice = get_text_classifier_backend()
         meta, note = transformer_status() if choice != "sentence-transformer" else (None, None)

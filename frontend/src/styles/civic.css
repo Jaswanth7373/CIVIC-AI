@@ -1,0 +1,371 @@
+/*
+ * The landing page from the Linen design "Civic Tech Hero Animation" (docs/IMAGE_CREDITS.md, Linen section).
+ * Every animated part is drawn in code over the still renders: the location pin, the scan rings, the tags, the
+ * light paths, the check marks and the "repair". One loop of the hero is 12 s.
+ *
+ * Reduced motion (the OS setting, or the app's own setting through `.civic-still`): no animation; every
+ * overlay shows in its final, readable state.
+ */
+
+.civic-page {
+  --civic-heading: #0b3b2c;
+  --civic-green: var(--c-primary);
+  --civic-orange: var(--c-accent);
+  --civic-loop: 12s;
+}
+:is(.dark, .scheme-night) .civic-page,
+.dark .civic-page {
+  --civic-heading: var(--c-ink);
+}
+
+.civic-eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--civic-heading);
+}
+.civic-eyebrow-rule {
+  display: block;
+  height: 3px;
+  width: 2.5rem;
+  border-radius: 2px;
+  background: var(--civic-orange);
+}
+.civic-eyebrow-rule--duo {
+  width: 3.25rem;
+  background: linear-gradient(90deg, var(--civic-orange) 0 48%, transparent 48% 56%, var(--civic-green) 56% 100%);
+}
+
+.civic-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--civic-heading);
+}
+
+/* --- Hero ------------------------------------------------------------------------------------------------ */
+
+.civic-stage {
+  perspective: 1400px;
+}
+.civic-diorama {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 600ms var(--ease-expo);
+  animation: civic-float 7s ease-in-out infinite;
+}
+@keyframes civic-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
+}
+.civic-diorama-shadow {
+  background: radial-gradient(closest-side, rgb(60 45 30 / 0.28), transparent);
+  animation: civic-shadow 7s ease-in-out infinite;
+}
+@keyframes civic-shadow {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.94); opacity: 0.8; }
+}
+
+/* An overlay positioned in % of the render. */
+.civic-at {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
+}
+
+.civic-dept {
+  animation: civic-dept var(--civic-loop) ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes civic-dept {
+  0%, 30% { box-shadow: 0 10px 30px -14px rgb(20 40 30 / 0.35); scale: 1; }
+  38%, 58% { box-shadow: 0 0 0 4px rgb(15 107 79 / 0.18), 0 16px 34px -12px rgb(15 107 79 / 0.45); scale: 1.05; }
+  66%, 100% { box-shadow: 0 10px 30px -14px rgb(20 40 30 / 0.35); scale: 1; }
+}
+
+.civic-pin {
+  animation: civic-pin var(--civic-loop) cubic-bezier(0.3, 0.7, 0.4, 1) infinite;
+}
+@keyframes civic-pin {
+  0% { translate: -50% -260%; opacity: 0; }
+  4% { opacity: 1; }
+  7% { translate: -50% -88%; }
+  9% { translate: -50% -110%; }
+  11%, 62% { translate: -50% -100%; opacity: 1; }
+  66%, 100% { translate: -50% -100%; opacity: 0; }
+}
+
+.civic-ring {
+  animation: civic-ring var(--civic-loop) ease-out infinite;
+}
+@keyframes civic-ring {
+  0%, 8% { opacity: 0; scale: 0.3; }
+  12% { opacity: 1; scale: 1; }
+  20% { opacity: 1; scale: 1.15; }
+  28%, 60% { opacity: 1; scale: 1; }
+  66%, 100% { opacity: 0; scale: 1.2; }
+}
+.civic-ring-pulse {
+  animation: civic-ring-pulse 2.4s ease-out infinite;
+}
+@keyframes civic-ring-pulse {
+  0% { opacity: 0.8; scale: 0.7; }
+  100% { opacity: 0; scale: 1.6; }
+}
+
+.civic-tag {
+  animation: civic-tag var(--civic-loop) cubic-bezier(0.2, 0.9, 0.3, 1.2) infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes civic-tag {
+  0%, 14% { opacity: 0; scale: 0.6; }
+  19%, 60% { opacity: 1; scale: 1; }
+  65%, 100% { opacity: 0; scale: 0.9; }
+}
+
+.civic-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: civic-path var(--civic-loop) ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes civic-path {
+  0%, 22% { stroke-dashoffset: 1; opacity: 1; }
+  36%, 58% { stroke-dashoffset: 0; opacity: 1; }
+  66%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.civic-path-glow {
+  filter: drop-shadow(0 0 6px rgb(46 220 140 / 0.75));
+}
+
+/* The repair: fresh asphalt over the pothole, the streetlight glowing, then a check mark rising. */
+.civic-patch {
+  background: radial-gradient(closest-side, #3d4044 0 62%, #4a4d51 80%, transparent 100%);
+  border-radius: 50%;
+  animation: civic-patch var(--civic-loop) ease-in-out infinite;
+}
+@keyframes civic-patch {
+  0%, 56% { opacity: 0; scale: 0.6; }
+  64%, 92% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}
+.civic-lamp {
+  background: radial-gradient(closest-side, rgb(255 214 130 / 0.9), rgb(255 200 110 / 0.35) 45%, transparent);
+  border-radius: 50%;
+  animation: civic-lamp var(--civic-loop) ease-in-out infinite;
+}
+@keyframes civic-lamp {
+  0%, 56% { opacity: 0; }
+  62%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.civic-check {
+  animation: civic-check var(--civic-loop) cubic-bezier(0.2, 0.9, 0.3, 1.25) infinite;
+}
+@keyframes civic-check {
+  0%, 64% { opacity: 0; translate: -50% -40%; scale: 0.6; }
+  70%, 90% { opacity: 1; translate: -50% -120%; scale: 1; }
+  96%, 100% { opacity: 0; translate: -50% -140%; scale: 1; }
+}
+
+/* --- Scroll reveals ---------------------------------------------------------------------------------------- */
+
+.civic-reveal {
+  opacity: 0;
+  translate: 0 28px;
+  transition: opacity 700ms var(--ease-expo), translate 700ms var(--ease-expo);
+  transition-delay: var(--d, 0s);
+}
+.civic-in .civic-reveal,
+.civic-reveal.civic-in {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Step connectors: a dotted line that draws itself, with a pin travelling along it. */
+.civic-connector {
+  background-image: radial-gradient(circle, var(--civic-green) 1.6px, transparent 2px);
+  background-size: 10px 6px;
+  background-repeat: repeat-x;
+  background-position: left center;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 900ms var(--ease-expo);
+  transition-delay: var(--d, 0s);
+}
+.civic-in .civic-connector {
+  clip-path: inset(0 0 0 0);
+}
+.civic-traveller {
+  animation: civic-travel 3.2s ease-in-out infinite;
+}
+@keyframes civic-travel {
+  0% { left: 0%; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+
+/* Small looping details inside the step and desk illustrations. */
+.civic-bounce { animation: civic-bounce 2.2s ease-in-out infinite; }
+@keyframes civic-bounce {
+  0%, 100% { translate: -50% -100%; }
+  50% { translate: -50% -125%; }
+}
+.civic-sweep { animation: civic-sweep 2.8s ease-in-out infinite; }
+@keyframes civic-sweep {
+  0% { opacity: 0.2; scale: 0.75; }
+  50% { opacity: 1; scale: 1.05; }
+  100% { opacity: 0.2; scale: 0.75; }
+}
+.civic-dash {
+  stroke-dasharray: 6 8;
+  animation: civic-dash 1.4s linear infinite;
+}
+@keyframes civic-dash { to { stroke-dashoffset: -28; } }
+.civic-floaty { animation: civic-floaty 3s ease-in-out infinite; }
+@keyframes civic-floaty {
+  0%, 100% { translate: -50% -50%; }
+  50% { translate: -50% -62%; }
+}
+.civic-shutter { animation: civic-shutter 3.6s ease-in-out infinite; }
+@keyframes civic-shutter {
+  0%, 82%, 100% { opacity: 0; }
+  86% { opacity: 0.75; }
+}
+
+/* Desk cards: lift on hover, the scene moves a little. */
+.civic-desk {
+  transition: translate 400ms var(--ease-expo), box-shadow 400ms var(--ease-expo);
+}
+.civic-desk img {
+  transition: scale 1200ms var(--ease-expo);
+}
+@media (hover: hover) {
+  .civic-desk:hover {
+    translate: 0 -6px;
+    box-shadow: 0 24px 50px -28px rgb(20 40 30 / 0.45);
+  }
+  .civic-desk:hover img {
+    scale: 1.05;
+  }
+  .civic-desk:hover .civic-dash { animation-duration: 0.7s; }
+}
+
+/* --- What the AI looks at ---------------------------------------------------------------------------------- */
+
+.civic-scanline {
+  animation: civic-scanline 6s ease-in-out infinite;
+}
+@keyframes civic-scanline {
+  0% { top: 16%; opacity: 0; }
+  6% { opacity: 1; }
+  45% { top: 84%; opacity: 1; }
+  52%, 100% { top: 84%; opacity: 0; }
+}
+.civic-box {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: civic-box 6s ease-in-out infinite;
+}
+@keyframes civic-box {
+  0%, 30% { stroke-dashoffset: 1; opacity: 1; }
+  45%, 92% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.civic-ai-tag {
+  animation: civic-ai-tag 6s cubic-bezier(0.2, 0.9, 0.3, 1.2) infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes civic-ai-tag {
+  0%, 38% { opacity: 0; scale: 0.7; }
+  46%, 92% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.95; }
+}
+.civic-check-item {
+  animation: civic-check-item 6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes civic-check-item {
+  0%, 36% { background-color: transparent; }
+  46%, 70% { background-color: color-mix(in srgb, var(--c-primary) 7%, transparent); }
+  80%, 100% { background-color: transparent; }
+}
+
+/* --- Finale ------------------------------------------------------------------------------------------------- */
+
+.civic-finale-art {
+  filter: saturate(0.75) hue-rotate(-8deg) brightness(0.92);
+  scale: 1.06;
+  transition: filter 2600ms ease-out, scale 4000ms var(--ease-expo);
+}
+.civic-in .civic-finale-art {
+  filter: none;
+  scale: 1;
+}
+.civic-finale-wash {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c-bg) 78%, transparent) 0%, color-mix(in srgb, var(--c-bg) 55%, transparent) 32%, transparent 58%);
+}
+@media (max-width: 1023px) {
+  .civic-finale-wash {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c-bg) 86%, transparent) 0%, color-mix(in srgb, var(--c-bg) 70%, transparent) 48%, transparent 75%);
+  }
+}
+
+/* The misty skyline under a section. */
+.civic-skyline {
+  /* One copy, stretched to the width: a repeat shows hard seams where the render's edges meet. */
+  background: url('/images/civic/skyline-band-1536.webp') center bottom / cover no-repeat;
+  mask-image: linear-gradient(180deg, transparent, #000 55%);
+  opacity: 0.55;
+}
+.dark .civic-skyline { opacity: 0.12; }
+
+/* --- Login and registration (AuthScene): the diorama on a warm sunrise panel ------------------------------- */
+
+.civic-auth-sky {
+  background:
+    radial-gradient(60% 45% at 78% 18%, rgb(255 214 150 / 0.55), transparent 70%),
+    linear-gradient(170deg, #fbf4e6 0%, #f6e8d2 42%, #e9f2ea 100%);
+}
+.dark .civic-auth-sky {
+  background:
+    radial-gradient(60% 45% at 78% 18%, rgb(232 137 43 / 0.16), transparent 70%),
+    linear-gradient(170deg, #17221d 0%, #121a16 55%, #0e1512 100%);
+}
+
+/* --- Reduced motion: every overlay in its final, readable state, nothing moves ------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .civic-page *,
+  .civic-page *::before,
+  .civic-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.civic-still *,
+.civic-still *::before,
+.civic-still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .civic-page .civic-reveal { opacity: 1; translate: 0 0; }
+  .civic-page .civic-connector { clip-path: none; }
+  .civic-page .civic-path, .civic-page .civic-box { stroke-dashoffset: 0; }
+  .civic-page .civic-pin { translate: -50% -100%; }
+  .civic-page .civic-traveller, .civic-page .civic-scanline, .civic-page .civic-patch, .civic-page .civic-lamp, .civic-page .civic-check, .civic-page .civic-shutter { display: none; }
+  .civic-page .civic-finale-art { filter: none; scale: 1; }
+}
+.civic-still .civic-reveal { opacity: 1; translate: 0 0; }
+.civic-still .civic-connector { clip-path: none; }
+.civic-still .civic-path, .civic-still .civic-box { stroke-dashoffset: 0; }
+.civic-still .civic-pin { translate: -50% -100%; }
+.civic-still .civic-traveller, .civic-still .civic-scanline, .civic-still .civic-patch, .civic-still .civic-lamp, .civic-still .civic-check, .civic-still .civic-shutter { display: none; }
+.civic-still .civic-finale-art { filter: none; scale: 1; }
+
+/* Off screen, the hero loop rests (no work for what nobody sees). */
+.civic-paused * { animation-play-state: paused !important; }

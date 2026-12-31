@@ -1014,6 +1014,8 @@ class Command(BaseCommand):
                             help="End of the simulated history as an ISO date-time (default: 20 minutes ago). "
                                  "Together with --seed it reproduces a dataset exactly.")
 
+    events_per_commit = EVENTS_PER_COMMIT
+
     # --- entry point ----------------------------------------------------------------------------------------------
     def handle(self, *args, **options):
         total, days = options["complaints"], options["days"]
@@ -1268,10 +1270,14 @@ class Command(BaseCommand):
         if leave is not None:
             self._schedule(self.anchor - timedelta(days=LEAVE_DAYS_AGO, hours=self.rng.uniform(0, 5)), "leave",
                            None, officer_id=leave.pk)
+        self._run_queue()
+
+    def _run_queue(self):
+        """Run the scheduled events in time order until none is left."""
         self._submitted = 0
         while self._queue:
             with transaction.atomic():  # one commit per batch (an SQLite commit costs ~30 ms on Windows)
-                for _ in range(EVENTS_PER_COMMIT):
+                for _ in range(self.events_per_commit):
                     if not self._queue:
                         break
                     self._run_event(*heapq.heappop(self._queue))

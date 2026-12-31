@@ -20,6 +20,12 @@ export { maplibregl }
 
 export const MAX_ZOOM = 20
 
+/** The whole of India, `[[south, west], [north, east]]`: the opening view of the map pages and the report's picker. */
+export const INDIA_BOUNDS = Object.freeze([
+  [6.5, 68.1],
+  [35.7, 97.4],
+])
+
 /** Round to 6 decimals (about 0.1 m) - the precision of the backend's Decimal(9, 6) coordinates. */
 export function round6(value) {
   return Math.round(Number(value) * 1e6) / 1e6

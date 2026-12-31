@@ -82,6 +82,16 @@ export function normaliseBox(box, natural) {
 }
 
 /**
+ * Everything to draw on a complaint photo: the detected issue areas, then the things named in the description
+ * that Grounding DINO found (`analysis_report.grounding.objects`).
+ */
+export function photoObjects(prediction) {
+  const list = (value) => (Array.isArray(value) ? value : [])
+  const described = list(prediction?.analysis_report?.grounding?.objects).filter((object) => object?.source === 'description')
+  return [...list(prediction?.detected_objects), ...described]
+}
+
+/**
  * Detections of an AIPrediction as `[{box, label, confidence, approximate, number}]`: `detected_objects` when
  * the engine sent any, else the bare `bounding_boxes`.
  */

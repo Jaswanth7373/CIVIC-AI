@@ -1,6 +1,7 @@
 /**
- * How it works (public): a technical walkthrough of the CivicAI pipeline, stage by stage, with the formulas
- * the engines use. Parameter values are LIVE for signed-in visitors (AIConfiguration from
+ * How it works (public): the four steps a report takes (StepsSection) and the three desks (RolesSection), the
+ * same sections as the landing page; then, behind "Learn more", a technical walkthrough of the CivicAI pipeline,
+ * stage by stage, with the formulas the engines use. Parameter values are LIVE for signed-in visitors (AIConfiguration from
  * GET /api/ai/model-info/) and the documented defaults for guests - the page says which. The routing stage
  * lists the live category -> department table (GET /api/categories/).
  *
@@ -10,32 +11,30 @@
  *
  * Where am I: one measure answers it for the whole page (useReadingPosition) - the stage whose top has passed
  * a reading line 45% down the window. The index marks that stage and the monitor's sign names it with the
- * same number, while the 3D plays the chapter it belongs to, so the three always agree.
+ * same number, while the photo panel shows the chapter it belongs to, so the three always agree.
  *
  * Motion (final states with reduced motion): the index's lane marker slides along a track to the stage being
  * read (a spring, like the sidebar's), the stages are numbered with kilometre stones whose yellow caps fill as
  * the reader reaches them, and each stage title rises from a mask once. Formulas sit on plates edged with the
  * lane marking. Body copy never animates.
  *
- * Pipeline monitor (large screens): above the index, the landing page's 3D story scene (landing/StoryScene,
+ * Pipeline monitor (large screens): above the index, the landing page's photo story panel (landing/StoryScene,
  * used read-only) follows the walkthrough. The twelve technical stages map onto its five chapters - the report
  * arrives (preprocessing), the AI reads it (vision, language, fusion), it gets a priority (severity, priority,
  * duplicates), the right department gets it (routing, assignment), the fix is checked (verification, sentiment,
- * hotspots) - and the reader's scroll through each group scrubs that chapter. Its signs use the live category
+ * hotspots) - and the photo shows the chapter being read. Its signs use the live category
  * list this page already loads. The monitor's own sign counts the twelve stages, like the index (the scene's
  * five-chapter sign is hidden here). Decorative (aria-hidden); phones and tablets keep the text only.
  */
-import { AnimatePresence, LayoutGroup, m as motion, motionValue, useMotionValueEvent, useTransform } from 'framer-motion'
-import { ArrowRight, Camera, ChevronDown, ScanSearch, Send, ShieldCheck } from 'lucide-react'
+import { AnimatePresence, LayoutGroup, m as motion, motionValue } from 'framer-motion'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { CategoryBadge } from '@/components/complaints/CategoryBadge'
 import { DepartmentBadge } from '@/components/complaints/DepartmentBadge'
-import { PinnedScene, usePinProgress, usePinState } from '@/components/motion'
 import { useInViewOnce, usePrefersReducedMotion } from '@/components/motion/hooks'
 import { RevealHeading } from '@/components/motion/MaskReveal'
 import { EASE, SPRING } from '@/components/motion/tokens'
-import { DemoModeBadge } from '@/components/ui/DemoModeBadge'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useApi } from '@/hooks/useApi'
@@ -43,11 +42,12 @@ import { BREAKPOINTS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { categoryService } from '@/services/categoryService'
 import { cn } from '@/utils/cn'
 import { formatHours } from '@/utils/format'
-import { ROLE_DESCRIPTIONS } from './components/authUtils'
 import { formatWeight, useEngineSettings } from './components/engineSettings'
 import { MUTED_TEXT_AA } from './components/contrast'
 import { StoryScene } from './components/landing/StoryScene'
 import { STORY_CHAPTERS } from './components/landing/storyChapters'
+import { RolesSection } from './components/home/RolesSection'
+import { StepsSection } from './components/home/StepsSection'
 import { PageIntro } from './components/PageIntro'
 import { Container, SUBSECTION_TITLE_CLASS } from './components/Section'
 import '@/styles/landing.css'
@@ -79,7 +79,7 @@ const PIPELINE_CHAPTERS = [
   ['department-routing', 'officer-assignment'],
   ['verification', 'sentiment', 'hotspots'],
 ]
-/** A chapter's 3D stage plays over the first 80% of its stages and holds its final state for the rest. */
+/** A chapter's stage plays over the first 80% of its stages and holds its final state for the rest. */
 const STAGE_SPAN = 0.8
 /** The reading line: a stage is being read once its top has passed this fraction of the window height. */
 const READING_LINE = 0.45
@@ -357,157 +357,6 @@ function PipelineMonitor({ story, categories }) {
   )
 }
 
-/** The four steps everyone needs (content diet): the technical stages are behind "Learn more". */
-const STEPS = [
-  { icon: Camera, title: 'Report', text: 'Take a photo, add a line about the problem and drop a pin on the map.' },
-  { icon: ScanSearch, title: 'The AI understands it', text: 'It reads the photo and the words together, then sets the category, severity and priority.' },
-  { icon: Send, title: 'The right team gets it', text: 'The complaint goes to the department and officer who can fix it, with a deadline.' },
-  { icon: ShieldCheck, title: 'The fix is checked', text: 'Before and after photos are compared, and the citizen rates the fix or reopens it.' },
-]
-
-const ROLES = [
-  { key: 'citizen', title: 'Citizens' },
-  { key: 'officer', title: 'Field officers' },
-  { key: 'admin', title: 'Administrators' },
-]
-
-/**
- * One numbered step of the story. Pinned (768px and up, motion allowed): the step being read is lit and the
- * others wait dimmed; stacked (phones, reduced motion): every step reads at full strength.
- */
-function StoryStep({ step, index, active, pinned }) {
-  const Icon = step.icon
-  const lit = !pinned || index === active
-  return (
-    <li
-      className={cn(
-        'pub-story-step relative grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-5 border-t border-line py-6 sm:grid-cols-[4.5rem_minmax(0,1fr)] md:py-[clamp(1rem,3svh,2rem)]',
-        pinned && 'transition-opacity duration-500 ease-[var(--ease-expo)]',
-        lit ? 'opacity-100' : 'opacity-70',
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'absolute -top-px left-0 h-0.5 bg-marking-500 transition-[width] duration-700 ease-[var(--ease-expo)]',
-          lit && pinned ? 'w-full' : 'w-0',
-        )}
-      />
-      <span
-        className={cn(
-          'font-display text-[2.5rem] font-bold leading-none tracking-[-0.04em] tabular transition-colors duration-500 sm:text-[3.25rem]',
-          lit && pinned ? 'text-marking-500' : 'text-ink-3',
-        )}
-      >
-        {String(index + 1).padStart(2, '0')}
-      </span>
-      <div className="min-w-0">
-        <h3 className="flex items-center gap-3 font-display text-[clamp(1.5rem,1.1rem+1.4vw,2.25rem)] font-bold leading-tight tracking-[-0.02em] text-ink">
-          {step.title}
-          <Icon aria-hidden className="size-5 shrink-0 text-marking-500" />
-        </h3>
-        <p className="mt-2 max-w-xl text-base leading-relaxed text-ink-2 sm:text-[17px]">{step.text}</p>
-      </div>
-    </li>
-  )
-}
-
-/** The stage of the story: a sticky index (the giant numeral of the step being read and a progress rail) beside the steps. */
-function StoryStage() {
-  const progress = usePinProgress()
-  const { pinned } = usePinState()
-  const [active, setActive] = useState(STEPS.length - 1)
-  const fill = useTransform(progress, [0.04, 0.96], [0, 1])
-  useMotionValueEvent(progress, 'change', (value) => {
-    setActive(Math.min(STEPS.length - 1, Math.max(0, Math.floor(value * STEPS.length * 0.999))))
-  })
-  // Entering a fresh pin starts from the first step (progress may already sit at 0 and send no change).
-  useEffect(() => {
-    if (pinned) setActive(Math.min(STEPS.length - 1, Math.floor(progress.get() * STEPS.length * 0.999)))
-  }, [pinned, progress])
-  const shown = pinned ? active : STEPS.length - 1
-
-  return (
-    <Container
-      className={cn(
-        'grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12 lg:gap-20',
-        pinned ? 'h-full items-center pt-[var(--public-header-h)]' : 'py-16 sm:py-24 md:items-center',
-      )}
-    >
-      <div className="min-w-0">
-        <h2 id="steps-title" className="eyebrow flex items-center gap-3">
-          <span className="text-ink">01</span>
-          <span aria-hidden className="h-px w-10 bg-line-strong" />
-          The four steps
-        </h2>
-        <p className="mt-6 max-w-sm font-display text-[clamp(1.75rem,1.2rem+1.8vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
-          From a photo to a fixed street.
-        </p>
-        <div aria-hidden className="mt-8 hidden items-end gap-4 md:flex">
-          <span className="relative block h-[clamp(7rem,22svh,12rem)] overflow-clip">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={shown}
-                className="block font-display text-[clamp(7rem,22svh,12rem)] font-bold leading-[0.85] tracking-[-0.06em] text-ink tabular"
-                initial={{ y: '100%' }}
-                animate={{ y: '0%' }}
-                exit={{ y: '-100%' }}
-                transition={{ duration: 0.7, ease: EASE.expo }}
-              >
-                {String(shown + 1).padStart(2, '0')}
-              </motion.span>
-            </AnimatePresence>
-          </span>
-          <span className="pb-3 font-display text-2xl font-bold text-ink-3">/ 04</span>
-        </div>
-        {pinned ? (
-          <div aria-hidden className="mt-8 hidden h-0.5 max-w-sm overflow-clip rounded-full bg-line md:block">
-            <motion.span className="block h-full origin-left bg-marking-500" style={{ scaleX: fill }} />
-          </div>
-        ) : null}
-      </div>
-      <ol className="min-w-0 border-b border-line">
-        {STEPS.map((step, index) => (
-          <StoryStep key={step.title} step={step} index={index} active={active} pinned={pinned} />
-        ))}
-      </ol>
-    </Container>
-  )
-}
-
-/**
- * The four steps everyone needs, as a short scroll story in a night band (the technical stages are behind "Learn
- * more"): from 768px up, with motion allowed, the band pins while the steps light up one by one; on phones and with
- * reduced motion it is an ordinary stacked section. The three roles follow in a plain row.
- */
-function FourSteps() {
-  return (
-    <>
-      <PinnedScene
-        length={3.2}
-        aria-labelledby="steps-title"
-        className="scheme-night grain bg-[image:var(--grad-dusk)]"
-      >
-        <StoryStage />
-      </PinnedScene>
-      <section aria-label="Who uses CivicAI" className="border-b border-line bg-surface">
-        <Container>
-          <dl className="grid divide-line py-12 sm:grid-cols-3 sm:divide-x sm:py-16">
-            {ROLES.map((role, index) => (
-              <div key={role.key} className="py-4 sm:px-8 sm:py-0 sm:first:pl-0 sm:last:pr-0">
-                <dt className="eyebrow">{String(index + 1).padStart(2, '0')} · {role.title}</dt>
-                <dd className="mt-3 font-display text-xl font-bold leading-snug tracking-[-0.01em] text-ink">
-                  {ROLE_DESCRIPTIONS[role.key]}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      </section>
-    </>
-  )
-}
-
 export default function HowItWorksPage() {
   const location = useLocation()
   const wide = useMediaQuery(BREAKPOINTS.lg)
@@ -539,22 +388,21 @@ export default function HowItWorksPage() {
     <div className={MUTED_TEXT_AA}>
       <PageIntro
         title="How it works"
-        index="01"
         eyebrow="How it works"
-        objects={['pothole', 'streetlight', 'drainage']}
+        shot="report"
         lead="Four steps from a photo to a fixed street. Officers and administrators see the same complaint from their side."
       />
-      <FourSteps />
+      <StepsSection />
+      <RolesSection />
 
-      <div className="bg-bg">
-        <Container className="grid gap-8 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 lg:py-24">
+      <div className="border-t border-line bg-bg">
+        <Container className="grid gap-8 py-20 sm:py-24 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
           <div className="max-w-3xl">
-            <p className="eyebrow flex items-center gap-3">
-              <span className="text-ink">02</span>
-              <span aria-hidden className="h-px w-10 bg-line-strong" />
+            <p className="inline-flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.16em] text-primary-ink">
+              <span aria-hidden className="block h-px w-6 bg-current" />
               Under the hood
             </p>
-            <h2 className="display-xl mt-5 text-ink">The technical detail</h2>
+            <h2 className="mt-4 font-display text-[clamp(2rem,1.3rem+2.6vw,3.5rem)] font-bold leading-[1.04] tracking-[-0.035em] text-ink">The technical detail</h2>
             <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
               Twelve stages and the formulas the engines use,{' '}
               {loading ? 'with this deployment\'s settings.' : live ? 'with this deployment\'s live settings.' : 'with the documented default settings.'}
